@@ -334,7 +334,7 @@ body.dark-theme .btn--ghost:hover{background: #1A202C;}
   text-transform:uppercase;
   letter-spacing:.3px;
 }
-.badge--admin{--acc:20,230,240;--fg:#0CC0DB;padding:3px 7px;background:linear-gradient(135deg,rgba(var(--acc),.10),rgba(var(--acc),.03));border:1px solid rgba(var(--acc),.5);box-shadow:0 0 10px rgba(var(--acc),.10);color:var(--fg);}   /* 1px border, so 1px less padding keeps it the same size as the other badges */
+.badge--admin{background:rgba(20,230,240,.14);color:#0CC0DB;}
 body:not(.dark-theme) .badge--admin{color:#0A8CA0;}   /* only the text is a little darker on white, for readability */
 .badge--super_admin{background:rgba(168,85,247,.16);color:#a855f7;}
 .badge--employee{background:rgba(107,114,128,.14);color:var(--muted);}
@@ -2809,46 +2809,52 @@ body.dark-theme .rem-badge--completed{background:rgba(48,209,120,.14);}
   .rem-head .btn{width:100%;}
 }
 /* =========================================================
-   NAV TABS — one bottom bar on every screen size
-   Phones: edge-to-edge bar.  PC / tablet: centred floating dock.
+   NAV DOCK — one floating pill of tabs, same on every screen size.
+   voice.js drops the AI orb in beside it, only when config ai is on and
+   the user is not on Admin. The pill is flex:1, so with no orb it simply
+   fills the whole dock.
    ========================================================= */
+.nav-dock{
+  position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99;
+  display:flex;align-items:center;width:min(460px,calc(100% - 24px));margin:0 auto;
+}
+body.kb-open .nav-dock{display:none;}
 .nav-tabs{
-  display:flex;position:fixed;left:0;right:0;bottom:0;width:100%;
-  gap:0;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));
-  z-index:45;overflow:visible;
-  border-top:1px solid var(--line);
-  background:color-mix(in srgb,var(--surface) 60%,transparent);
+  position:relative;flex:1;min-width:0;display:flex;gap:2px;padding:6px 6px 8px;
+  border:1px solid var(--line);border-radius:26px;
+  background:color-mix(in srgb,var(--surface) 70%,transparent);
   backdrop-filter:blur(20px) saturate(1.5);
   -webkit-backdrop-filter:blur(20px) saturate(1.5);
-  box-shadow:0 -6px 20px rgba(15,23,42,.08);
+  box-shadow:0 10px 30px rgba(15,23,42,.16);
 }
-body.dark-theme .nav-tabs{box-shadow:0 -6px 20px rgba(0,0,0,.55);}
-body.kb-open .nav-tabs{display:none;}
+body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
+/* room the AI orb takes beside the pill (voice.js shows the orb on top of it) */
+.jv-slot{flex:none;width:0;transition:width .6s cubic-bezier(.22,.8,.25,1),margin-left .6s cubic-bezier(.22,.8,.25,1);}
+.nav-dock:has(.jv-wrap.show:not(.jv-active)) .jv-slot{width:60px;margin-left:8px;}
 .nav-tabs.nav-tabs--no-motion::before{transition:none!important;}
-/* sliding pill behind the active icon */
+/* sliding pill behind the active tab's icon (centre x comes from updateNavIndicator) */
 .nav-tabs::before{
-  content:"";position:absolute;left:0;top:8px;width:64px;height:32px;border-radius:16px;
-  background:rgba(1,37,135,.12);pointer-events:none;z-index:0;will-change:transform;
-  transform:translateX(calc(var(--nav-indicator-cx,0px) - 32px));
+  content:"";position:absolute;left:0;top:6px;width:60px;height:32px;border-radius:16px;
+  transform:translateX(calc(var(--nav-indicator-cx,0px) - 30px));
+  background:rgba(1,37,135,.12);pointer-events:none;will-change:transform;
   transition:transform .42s cubic-bezier(.34,1.25,.5,1);
 }
 body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
 .nav-tab{
   position:relative;z-index:1;border:none;background:transparent;color:var(--muted);
-  flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
-  gap:4px;padding:0;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;
+  flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;padding:0 2px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;
   -webkit-tap-highlight-color:transparent;transition:color .15s ease;
 }
 .nav-tab:hover{color:var(--primary-text);}
 .nav-tab.active .nav-tab__icon{color:var(--primary-text);}
 .nav-tab.active .nav-tab__label{color:var(--text);font-weight:700;}
-.nav-tab__icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:64px;height:32px;transition:transform .18s ease;}
+.nav-tab__icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:60px;max-width:100%;height:32px;transition:transform .18s ease;}
 .nav-tab__icon > i{font-size:18px;}
 .nav-tab:active .nav-tab__icon{transform:scale(.9);}
-.nav-tab__label{line-height:1.2;white-space:nowrap;}
-.nav-tab.short .nav-long{display:none;}
+.nav-tab__label{max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:1.2;}
 .nav-dot{
-  position:absolute;top:4px;left:calc(50% + 5px);width:9px;height:9px;border-radius:50%;
+  position:absolute;top:-2px;right:-5px;width:9px;height:9px;border-radius:50%;
   background:var(--danger);box-shadow:0 0 0 2px var(--surface);
   display:none;pointer-events:none;
 }
@@ -2866,23 +2872,11 @@ body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
   66%{transform:rotate(16deg);}72%{transform:rotate(-14deg);}78%{transform:rotate(10deg);}84%{transform:rotate(-6deg);}90%{transform:rotate(0);}
 }
 @keyframes navIconPop{0%{transform:scale(.78);}55%{transform:scale(1.16);}100%{transform:scale(1);}}
+@media(max-width:480px){.nav-tab{font-size:11px;}}
+@media(max-width:360px){.nav-tab{font-size:10px;}}
 
-/* Content clears the header above and the bar below */
-#appScreen > .nav-tabs ~ .app-shell{padding-top:calc(var(--app-bar-h,64px) + 18px);padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));}
-
-/* PC / tablet: floating dock, fixed size, centred, like the old iOS dock */
-@media(min-width:641px){
-  .nav-tabs{
-    left:0;right:0;margin:0 auto;bottom:14px;
-    width:min(520px,calc(100% - 32px));
-    padding:8px;
-    border:1px solid var(--line);border-radius:24px;
-    box-shadow:0 10px 34px rgba(15,23,42,.18);
-  }
-  body.dark-theme .nav-tabs{box-shadow:0 10px 34px rgba(0,0,0,.6);}
-  .nav-tab{font-size:12px;}
-  #appScreen > .nav-tabs ~ .app-shell{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px));}
-}
+/* Content clears the header above and the dock below */
+#appScreen > .nav-dock ~ .app-shell{padding-top:calc(var(--app-bar-h,64px) + 18px);padding-bottom:calc(100px + env(safe-area-inset-bottom,0px));}
 
 /* Tab switch: the new page slides in from the side its tab sits on (all screen sizes). */
 @keyframes viewInNext{from{opacity:0;transform:translateX(30px);}to{opacity:1;transform:none;}}
@@ -2922,6 +2916,27 @@ body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
   /* slide fully up from / down to the bottom edge */
   @keyframes modalSlideIn{from{transform:translateY(100%);}to{transform:none;}}
   @keyframes modalSlideOut{from{transform:none;}to{transform:translateY(100%);}}
+}
+/* Crop photo popup: bottom sheet on mobile too */
+@media(max-width:480px){
+  .profile-avatar-crop-overlay{align-items:flex-end;padding:0 !important;}
+  .profile-avatar-crop-modal{
+    position:relative;width:100%;max-width:none;
+    border-radius:22px 22px 0 0;border-left:0;border-right:0;border-bottom:0;
+    max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    box-shadow:0 -10px 40px rgba(0,0,0,.28);
+  }
+  .profile-avatar-crop-modal::before{
+    content:"";position:absolute;top:8px;left:50%;transform:translateX(-50%);
+    width:40px;height:4px;border-radius:999px;background:var(--line);pointer-events:none;z-index:3;
+  }
+  .profile-avatar-crop-header{padding-top:26px;}
+  .profile-avatar-crop-footer{padding-bottom:max(14px,env(safe-area-inset-bottom,0px));}
+}
+@media(max-width:640px) and (prefers-reduced-motion:no-preference){
+  .profile-avatar-crop-overlay:not([hidden]){animation:backdropIn .45s ease both;}
+  .profile-avatar-crop-overlay:not([hidden]) .profile-avatar-crop-modal{animation:modalSlideIn .45s cubic-bezier(.16,1,.3,1) both,modalFadeIn .22s ease-out both;}
 }
 </style>
 <link rel="stylesheet" href="./invoice-engine.css?v=8">
@@ -3240,12 +3255,15 @@ body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
       </button>
     </div>
   </header>
-  <nav class="nav-tabs">
-    <button class="nav-tab active" data-view="newBill"><span class="nav-tab__icon"><i class="fa-solid fa-file-circle-plus"></i></span><span class="nav-tab__label">New Bill</span></button>
-    <button class="nav-tab" data-view="previousBills"><span class="nav-tab__icon"><i class="fa-solid fa-clock-rotate-left"></i></span><span class="nav-tab__label"><span class="nav-long">Previous </span>Bills</span></button>
-    <button class="nav-tab" data-view="reminders"><span class="nav-tab__icon"><i class="fa-solid fa-bell"></i><span class="nav-dot" aria-hidden="true"></span></span><span class="nav-tab__label">Reminders</span></button>
-    <button class="nav-tab hide" id="navAdminTab" data-view="admin"><span class="nav-tab__icon"><i class="fa-solid fa-user-shield"></i></span><span class="nav-tab__label">Admin</span></button>
-  </nav>
+  <div class="nav-dock" id="navDock">
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-view="newBill"><span class="nav-tab__icon"><i class="fa-solid fa-file-circle-plus"></i></span><span class="nav-tab__label">New Bill</span></button>
+      <button class="nav-tab" data-view="previousBills"><span class="nav-tab__icon"><i class="fa-solid fa-clock-rotate-left"></i></span><span class="nav-tab__label">History</span></button>
+      <button class="nav-tab" data-view="reminders"><span class="nav-tab__icon"><i class="fa-solid fa-bell"></i><span class="nav-dot" aria-hidden="true"></span></span><span class="nav-tab__label">Reminders</span></button>
+      <button class="nav-tab hide" id="navAdminTab" data-view="admin"><span class="nav-tab__icon"><i class="fa-solid fa-user-shield"></i></span><span class="nav-tab__label">Admin</span></button>
+    </nav>
+    <div class="jv-slot"></div>
+  </div>
   <!-- ========== VIEW: NEW BILL ========== -->
   <main class="app-shell" id="viewNewBill">
     <section class="card nb-all-card">
@@ -7520,8 +7538,8 @@ function bindReminderEvents(){
   const navEl = document.querySelector('.nav-tabs');
   if (navEl && 'ResizeObserver' in window) {
     const navObserver = new ResizeObserver(() => {
-      fitNavLabels();
-      if (navActiveView) updateNavIndicator(navActiveView, false);
+      // glide (not snap) with the pill while the AI orb slides in/out; first layout stays instant
+      if (navActiveView) updateNavIndicator(navActiveView, !!navEl.style.getPropertyValue('--nav-indicator-cx'));
     });
     navObserver.observe(navEl);
     navEl.querySelectorAll('.nav-tab').forEach(t => navObserver.observe(t));
@@ -7592,16 +7610,6 @@ function bindReminderEvents(){
 }
 
 let navActiveView = null;
-// "Previous Bills" while the tab is wide enough, otherwise just "Bills".
-function fitNavLabels(){
-  document.querySelectorAll('.nav-tab').forEach(tab => {
-    const long = tab.querySelector('.nav-long');
-    if (!long || !tab.clientWidth) return;
-    tab.classList.remove('short');
-    const label = tab.querySelector('.nav-tab__label');
-    if (label.getBoundingClientRect().width > tab.clientWidth - 6) tab.classList.add('short');
-  });
-}
 let dueReminderCount = 0;
 // Red glowing dot on the Reminders tab while something is due today or overdue.
 // Hidden while the Reminders tab itself is open.
@@ -7630,8 +7638,6 @@ function updateNavIndicator(view, animate = true){
   if (!tab || tab.classList.contains('hide')) return;
 
   if (!animate) nav.classList.add('nav-tabs--no-motion');
-  nav.style.setProperty('--nav-indicator-x', `${tab.offsetLeft}px`);
-  nav.style.setProperty('--nav-indicator-width', `${tab.offsetWidth}px`);
   nav.style.setProperty('--nav-indicator-cx', `${tab.offsetLeft + tab.offsetWidth / 2}px`);
 
   if (!animate) {

@@ -245,11 +245,10 @@
     const ST={preparing:['#fd4449','#d92f3a'],ready:['#2f8cff','#1644cb'],connecting:['#14e6f0','#0cc0db'],listening:['#19e6a0','#00c788'],thinking:['#b14dff','#7b1fee'],speaking:['#2f8cff','#1c66fb'],muted:['#ffc300','#ffbe04'],error:['#f73140','#c92836']};
     const OA={connecting:'jvB 1.4s ease-in-out infinite',listening:'jvL 1.8s ease-in-out infinite',thinking:'jvB 1s ease-in-out infinite',speaking:'jvS .55s ease-in-out infinite alternate',muted:'jvB 2s ease-in-out infinite'};
     const style=document.createElement('style');style.textContent=`
-.jv-wrap{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:99;display:flex;align-items:center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .26s,visibility .26s,transform .26s cubic-bezier(.2,.8,.2,1);}
-.jv-wrap.show{opacity:1;visibility:visible;pointer-events:auto}
-.jv-wrap:not(.show){transform:translateY(-50%) translateX(16px) scale(.72)}
+.jv-wrap{position:absolute;right:0;top:50%;width:60px;height:60px;margin-top:-30px;display:flex;align-items:center;opacity:0;visibility:hidden;pointer-events:none;scale:.55;transition:opacity .35s ease,scale .6s cubic-bezier(.22,.8,.25,1),visibility 0s .6s}
+.jv-wrap.show{opacity:1;visibility:visible;pointer-events:auto;scale:1;transition-delay:.2s,.15s,0s}
 .jv-orb,.jv-mute,.jv-end{display:grid;place-items:center;flex:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;color:#fff}
-.jv-orb{width:52px;height:52px;position:relative;padding:0;border:1.5px solid var(--ac);background:radial-gradient(circle at 30% 24%,color-mix(in srgb,var(--ac) 68%,#171d28),color-mix(in srgb,var(--c2) 73%,#080c13) 55%,color-mix(in srgb,var(--c2) 64%,#02050a));box-shadow:0 4px 23px 1px color-mix(in srgb,var(--c2) 35%,transparent),inset 0 1px 2px #ffffff12,inset 0 -6px 12px #0008}
+.jv-orb{width:60px;height:60px;position:relative;padding:0;border:1.5px solid var(--ac);background:radial-gradient(circle at 30% 24%,color-mix(in srgb,var(--ac) 68%,#171d28),color-mix(in srgb,var(--c2) 73%,#080c13) 55%,color-mix(in srgb,var(--c2) 64%,#02050a));box-shadow:0 4px 23px 1px color-mix(in srgb,var(--c2) 35%,transparent),inset 0 1px 2px #ffffff12,inset 0 -6px 12px #0008}
 .jv-orb:before,.jv-orb:after{content:'';position:absolute;inset:-5px;border:2px solid var(--c2);border-radius:50%;opacity:0;pointer-events:none;z-index:-1}
 .jv-question{display:none;position:absolute;right:-3px;top:-15px;z-index:2;color:var(--ac);font-weight:800;text-shadow:0 0 7px color-mix(in srgb,var(--ac) 70%,transparent);pointer-events:none}
 [data-f=thinking] .jv-question{display:block}
@@ -265,8 +264,8 @@
 .jv-mute{border:1px solid var(--line,#cbd5e1);background:var(--surface,#334155);color:var(--text,#fff)}
 .jv-mute[aria-pressed=true]{background:#64748b;color:#fff;border-color:#94a3b8}
 .jv-end{border:1px solid #fecaca;background:linear-gradient(145deg,#ef4444,#b91c1c);box-shadow:0 4px 13px #dc26264d}
-.jv-wrap.jv-active{left:50%;right:auto;top:auto;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);gap:30px}
-.jv-wrap.jv-active:not(.show){transform:translateX(-50%) translateY(12px) scale(.72)}
+.jv-wrap.jv-active{position:fixed;width:auto;height:auto;margin-top:0;left:50%;right:auto;top:auto;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);gap:30px;transition:opacity .35s ease,visibility 0s}
+.jv-wrap.jv-active:not(.show){scale:.72}
 .jv-active .jv-orb{width:72px;height:72px}
 .jv-active .jv-mute,.jv-active .jv-end{display:grid}
 /* orb rings */
@@ -276,7 +275,14 @@
 [data-f=listening] .jv-orb:before,[data-f=listening] .jv-orb:after,[data-f=speaking] .jv-orb:before,[data-f=speaking] .jv-orb:after{animation:jvRip 2s cubic-bezier(.16,1,.3,1) infinite}
 [data-f=listening] .jv-orb:after,[data-f=speaking] .jv-orb:after{animation-delay:.7s}
 [data-f=muted] .jv-orb:after{animation:jvRip 2s ease-out infinite}
-.jv-ready-animation[data-f=ready] .jv-orb{animation:jvBnCompact .65s cubic-bezier(.22,.8,.25,1) .3s both}
+/* ready = slowly rotating blue / cyan / violet / pink ring */
+@property --jv-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes jvRing{to{--jv-a:360deg}}
+.jv-wrap:not(.jv-active)[data-f=ready] .jv-orb{border:2.5px solid transparent;background:radial-gradient(circle at 30% 24%,#26324d,#0a0f1c 70%) padding-box,conic-gradient(from var(--jv-a),#2f8cff,#14e6f0,#7b4dff,#ff3fd0,#2f8cff) border-box;box-shadow:0 0 14px rgba(47,140,255,.45),0 0 24px rgba(255,63,208,.28);animation:jvRing 4.5s linear infinite}
+/* ready: soft swirling colour wash behind the robot, turning with the ring */
+.jv-in svg{position:relative}
+.jv-wrap:not(.jv-active)[data-f=ready] .jv-in:before{content:"";position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(circle at 30% 30%,#2f8cff66,transparent 55%),radial-gradient(circle at 72% 68%,#ff3fd052,transparent 55%),radial-gradient(circle at 72% 24%,#7b4dff5c,transparent 50%),radial-gradient(circle at 28% 76%,#14e6f040,transparent 50%),#060914;animation:jvSpin 7s linear infinite}
+.jv-ready-animation[data-f=ready] .jv-orb{animation:jvBnCompact .65s cubic-bezier(.22,.8,.25,1) .3s both,jvRing 4.5s linear infinite}
 .jv-ready-animation[data-f=ready] .jv-orb:before{border-color:#60a5fa;animation:jvRg .3s ease-out forwards}
 /* robot: your reference face animation on the new artwork */
 .f{display:none}
@@ -353,12 +359,12 @@
 @keyframes jvVis{0%,100%{transform:scale(.92,.35)}18%{transform:scale(1,.8)}34%{transform:scale(.95,.5)}49%{transform:scale(1.04,1)}64%{transform:scale(.9,.28)}81%{transform:scale(1,.73)}}
 @media(min-width:641px){.jv-wrap.jv-active{bottom:135px}}
 .jv-paused *,.jv-paused .jv-orb:before,.jv-paused .jv-orb:after{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){.jv-wrap *,.jv-orb:before,.jv-orb:after{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.jv-wrap *,.jv-orb:before,.jv-orb:after,.jv-in:before{animation:none!important}}
 `+Object.entries(ST).map(([k,v])=>`[data-f=${k}]{--ac:${v[0]};--c2:${v[1]}}[data-f=${k}] .f-${k}{display:inline}`+(OA[k]?`[data-f=${k}] .jv-orb{animation:${OA[k]}}`:'')+(HA[k]?`[data-f=${k}] .hd{animation:${HA[k]} ease-in-out infinite}`:'')).join('');
     document.head.appendChild(style);
     const wrap=document.createElement('div');wrap.className='jv-wrap';wrap.dataset.s='idle';wrap.dataset.token='waiting';wrap.dataset.f='preparing';
     wrap.innerHTML='<button type="button" class="jv-mute" aria-label="Mute microphone" aria-pressed="false" title="Mute microphone"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button><button type="button" class="jv-orb" aria-label="Start voice assistant"><span class="jv-question" aria-hidden="true">?</span><span class="jv-in" aria-hidden="true">'+ROBOT+'</span></button><button type="button" class="jv-end" aria-label="End voice conversation" title="End conversation"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><div class="jv-state" role="status" aria-live="off"><i class="jv-state-icon fa-solid fa-link" aria-hidden="true"></i><span class="jv-state-label" style="font-size:12px">Connecting</span><span class="jv-state-dots" aria-hidden="true"><b></b><b></b><b></b></span></div>';
-    document.body.appendChild(wrap);
+    (document.getElementById('navDock')||document.body).appendChild(wrap);
     ui={sheet:wrap,orb:wrap.querySelector('.jv-orb'),mute:wrap.querySelector('.jv-mute'),end:wrap.querySelector('.jv-end')};
     const picker = document.createElement('div');
     picker.id = 'jv-voices';
@@ -528,7 +534,7 @@
       ui.sheet.dataset.s=s;
     }
     updateVoiceStatusLabel(ui.sheet.dataset.s);
-    ui.sheet.classList.toggle('jv-active',!!(active||starting));
+    setActiveLayout(!!(active||starting));
     ui.mute.querySelector('i').className='fa-solid '+(muted?'fa-microphone-slash':'fa-microphone');
     ui.mute.setAttribute('aria-pressed',String(muted));
     ui.mute.setAttribute('aria-label',muted?'Unmute microphone':'Mute microphone');
@@ -536,6 +542,14 @@
     ui.orb.setAttribute('aria-label',active||starting?'Choose voice':'Start voice conversation');
     ui.orb.title=active||starting?'Choose voice':'Start voice assistant';
     paintTokenState();paintFace();
+  }
+  // Orb glides between its spot in the nav and the centre of the screen.
+  function setActiveLayout(on){
+    const w=ui.sheet;if(w.classList.contains('jv-active')===on)return;
+    const a=ui.orb.getBoundingClientRect();w.classList.toggle('jv-active',on);
+    if(!w.classList.contains('show')||document.hidden)return;
+    const b=ui.orb.getBoundingClientRect();
+    ui.orb.animate([{transform:`translate(${a.x-b.x+(a.width-b.width)/2}px,${a.y-b.y+(a.height-b.height)/2}px) scale(${a.width/b.width})`},{transform:'none'}],{duration:650,easing:'cubic-bezier(.22,.9,.3,1)'});
   }
   const curStatus=()=>ui.sheet.dataset.s;
   async function openSheet(){
