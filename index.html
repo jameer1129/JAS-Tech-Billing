@@ -10206,6 +10206,30 @@ function isOfflineNow(){
          (el.offlineScreen && !el.offlineScreen.classList.contains('hide'));
 }
 
+function isAndroidDevice(){
+  return /Android/i.test(navigator.userAgent || '');
+}
+
+// Android: a plain link (even target="_blank") from a Chrome tab to the same
+// URL just opens another Chrome tab, so the page "reloads" instead of handing
+// off to the installed app. An intent:// URL goes through Android's intent
+// resolver, which is what an external link (e.g. from WhatsApp) uses, so the
+// installed WebAPK can claim it. If nothing handles it, Chrome loads the
+// fallback URL (this page with ?pwa_open=fallback so we don't re-prompt).
+function buildAndroidOpenAppUrl(){
+  const u = new URL(window.location.href);
+  u.searchParams.delete('pwa_open');
+  const fb = new URL(u.href);
+  fb.hash = '';
+  fb.searchParams.set('pwa_open', 'fallback');
+  return 'intent://' + u.host + u.pathname + u.search +
+    '#Intent;scheme=' + u.protocol.replace(':', '') +
+    ';action=android.intent.action.VIEW' +
+    ';category=android.intent.category.BROWSABLE' +
+    ';S.browser_fallback_url=' + encodeURIComponent(fb.href) +
+    ';end';
+}
+
 function showPwaEntryModal(mode){
   // Never show Install / Open App while the offline screen is active.
   if (isOfflineNow()) return;
@@ -10231,8 +10255,14 @@ function showPwaEntryModal(mode){
     // does). A same-tab navigation stays inside Chrome's existing
     // process and never reaches the OS intent resolver, so it just
     // reloads the page instead of handing off to the app.
-    el.btnPwaEntryAction.href = window.location.href;
-    el.btnPwaEntryAction.target = '_blank';
+    if (isAndroidDevice()) {
+      // Same tab + intent URL: lets Android hand the link to the installed app.
+      el.btnPwaEntryAction.href = buildAndroidOpenAppUrl();
+      el.btnPwaEntryAction.removeAttribute('target');
+    } else {
+      el.btnPwaEntryAction.href = window.location.href;
+      el.btnPwaEntryAction.target = '_blank';
+    }
     // No rel="noopener" here on purpose: Chromium ties window.close()
     // permission on a target=_blank tab to it still having an opener
     // relationship. noopener severs that link and silently blocks the
@@ -10297,6 +10327,17 @@ async function preparePwaEntry(){
   // Reset links and notification links: never show Open App or Install App.
   if (isPasswordResetLink || urlParams.get('mode') === 'reminders') return;
 
+  // Came back from a failed "Open App" hand-off: don't show the prompt again.
+  if (urlParams.get('pwa_open') === 'fallback') {
+    urlParams.delete('pwa_open');
+    const q = urlParams.toString();
+    history.replaceState(null, '', window.location.pathname + (q ? '?' + q : '') + window.location.hash);
+    if (typeof showToast === 'function') {
+      showToast('Could not open the app automatically. Open it from your home screen or app drawer.', 'warning');
+    }
+    return;
+  }
+
   // Don't show the Open App / Install App prompt on top of (or right as)
   // the boot loader disappears -- wait for auth/data resolution to
   // actually finish first, whether that takes 200ms or several seconds.
@@ -10348,6 +10389,16 @@ async function handlePwaEntryAction(event){
     window.addEventListener('blur', attemptSelfClose);
     document.addEventListener('visibilitychange', onVisibilityChange);
     const fallbackTimer = setTimeout(cleanup, 5000);
+    // If the hand-off did not leave this page after a moment, Chrome did not
+    // pass the link to the installed app. Tell the user what to do instead of
+    // leaving them on a page that looks like it just reloaded.
+    if (isAndroidDevice()) {
+      setTimeout(() => {
+        if (document.visibilityState === 'visible') {
+          showToast('Could not open the app automatically. Please open it from your home screen or app drawer.', 'warning', 8000);
+        }
+      }, 2500);
+    }
     return;
   }
 
