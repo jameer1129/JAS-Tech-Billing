@@ -10190,6 +10190,18 @@ function isRunningAsPwa(){
          window.navigator.standalone === true;
 }
 
+// The open app window holds this lock; the Chrome tab checks it to avoid a second copy.
+const APP_OPEN_LOCK = 'jas_app_window_open';
+let installedAppAlreadyOpen = false;
+if (isRunningAsPwa()) navigator.locks?.request(APP_OPEN_LOCK, () => new Promise(() => {}));
+async function refreshAppOpenState(){
+  try {
+    const { held = [] } = await navigator.locks.query();
+    installedAppAlreadyOpen = held.some(lock => lock.name === APP_OPEN_LOCK);
+  } catch (e) { installedAppAlreadyOpen = false; }
+}
+window.addEventListener('focus', () => { if (!isRunningAsPwa()) refreshAppOpenState(); });
+
 async function closePwaEntryModal(){
   if (!el.pwaEntryModalOverlay || !pwaEntryModalVisible) return;
   pwaEntryModalVisible = false;
@@ -10206,28 +10218,12 @@ function isOfflineNow(){
          (el.offlineScreen && !el.offlineScreen.classList.contains('hide'));
 }
 
-function isAndroidDevice(){
-  return /Android/i.test(navigator.userAgent || '');
-}
+const isAndroidDevice = () => /Android/i.test(navigator.userAgent);
 
-// Android: a plain link (even target="_blank") from a Chrome tab to the same
-// URL just opens another Chrome tab, so the page "reloads" instead of handing
-// off to the installed app. An intent:// URL goes through Android's intent
-// resolver, which is what an external link (e.g. from WhatsApp) uses, so the
-// installed WebAPK can claim it. If nothing handles it, Chrome loads the
-// fallback URL (this page with ?pwa_open=fallback so we don't re-prompt).
+// Android intent link: hands the page to the installed app (like a WhatsApp link).
 function buildAndroidOpenAppUrl(){
   const u = new URL(window.location.href);
-  u.searchParams.delete('pwa_open');
-  const fb = new URL(u.href);
-  fb.hash = '';
-  fb.searchParams.set('pwa_open', 'fallback');
-  return 'intent://' + u.host + u.pathname + u.search +
-    '#Intent;scheme=' + u.protocol.replace(':', '') +
-    ';action=android.intent.action.VIEW' +
-    ';category=android.intent.category.BROWSABLE' +
-    ';S.browser_fallback_url=' + encodeURIComponent(fb.href) +
-    ';end';
+  return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=${u.protocol.slice(0, -1)};action=android.intent.action.VIEW;end`;
 }
 
 function showPwaEntryModal(mode){
@@ -10246,6 +10242,7 @@ function showPwaEntryModal(mode){
     ? '<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Open App'
     : '<i class="fa-solid fa-download" aria-hidden="true"></i> Install App';
   el.btnPwaEntryAction.dataset.mode = isOpenMode ? 'open' : 'install';
+  if (isOpenMode) refreshAppOpenState();
 
   if (isOpenMode) {
     // target="_blank" is required here, not optional: on Android, an
@@ -10256,7 +10253,6 @@ function showPwaEntryModal(mode){
     // process and never reaches the OS intent resolver, so it just
     // reloads the page instead of handing off to the app.
     if (isAndroidDevice()) {
-      // Same tab + intent URL: lets Android hand the link to the installed app.
       el.btnPwaEntryAction.href = buildAndroidOpenAppUrl();
       el.btnPwaEntryAction.removeAttribute('target');
     } else {
@@ -10327,17 +10323,6 @@ async function preparePwaEntry(){
   // Reset links and notification links: never show Open App or Install App.
   if (isPasswordResetLink || urlParams.get('mode') === 'reminders') return;
 
-  // Came back from a failed "Open App" hand-off: don't show the prompt again.
-  if (urlParams.get('pwa_open') === 'fallback') {
-    urlParams.delete('pwa_open');
-    const q = urlParams.toString();
-    history.replaceState(null, '', window.location.pathname + (q ? '?' + q : '') + window.location.hash);
-    if (typeof showToast === 'function') {
-      showToast('Could not open the app automatically. Open it from your home screen or app drawer.', 'warning');
-    }
-    return;
-  }
-
   // Don't show the Open App / Install App prompt on top of (or right as)
   // the boot loader disappears -- wait for auth/data resolution to
   // actually finish first, whether that takes 200ms or several seconds.
@@ -10366,6 +10351,11 @@ async function preparePwaEntry(){
 async function handlePwaEntryAction(event){
   const mode = el.btnPwaEntryAction?.dataset.mode;
   if (mode === 'open') {
+    if (installedAppAlreadyOpen) {
+      event?.preventDefault();
+      showToast('The app is already open. Switch to it from your recent apps or taskbar.', 'info', 6000);
+      return;
+    }
     // Keep normal anchor navigation for the installed-app handoff.
     // window.close() is only permitted by the browser when this tab
     let closeAttempted = false;
@@ -10389,14 +10379,10 @@ async function handlePwaEntryAction(event){
     window.addEventListener('blur', attemptSelfClose);
     document.addEventListener('visibilitychange', onVisibilityChange);
     const fallbackTimer = setTimeout(cleanup, 5000);
-    // If the hand-off did not leave this page after a moment, Chrome did not
-    // pass the link to the installed app. Tell the user what to do instead of
-    // leaving them on a page that looks like it just reloaded.
+    // Still on this page after 2.5s means the hand-off failed.
     if (isAndroidDevice()) {
       setTimeout(() => {
-        if (document.visibilityState === 'visible') {
-          showToast('Could not open the app automatically. Please open it from your home screen or app drawer.', 'warning', 8000);
-        }
+        if (document.visibilityState === 'visible') showToast('Could not open the app automatically. Please open it from your home screen or app drawer.', 'warning', 8000);
       }, 2500);
     }
     return;
