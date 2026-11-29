@@ -4,14 +4,14 @@
    Safe Activation Handoff
    ========================================================= */
 
-const CACHE_VERSION = "v3.2.4";
+const CACHE_VERSION = "v3.2.5";
 const CACHE_PREFIX = "jas-tech-billing-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const CLAIM_DELAY_MS = 2000;
 
 const STATIC_ASSETS = [
   "./index.html",
-  "./config.json",,
+  "./config.json",
   "./manifest.json",
   "./assets/icons/app-icon.png",
   "./assets/logo/logo.png",
