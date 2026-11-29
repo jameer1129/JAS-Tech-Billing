@@ -281,7 +281,7 @@
 .jv-wrap:not(.jv-active)[data-f=ready] .jv-orb{border:2.5px solid transparent;background:radial-gradient(circle at 30% 24%,#26324d,#0a0f1c 70%) padding-box,conic-gradient(from var(--jv-a),#2f8cff,#14e6f0,#7b4dff,#ff3fd0,#2f8cff) border-box;box-shadow:0 0 14px rgba(47,140,255,.45),0 0 24px rgba(255,63,208,.28);animation:jvRing 4.5s linear infinite}
 /* ready: soft swirling colour wash behind the robot, turning with the ring */
 .jv-in svg{position:relative}
-.jv-wrap:not(.jv-active)[data-f=ready] .jv-in:before{content:"";position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(circle at 30% 30%,#2f8cff66,transparent 55%),radial-gradient(circle at 72% 68%,#ff3fd052,transparent 55%),radial-gradient(circle at 72% 24%,#7b4dff5c,transparent 50%),radial-gradient(circle at 28% 76%,#14e6f040,transparent 50%),#060914;animation:jvSpin 7s linear infinite}
+.jv-wrap:not(.jv-active)[data-f=ready] .jv-in:before{content:"";position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(circle at 30% 30%,#2f8cffd9,transparent 55%),radial-gradient(circle at 72% 68%,#ff3fd0b3,transparent 55%),radial-gradient(circle at 72% 24%,#7b4dffc4,transparent 50%),radial-gradient(circle at 28% 76%,#14e6f099,transparent 50%),#0b1226;animation:jvSpin 7s linear infinite}
 .jv-ready-animation[data-f=ready] .jv-orb{animation:jvBnCompact .65s cubic-bezier(.22,.8,.25,1) .3s both,jvRing 4.5s linear infinite}
 .jv-ready-animation[data-f=ready] .jv-orb:before{border-color:#60a5fa;animation:jvRg .3s ease-out forwards}
 /* robot: your reference face animation on the new artwork */
