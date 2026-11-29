@@ -240,7 +240,7 @@
 <g class="ey"><g class="oe"><ellipse cx="39.4" cy="44.9" rx="5.45" ry="6" fill="#fff"/><ellipse cx="60.6" cy="44.9" rx="5.45" ry="6" fill="#fff"/><g class="pp" fill="#081330"><circle cx="40" cy="45.6" r="3.1"/><circle cx="60" cy="45.6" r="3.1"/><circle cx="40.9" cy="44.3" r="1.05" fill="#fff"/><circle cx="60.9" cy="44.3" r="1.05" fill="#fff"/></g></g></g>
 <g class="mo"><path class="f f-preparing" d="M45.5 56.5H54.5"/><path class="f f-ready" d="M43.5 54.8 Q50 63 56.5 54.8"/><path class="f f-listening" d="M44 54.5 Q50 63.4 56 54.5"/><g class="m3 f f-connecting" fill="#fff" stroke="none"><circle cx="44" cy="56.5" r="1.65"/><circle cx="50" cy="56.5" r="1.65"/><circle cx="56" cy="56.5" r="1.65"/></g><ellipse class="f f-thinking" cx="50" cy="57.1" rx="1.85" ry="2.3"/><g class="m5 f f-speaking" stroke="none"><g class="mt"><ellipse cx="50" cy="57" rx="7" ry="5.6" fill="#40152e" stroke="#fff" stroke-width="1.1"/><g clip-path="url(#jvM)"><ellipse cx="50" cy="61.8" rx="4.6" ry="2.7" fill="#ff7aa8"/><rect x="42" y="50.6" width="16" height="3.3" rx="1.2" fill="#fff"/></g></g></g><g class="f f-muted"><rect x="42.5" y="53" width="15" height="7.5" rx="2" stroke-width="1.8"/><path d="M45.6 53.5V60 M48.5 53.5V60 M51.5 53.5V60 M54.4 53.5V60" stroke-width="1.4"/></g><path class="f f-error" d="M43.5 60 Q50 53.5 56.5 60"/></g>
 </g></g></g></g></svg>`;
-    const HA={preparing:'jvTilt 1.6s',connecting:'jvTilt .9s',listening:'jvLs 2s',thinking:'jvTh 2.4s',speaking:'jvTalk 1.3s',muted:'jvSh 2.4s',error:'jvEr .45s'};
+    const HA={preparing:'jvTilt 1.6s',ready:'jvLs 2.8s',connecting:'jvTilt .9s',listening:'jvLs 2s',thinking:'jvTh 2.4s',speaking:'jvTalk 1.3s',muted:'jvSh 2.4s',error:'jvEr .45s'};
     // One primary and one matching secondary shade per state; no extra hues.
     const ST={preparing:['#fd4449','#d92f3a'],ready:['#2f8cff','#1644cb'],connecting:['#14e6f0','#0cc0db'],listening:['#19e6a0','#00c788'],thinking:['#b14dff','#7b1fee'],speaking:['#2f8cff','#1c66fb'],muted:['#ffc300','#ffbe04'],error:['#f73140','#c92836']};
     const OA={connecting:'jvB 1.4s ease-in-out infinite',listening:'jvL 1.8s ease-in-out infinite',thinking:'jvB 1s ease-in-out infinite',speaking:'jvS .55s ease-in-out infinite alternate',muted:'jvB 2s ease-in-out infinite'};
@@ -276,6 +276,11 @@
 [data-f=listening] .jv-orb:after,[data-f=speaking] .jv-orb:after{animation-delay:.7s}
 [data-f=muted] .jv-orb:after{animation:jvRip 2s ease-out infinite}
 /* ready = slowly rotating blue / cyan / violet / pink ring */
+/* mic, end and status pop out of the orb on open and back into it on close */
+@keyframes jvPop{from{opacity:0;scale:.3}}
+@keyframes jvPopOut{to{opacity:0;scale:.3}}
+.jv-active :is(.jv-mute,.jv-end,.jv-state){animation:jvPop .4s .25s backwards}
+.jv-closing :is(.jv-mute,.jv-end,.jv-state){animation:jvPopOut .25s forwards}
 @property --jv-a{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes jvRing{to{--jv-a:360deg}}
 .jv-wrap:not(.jv-active)[data-f=ready] .jv-orb{border:2.5px solid transparent;background:radial-gradient(circle at 30% 24%,#26324d,#0a0f1c 70%) padding-box,conic-gradient(from var(--jv-a),#2f8cff,#14e6f0,#7b4dff,#ff3fd0,#2f8cff) border-box;box-shadow:0 0 14px rgba(47,140,255,.45),0 0 24px rgba(255,63,208,.28);animation:jvRing 4.5s linear infinite}
@@ -544,8 +549,9 @@
     paintTokenState();paintFace();
   }
   // Orb glides between its spot in the nav and the centre of the screen.
-  function setActiveLayout(on){
+  function setActiveLayout(on,now){
     const w=ui.sheet;if(w.classList.contains('jv-active')===on)return;
+    if(!on&&!now){w.classList.add('jv-closing');return setTimeout(()=>{w.classList.remove('jv-closing');if(!active&&!starting)setActiveLayout(false,1)},250);}
     const a=ui.orb.getBoundingClientRect();w.classList.toggle('jv-active',on);
     if(!w.classList.contains('show')||document.hidden)return;
     const b=ui.orb.getBoundingClientRect();
