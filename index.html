@@ -10598,6 +10598,7 @@ function getDismissibleOverlays(){
     [el.resetModalOverlay, closeResetModal],
     [el.deleteBillModalOverlay, closeDeleteBillModal],
     [el.billDetailsModalOverlay, closeBillDetailsModal],
+    [el.userInfoModalOverlay, closeUserInfo],
     [el.logoutModalOverlay, () => pendingRecoveryConflict ? cancelRecoveryConflict() : closeLogoutConfirm()],
     [el.expiredRecoveryModalOverlay, cancelExpiredRecovery],
     [el.pwaEntryModalOverlay, closePwaEntryModal],
@@ -11415,6 +11416,8 @@ function bindEvents(){
 /* Android Back: topmost overlay, then New Bill, then native browser history. */
 let backDepth = 0;
 let backRelease = null;
+let backWatcher = null;
+let backNativeClosing = false;
 
 function historyBackDepth(){
   const state = history.state;
@@ -11428,7 +11431,6 @@ function getBackLayers(){
   const handlers = new Map(getDismissibleOverlays());
   handlers.set(el.restoreBillModalOverlay, closeRestoreBillModal);
   handlers.set(el.profileAvatarModalOverlay, closeProfileAvatarActions);
-  handlers.set(el.userInfoModalOverlay, closeUserInfo);
   handlers.set(el.pwaUpdateModalOverlay, dismissPwaUpdateAsLater);
   handlers.set(el.expiredRecoveryModalOverlay, () => {
     expiredRecoveryMode = null;
@@ -11438,6 +11440,7 @@ function getBackLayers(){
   const layers = [];
   const add = (element, close) => {
     layers.push({
+      element,
       close,
       z: parseInt(getComputedStyle(element).zIndex, 10) || 0,
       order: element._jasBackOpenOrder || 0
@@ -11463,10 +11466,41 @@ function backToNewBillNeeded(){
     navActiveView && navActiveView !== 'newBill';
 }
 function getBackAction(){
-  return getBackLayers()[0]?.close || (backToNewBillNeeded() ? () => switchView('newBill') : null);
+  const top = getBackLayers()[0];
+  if (top?.element === el.restoreBillModalOverlay) {
+    return () => showToast('Please choose Restore or Start Fresh to continue.', 'info');
+  }
+  return top?.close || (backToNewBillNeeded() ? () => switchView('newBill') : null);
 }
 function syncBackGuard(){
-  if (!window._jasBackNavReady || backRelease !== null) return;
+  if (!window._jasBackNavReady) return;
+  // CloseWatcher catches Android Back even for startup popups displayed before
+  // a user gesture. Keep only one watcher so one Back closes one UI layer.
+  if (typeof window.CloseWatcher === 'function') {
+    if (backNativeClosing) return;
+    if (getBackAction()) {
+      if (!backWatcher) {
+        const watcher = new window.CloseWatcher();
+        backWatcher = watcher;
+        watcher.onclose = () => {
+          if (backWatcher !== watcher) return;
+          backWatcher = null;
+          backNativeClosing = true;
+          try { getBackAction()?.(); }
+          finally {
+            backNativeClosing = false;
+            queueMicrotask(syncBackGuard);
+          }
+        };
+      }
+    } else if (backWatcher) {
+      backWatcher.destroy();
+      backWatcher = null;
+    }
+    return;
+  }
+  // Fallback for browsers without CloseWatcher.
+  if (backRelease !== null) return;
   const needed = getBackLayers().length + (backToNewBillNeeded() ? 1 : 0);
   while (backDepth < needed) {
     const state = history.state && typeof history.state === 'object' ? history.state : {};
@@ -11481,24 +11515,26 @@ function syncBackGuard(){
 function initBackNavigation(){
   if (window._jasBackNavReady) return;
   window._jasBackNavReady = true;
-  backDepth = historyBackDepth();
-  window.addEventListener('popstate', () => {
-    const previous = backDepth;
+  if (typeof window.CloseWatcher !== 'function') {
     backDepth = historyBackDepth();
-    const isRelease = backRelease !== null && backDepth === backRelease;
-    backRelease = null;
-    if (!isRelease && previous > backDepth) getBackAction()?.();
-    syncBackGuard();
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
-    const action = getBackAction();
-    if (!action) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    action();
-    syncBackGuard();
-  }, true);
+    window.addEventListener('popstate', () => {
+      const previous = backDepth;
+      backDepth = historyBackDepth();
+      const isRelease = backRelease !== null && backDepth === backRelease;
+      backRelease = null;
+      if (!isRelease && previous > backDepth) getBackAction()?.();
+      syncBackGuard();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const action = getBackAction();
+      if (!action) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      action();
+      syncBackGuard();
+    }, true);
+  }
   syncBackGuard();
 }
 
