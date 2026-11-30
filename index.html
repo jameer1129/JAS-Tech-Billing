@@ -7832,6 +7832,14 @@ const BILL_SAVE_KEY = 'jas_autosave_bill';
 function billSaveKeyFor(userId){
   return userId ? `${BILL_SAVE_KEY}_${userId}` : BILL_SAVE_KEY;
 }
+function getCurrentPdfOptions(){
+  return {
+    notes: !!pdfPrefs.notes,
+    watermark: !!pdfPrefs.watermark,
+    qr: !!pdfPrefs.qr,
+    signature: !!pdfPrefs.signature
+  };
+}
 function saveBillStateToLocalStorage(){
   if (!currentSession || isPreviousBillMode || loadedBillForPrint !== null) return; // Never autosave a previous bill being viewed/printed
   const billData = {
@@ -7841,6 +7849,7 @@ function saveBillStateToLocalStorage(){
     products: state.products,
     serviceChargeOn: !!state.serviceChargeOn,
     serviceCharge: state.serviceCharge == null ? '' : String(state.serviceCharge),
+    pdfOptions: getCurrentPdfOptions(),
     timestamp: Date.now()
   };
   try {
@@ -7891,8 +7900,14 @@ function restoreBillStateFromLocalStorage(){
   // Service charge is only brought back by an explicit Restore (never by a plain reload).
   state.serviceChargeOn = isServiceChargeEnabledByConfig() && saved.serviceChargeOn === true;
   state.serviceCharge = (saved.serviceCharge == null) ? '' : String(saved.serviceCharge);
-  // Watermark/QR/Signature/Notes toggle state comes from jas_pref_* via
-  // syncDisplayToggleState() — not restored from the bill snapshot.
+  // PDF options (Notes/Watermark/QR/Signature) come back with the draft. Older
+  // drafts saved before this existed have no pdfOptions and keep the current ones.
+  if (saved.pdfOptions && typeof saved.pdfOptions === 'object') {
+    pdfPrefs.notes = saved.pdfOptions.notes !== false;
+    pdfPrefs.watermark = saved.pdfOptions.watermark !== false;
+    pdfPrefs.qr = saved.pdfOptions.qr !== false;
+    pdfPrefs.signature = saved.pdfOptions.signature !== false;
+  }
   // Recalculate nextId based on existing products
   if (state.products.length > 0) {
     state.nextId = Math.max(...state.products.map(p => p.id || 0)) + 1;
@@ -7925,7 +7940,8 @@ function normalizeBillForComparison(bill) {
       notes: '',
       products: [],
       serviceChargeOn: false,
-      serviceCharge: ''
+      serviceCharge: '',
+      pdfOptions: null
     };
   }
   return {
@@ -7947,12 +7963,23 @@ function normalizeBillForComparison(bill) {
         }))
       : [],
     serviceChargeOn: bill.serviceChargeOn === true,
-    serviceCharge: String(bill.serviceCharge ?? '')
+    serviceCharge: String(bill.serviceCharge ?? ''),
+    pdfOptions: (bill.pdfOptions && typeof bill.pdfOptions === 'object')
+      ? {
+          notes: bill.pdfOptions.notes !== false,
+          watermark: bill.pdfOptions.watermark !== false,
+          qr: bill.pdfOptions.qr !== false,
+          signature: bill.pdfOptions.signature !== false
+        }
+      : null
   };
 }
 function billStatesAreEqual(current, saved) {
-  return JSON.stringify(normalizeBillForComparison(current)) ===
-         JSON.stringify(normalizeBillForComparison(saved));
+  const a = normalizeBillForComparison(current);
+  const b = normalizeBillForComparison(saved);
+  // An older draft without PDF options: compare the bill data only.
+  if (!b.pdfOptions) { a.pdfOptions = null; }
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 function getCurrentBillStateForComparison() {
   return {
@@ -7961,7 +7988,8 @@ function getCurrentBillStateForComparison() {
     notes: state.notes,
     products: state.products,
     serviceChargeOn: !!state.serviceChargeOn,
-    serviceCharge: state.serviceCharge
+    serviceCharge: state.serviceCharge,
+    pdfOptions: getCurrentPdfOptions()
   };
 }
 function checkAndPromptForRestore(){
@@ -10148,9 +10176,10 @@ function prefKeyFor(baseKey){
   const userId = currentSession?.user?.id;
   return userId ? `${baseKey}_${userId}` : baseKey;
 }
-// PDF options (notes / watermark / QR / signature) are NOT stored anywhere.
-// They live in memory only and every new bill starts with all of them ON
-// (unless the config disables one of them).
+// PDF options (notes / watermark / QR / signature) live in memory, are saved
+// inside the bill draft (jas_autosave_bill_<user>) and come back only through
+// the draft Restore. Every new bill starts with all of them ON (unless the
+// config disables one of them).
 const pdfPrefs = { notes: true, watermark: true, qr: true, signature: true };
 function resetPdfPrefsToDefault(){
   pdfPrefs.notes = pdfPrefs.watermark = pdfPrefs.qr = pdfPrefs.signature = true;
@@ -10909,6 +10938,7 @@ function bindEvents(){
     state.includeNotesOnPdf = e.target.checked;
     pdfPrefs.notes = e.target.checked;
     updateNotesInputState();
+    if (currentSession) saveBillStateToLocalStorage();
   });
   el.toggleWatermark.addEventListener('change', (e) => {
     if (e.target.disabled) {
@@ -10917,6 +10947,7 @@ function bindEvents(){
     }
     state.showWatermark = e.target.checked;
     pdfPrefs.watermark = e.target.checked;
+    if (currentSession) saveBillStateToLocalStorage();
   });
   if (el.toggleQrVisibility) {
     el.toggleQrVisibility.addEventListener('change', (e) => {
@@ -10926,6 +10957,7 @@ function bindEvents(){
       }
       state.showQr = e.target.checked;
       pdfPrefs.qr = e.target.checked;
+      if (currentSession) saveBillStateToLocalStorage();
     });
   }
   if (el.toggleSignatureVisibility) {
@@ -10936,6 +10968,7 @@ function bindEvents(){
       }
       state.showSignature = e.target.checked;
       pdfPrefs.signature = e.target.checked;
+      if (currentSession) saveBillStateToLocalStorage();
     });
   }
   if (el.toggleServiceCharge) {
