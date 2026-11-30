@@ -4,7 +4,7 @@
    Safe Activation Handoff
    ========================================================= */
 
-const CACHE_VERSION = "v3.2.4";
+const CACHE_VERSION = "v3.2.5";
 const CACHE_PREFIX = "jas-tech-billing-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const CLAIM_DELAY_MS = 2000;
@@ -164,10 +164,14 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const target = new URL(
+  // Always open the Reminders tab, whatever URL the push payload carried.
+  const targetUrl = new URL(
     event.notification.data?.url || "./index.html?mode=reminders",
     self.registration.scope
-  ).href;
+  );
+  targetUrl.searchParams.set("mode", "reminders");
+  const target = targetUrl.href;
+  const ids = event.notification.data?.ids || [];
 
   event.waitUntil(
     (async () => {
@@ -178,12 +182,15 @@ self.addEventListener("notificationclick", (event) => {
 
       for (const client of windows) {
         if (client.url.startsWith(self.registration.scope)) {
-          await client.focus();
-          client.postMessage({
-            type: "OPEN_REMINDERS",
-            ids: event.notification.data?.ids || [],
-          });
-          return;
+          try {
+            // The page switches to the Reminders tab (or remembers to do so
+            // if it is still starting / logging in).
+            client.postMessage({ type: "OPEN_REMINDERS", ids });
+            await client.focus();
+            return;
+          } catch (error) {
+            // fall through to opening a new window
+          }
         }
       }
 

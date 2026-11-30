@@ -6780,7 +6780,7 @@ function enterApp(){
   // Re-sync now that currentSession is known, so the account-scoped
   // jas_pref_* keys (see prefKeyFor) are read instead of whatever the
   // pre-login boot-time sync picked up before any account was known.
-  syncDisplayToggleState();
+  syncDisplayToggleState(true);
   const fullName = currentProfile.name || currentProfile.email || '';
   el.appBarUserName.textContent = truncateText(fullName, 20);
   el.appBarUserName.setAttribute('title', fullName);
@@ -6788,7 +6788,6 @@ function enterApp(){
   showScreen('app');
   loadAi();
   scheduleHtml2PdfWarmup();
-  const savedView = getAppStorage().getItem(prefKeyFor('jas_last_view'));
   let openReminders = false;
   try {
     openReminders = sessionStorage.getItem('jas_open_reminders') === '1';
@@ -6798,7 +6797,7 @@ function enterApp(){
     openReminders = true;
     try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
   }
-  const initialView = openReminders ? 'reminders' : (savedView || 'newBill');
+  const initialView = openReminders ? 'reminders' : 'newBill';
   setDueReminderCount(0);
   switchView(initialView);
   refreshDueReminderCount();
@@ -7604,7 +7603,15 @@ function bindReminderEvents(){
   if ('serviceWorker' in navigator) {
     // Tapping a push notification asks an already-open window to show the Reminders tab.
     navigator.serviceWorker.addEventListener('message', (e) => {
-      if (e.data && e.data.type === 'OPEN_REMINDERS' && currentProfile) switchView('reminders');
+      if (!e.data || e.data.type !== 'OPEN_REMINDERS') return;
+      if (currentProfile && currentSession && el.appScreen && !el.appScreen.classList.contains('hide')) {
+        // App is open: drop any popup/drawer on top, then show Reminders.
+        try { closeAllOverlaysForNavigation(); } catch (err) {}
+        switchView('reminders');
+      } else {
+        // App is still booting / logging in: remember it, enterApp() opens Reminders.
+        try { sessionStorage.setItem('jas_open_reminders', '1'); } catch (err) {}
+      }
     });
   }
 }
@@ -7651,7 +7658,6 @@ function switchView(view){
   if (view === 'admin' && (!currentProfile || !['admin','super_admin'].includes(currentProfile.role))) {
     view = 'newBill';
   }
-  getAppStorage().setItem(prefKeyFor('jas_last_view'), view);
   const navOrder = Array.from(document.querySelectorAll('.nav-tab')).filter(t => !t.classList.contains('hide')).map(t => t.dataset.view);
   const fromIdx = navOrder.indexOf(navActiveView);
   const toIdx = navOrder.indexOf(view);
@@ -7681,6 +7687,7 @@ function switchView(view){
   const leavingReminders = navActiveView === 'reminders' && view !== 'reminders';
   navActiveView = view;
   updateReminderAlertDot();
+  if (typeof queueBackGuardSync === 'function') queueBackGuardSync();
   // Refresh the red dot only when leaving the Reminders tab.
   if (leavingReminders && currentSession) refreshDueReminderCount();
   // enterApp() only calls initInvoiceMeta() when the *saved last view* is
@@ -7986,7 +7993,7 @@ function resetInvoice(showeToast=true, clearAutosave=true){
   state.notes = CONFIG.invoice.defaultNotes || '';
   syncCustomerFieldsFromState();
   el.customerName.classList.remove('input-error');
-  syncDisplayToggleState();
+  syncDisplayToggleState(true); // every new bill: PDF options back to default (ON)
   el.invoiceNotes.value = state.notes;
   initInvoiceMeta();
   renderProducts();
@@ -8181,6 +8188,10 @@ function restoreDraftAfterPreviousBill(){
   state.includeNotesOnPdf = draft.includeNotesOnPdf;
   state.serviceChargeOn = !!draft.serviceChargeOn;
   state.serviceCharge = draft.serviceCharge == null ? '' : String(draft.serviceCharge);
+  pdfPrefs.notes = !!draft.includeNotesOnPdf;
+  pdfPrefs.watermark = !!draft.showWatermark;
+  pdfPrefs.qr = !!draft.showQr;
+  pdfPrefs.signature = !!draft.showSignature;
   syncCustomerFieldsFromState();
   el.customerName.classList.remove('input-error');
   syncDisplayToggleState();
@@ -10117,20 +10128,24 @@ function prefKeyFor(baseKey){
   const userId = currentSession?.user?.id;
   return userId ? `${baseKey}_${userId}` : baseKey;
 }
-function syncDisplayToggleState(){
+// PDF options (notes / watermark / QR / signature) are NOT stored anywhere.
+// They live in memory only and every new bill starts with all of them ON
+// (unless the config disables one of them).
+const pdfPrefs = { notes: true, watermark: true, qr: true, signature: true };
+function resetPdfPrefsToDefault(){
+  pdfPrefs.notes = pdfPrefs.watermark = pdfPrefs.qr = pdfPrefs.signature = true;
+}
+function syncDisplayToggleState(resetToDefault = false){
+  if (resetToDefault) resetPdfPrefsToDefault();
   if (!el.toggleNotesVisibility || !el.toggleWatermark || !el.invoiceNotes) return;
   const notesEnabledByConfig = CONFIG?.display?.showNotes !== false;
   const watermarkEnabledByConfig = CONFIG?.display?.showWatermark !== false;
   const qrEnabledByConfig = CONFIG?.display?.showQr !== false;
   const signatureEnabledByConfig = CONFIG?.display?.showSignature !== false;
-  const storedNotes = getAppStorage().getItem(prefKeyFor('jas_pref_notes'));
-  const storedWatermark = getAppStorage().getItem(prefKeyFor('jas_pref_watermark'));
-  const storedQr = getAppStorage().getItem(prefKeyFor('jas_pref_qr'));
-  const storedSignature = getAppStorage().getItem(prefKeyFor('jas_pref_signature'));
-  const notesChecked = notesEnabledByConfig ? (storedNotes === null ? true : storedNotes === 'true') : false;
-  const watermarkChecked = watermarkEnabledByConfig ? (storedWatermark === null ? true : storedWatermark === 'true') : false;
-  const qrChecked = qrEnabledByConfig ? (storedQr === null ? true : storedQr === 'true') : false;
-  const signatureChecked = signatureEnabledByConfig ? (storedSignature === null ? true : storedSignature === 'true') : false;
+  const notesChecked = notesEnabledByConfig ? pdfPrefs.notes : false;
+  const watermarkChecked = watermarkEnabledByConfig ? pdfPrefs.watermark : false;
+  const qrChecked = qrEnabledByConfig ? pdfPrefs.qr : false;
+  const signatureChecked = signatureEnabledByConfig ? pdfPrefs.signature : false;
   el.toggleNotesVisibility.checked = notesChecked;
   el.toggleNotesVisibility.disabled = !notesEnabledByConfig;
   el.toggleNotesVisibility.closest('.pdf-option')?.classList.toggle('hide', !notesEnabledByConfig);
@@ -10151,18 +10166,6 @@ function syncDisplayToggleState(){
   state.showWatermark = watermarkChecked && watermarkEnabledByConfig;
   state.showQr = qrChecked && qrEnabledByConfig;
   state.showSignature = signatureChecked && signatureEnabledByConfig;
-  if (!notesEnabledByConfig) {
-    getAppStorage().setItem(prefKeyFor('jas_pref_notes'), 'false');
-  }
-  if (!watermarkEnabledByConfig) {
-    getAppStorage().setItem(prefKeyFor('jas_pref_watermark'), 'false');
-  }
-  if (!qrEnabledByConfig) {
-    getAppStorage().setItem(prefKeyFor('jas_pref_qr'), 'false');
-  }
-  if (!signatureEnabledByConfig) {
-    getAppStorage().setItem(prefKeyFor('jas_pref_signature'), 'false');
-  }
   const toggleWraps = {
     notes: document.getElementById('notesToggleWrap'),
     watermark: document.getElementById('watermarkToggleWrap'),
@@ -10884,7 +10887,7 @@ function bindEvents(){
       return;
     }
     state.includeNotesOnPdf = e.target.checked;
-    getAppStorage().setItem(prefKeyFor('jas_pref_notes'), e.target.checked);
+    pdfPrefs.notes = e.target.checked;
     updateNotesInputState();
   });
   el.toggleWatermark.addEventListener('change', (e) => {
@@ -10893,7 +10896,7 @@ function bindEvents(){
       return;
     }
     state.showWatermark = e.target.checked;
-    getAppStorage().setItem(prefKeyFor('jas_pref_watermark'), e.target.checked);
+    pdfPrefs.watermark = e.target.checked;
   });
   if (el.toggleQrVisibility) {
     el.toggleQrVisibility.addEventListener('change', (e) => {
@@ -10902,7 +10905,7 @@ function bindEvents(){
         return;
       }
       state.showQr = e.target.checked;
-      getAppStorage().setItem(prefKeyFor('jas_pref_qr'), e.target.checked);
+      pdfPrefs.qr = e.target.checked;
     });
   }
   if (el.toggleSignatureVisibility) {
@@ -10912,7 +10915,7 @@ function bindEvents(){
         return;
       }
       state.showSignature = e.target.checked;
-      getAppStorage().setItem(prefKeyFor('jas_pref_signature'), e.target.checked);
+      pdfPrefs.signature = e.target.checked;
     });
   }
   if (el.toggleServiceCharge) {
@@ -11364,6 +11367,105 @@ function bindEvents(){
     }
   });
 }
+
+/* ===================================================================
+   ANDROID-STYLE BACK BUTTON
+   One history "guard" entry is pushed only while there is something for
+   Back to do (a popup/drawer/date-picker is open, a sub-screen is shown or
+   the user is not on New Bill). Back then closes the top-most thing first,
+   then goes Reminders/History/Admin -> New Bill, and only when nothing is
+   left does the browser/PWA close as usual.
+   Popups are closed through the SAME handlers as their Cancel / X buttons
+   (getDismissibleOverlays), so e.g. the "another account is logged in"
+   reset-link popup behaves exactly like its Cancel button (no black screen).
+   =================================================================== */
+let backGuardPresent = false;
+let backIgnorePop = false;
+let backSyncQueued = false;
+
+function isOverlayShown(overlay){
+  return !!overlay && !overlay.classList.contains('hide') && !overlay.classList.contains('closing');
+}
+function closeAllOverlaysForNavigation(){
+  try { closeDrawer(); } catch (e) {}
+  try { if (_openDatePickerClose) _openDatePickerClose(); } catch (e) {}
+  getDismissibleOverlays().forEach(([overlay, close]) => { if (isOverlayShown(overlay)) { try { close(); } catch (e) {} } });
+}
+// Returns a function that performs the Back action, or null if Back has nothing to do.
+function getBackAction(){
+  // 1. Loading screen: swallow Back so nothing breaks half-way.
+  if (el.bootLoader && !el.bootLoader.classList.contains('hide')) return () => {};
+  // 2. Date picker
+  if (document.querySelector('.date-picker__overlay') && _openDatePickerClose) return () => _openDatePickerClose();
+  // 3. Profile picture cropper
+  const crop = document.getElementById('profileAvatarCropOverlay');
+  if (crop && !crop.hidden) return () => closeProfileAvatarCropper();
+  // 4. Drawer
+  if (el.appDrawer && el.appDrawer.classList.contains('open')) return () => closeDrawer();
+  // 5. Top-most popup (last in the page = drawn on top)
+  const open = Array.from(document.querySelectorAll('.modal-overlay')).filter(isOverlayShown);
+  if (open.length) {
+    const top = open[open.length - 1];
+    const extra = new Map([
+      [el.profileAvatarModalOverlay, closeProfileAvatarActions],
+      [el.userInfoModalOverlay, closeUserInfo],
+      [el.pwaUpdateModalOverlay, dismissPwaUpdateAsLater]
+    ]);
+    const found = getDismissibleOverlays().find(([o]) => o === top);
+    const close = found ? found[1] : extra.get(top);
+    return () => { if (close) close(); else top.click(); };
+  }
+  // 6. Screens other than the main app
+  const shown = (node) => node && !node.classList.contains('hide');
+  if (shown(el.authScreen)) {
+    if (shown(el.registerForm) || shown(el.forgotPasswordForm)) return () => setAuthTab('login');
+    return null;
+  }
+  if (shown(el.emailVerificationScreen)) return () => handleBackFromVerification();
+  if (shown(el.resetPasswordScreen)) return () => el.btnCancelReset.click();
+  // 7. Main app: any tab except New Bill goes back to New Bill
+  if (shown(el.appScreen) && navActiveView && navActiveView !== 'newBill') return () => switchView('newBill');
+  return null;
+}
+function syncBackGuard(){
+  backSyncQueued = false;
+  const needed = !!getBackAction();
+  if (needed && !backGuardPresent) {
+    try { history.pushState({ jasBackGuard: true }, document.title, window.location.href); backGuardPresent = true; } catch (e) {}
+  } else if (!needed && backGuardPresent) {
+    // Nothing left to close (it was closed by a button): remove our extra entry
+    // silently so the next real Back press leaves the app normally.
+    backGuardPresent = false;
+    backIgnorePop = true;
+    setTimeout(() => { backIgnorePop = false; }, 800);
+    try { history.back(); } catch (e) { backIgnorePop = false; }
+  }
+}
+function queueBackGuardSync(){
+  if (backSyncQueued) return;
+  backSyncQueued = true;
+  requestAnimationFrame(() => setTimeout(syncBackGuard, 0));
+}
+function initBackNavigation(){
+  if (window._jasBackNavReady) return;
+  window._jasBackNavReady = true;
+  backGuardPresent = !!(history.state && history.state.jasBackGuard);
+  window.addEventListener('popstate', () => {
+    if (backIgnorePop) { backIgnorePop = false; return; }
+    const hadGuard = backGuardPresent;
+    backGuardPresent = false;
+    const action = getBackAction();
+    if (action) { try { action(); } catch (e) { console.error(e); } }
+    else if (hadGuard) { /* stale guard consumed: nothing to do */ }
+    queueBackGuardSync();
+  });
+  new MutationObserver(queueBackGuardSync).observe(document.body, {
+    subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden']
+  });
+  document.addEventListener('visibilitychange', queueBackGuardSync);
+  queueBackGuardSync();
+}
+
 async function init(){
   cacheElements();
   bootDeadline = Date.now() + MAX_NETWORK_WAIT_MS;
@@ -11381,6 +11483,7 @@ async function init(){
   }
   bindEvents();
   bindReminderEvents();
+  initBackNavigation();
   // Check after the app is initialized so the installed-app prompt does not
   // compete with the first-install or update flows.
   setTimeout(() => { preparePwaEntry().catch((error) => console.warn('PWA install check failed:', error)); }, 500);
