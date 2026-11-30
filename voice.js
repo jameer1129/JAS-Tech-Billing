@@ -366,7 +366,7 @@
 @keyframes jvWR{0%{opacity:0;transform:none}25%{opacity:.95}100%{opacity:0;transform:translateX(7px)}}
 @keyframes jvVis{0%,100%{transform:scale(.92,.35)}18%{transform:scale(1,.8)}34%{transform:scale(.95,.5)}49%{transform:scale(1.04,1)}64%{transform:scale(.9,.28)}81%{transform:scale(1,.73)}}
 @media(min-width:641px){.jv-wrap.jv-active{bottom:135px}}
-.jv-paused *,.jv-paused .jv-orb:before,.jv-paused .jv-orb:after{animation-play-state:paused!important}
+.jv-paused *,.jv-paused .jv-orb:before,.jv-paused .jv-orb:after,.jv-paused .jv-in:before,.jv-wrap:not(.show) *,.jv-wrap:not(.show) .jv-orb:before,.jv-wrap:not(.show) .jv-orb:after,.jv-wrap:not(.show) .jv-in:before{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.jv-wrap *,.jv-orb:before,.jv-orb:after,.jv-in:before{animation:none!important}}
 `+Object.entries(ST).map(([k,v])=>`[data-f=${k}]{--ac:${v[0]};--c2:${v[1]}}[data-f=${k}] .f-${k}{display:inline}`+(OA[k]?`[data-f=${k}] .jv-orb{animation:${OA[k]}}`:'')+(HA[k]?`[data-f=${k}] .hd{animation:${HA[k]} ease-in-out infinite}`:'')).join('');
     document.head.appendChild(style);
