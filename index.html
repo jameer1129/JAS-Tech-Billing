@@ -5056,7 +5056,9 @@ function closePanel(){
     panel.className = 'date-picker__panel';
     overlay.appendChild(panel);
     document.body.appendChild(overlay);
+    trackBackLayerOpen(overlay);
     syncPopOpenState();
+    if (window._jasBackNavReady) syncBackGuard();
     triggerBtn.classList.add('open');
     triggerBtn.setAttribute('aria-expanded', 'true');
     renderPanel();
@@ -5187,6 +5189,11 @@ function syncPopOpenState(){
   document.body.classList.toggle('pop-open', shouldLock);
 }
 
+// Remember the real opening order of layers so Back closes the one on top.
+let backLayerOrder = 0;
+function trackBackLayerOpen(layer){
+  if (layer) layer._jasBackOpenOrder = ++backLayerOrder;
+}
 function showOverlay(overlay){
   if (!overlay) return;
   // Cancel any close animation that was started before this overlay was shown
@@ -5196,7 +5203,9 @@ function showOverlay(overlay){
   if (overlay._hideCancel) overlay._hideCancel();
   overlay.classList.remove('hide');
   overlay.classList.remove('closing');
+  trackBackLayerOpen(overlay);
   syncPopOpenState();
+  if (window._jasBackNavReady) syncBackGuard();
 }
 function hideOverlay(overlay){
   if (!overlay) return Promise.resolve();
@@ -6788,6 +6797,13 @@ function enterApp(){
   showScreen('app');
   loadAi();
   scheduleHtml2PdfWarmup();
+  // The last-opened tab is no longer remembered: the app always starts on
+  // New Bill (or Reminders when opened from a notification). Clean up the
+  // old key left behind by earlier versions.
+  try {
+    getAppStorage().removeItem(prefKeyFor('jas_last_view'));
+    ['notes', 'watermark', 'qr', 'signature'].forEach(k => getAppStorage().removeItem(prefKeyFor('jas_pref_' + k)));
+  } catch (e) {}
   let openReminders = false;
   try {
     openReminders = sessionStorage.getItem('jas_open_reminders') === '1';
@@ -9873,7 +9889,9 @@ function openProfileAvatarCropper(file){
   closeProfileAvatarCropper();
   profileAvatarCropFile = file;
   overlay.hidden = false;
+  trackBackLayerOpen(overlay);
   syncPopOpenState();
+  if (window._jasBackNavReady) syncBackGuard();
   image.onload = () => {
     profileAvatarCropper = new Cropper(image, {
       aspectRatio: 1,
@@ -10031,7 +10049,9 @@ function openDrawer(){
   }
   el.appDrawer.classList.add('open');
   el.drawerBackdrop.classList.add('open');
+  trackBackLayerOpen(el.appDrawer);
   syncPopOpenState();
+  if (window._jasBackNavReady) syncBackGuard();
   if (el.appBarUser) el.appBarUser.setAttribute('aria-expanded','true');
 }
 function closeDrawer(){
@@ -11379,8 +11399,8 @@ function bindEvents(){
    (getDismissibleOverlays), so e.g. the "another account is logged in"
    reset-link popup behaves exactly like its Cancel button (no black screen).
    =================================================================== */
-let backGuardPresent = false;
-let backIgnorePop = false;
+let backEntries = 0;      // guard history entries we pushed that are still in history (one per open layer)
+let backIgnorePops = 0;   // popstate events caused by our own history.go() cleanup
 let backSyncQueued = false;
 
 function isOverlayShown(overlay){
@@ -11391,30 +11411,43 @@ function closeAllOverlaysForNavigation(){
   try { if (_openDatePickerClose) _openDatePickerClose(); } catch (e) {}
   getDismissibleOverlays().forEach(([overlay, close]) => { if (isOverlayShown(overlay)) { try { close(); } catch (e) {} } });
 }
+function topBackLayerAction(){
+  const layers = [];
+  const add = (node, close) => {
+    if (!node) return;
+    const z = parseInt(getComputedStyle(node).zIndex, 10) || 0;
+    layers.push({ z, order: node._jasBackOpenOrder || 0, close });
+  };
+  const crop = document.getElementById('profileAvatarCropOverlay');
+  if (crop && !crop.hidden) add(crop, () => closeProfileAvatarCropper());
+  if (el.appDrawer && el.appDrawer.classList.contains('open')) add(el.appDrawer, () => closeDrawer());
+  const picker = document.querySelector('.date-picker__overlay:not(.closing)');
+  if (picker && _openDatePickerClose) add(picker, () => _openDatePickerClose());
+
+  const handlers = new Map(getDismissibleOverlays());
+  handlers.set(el.restoreBillModalOverlay, closeRestoreBillModal);
+  handlers.set(el.profileAvatarModalOverlay, closeProfileAvatarActions);
+  handlers.set(el.userInfoModalOverlay, closeUserInfo);
+  handlers.set(el.pwaUpdateModalOverlay, dismissPwaUpdateAsLater);
+  Array.from(document.querySelectorAll('.modal-overlay')).filter(isOverlayShown).forEach(overlay => {
+    // Do not interrupt an update that is already installing.
+    if (overlay === el.pwaUpdateModalOverlay && overlay.classList.contains('is-updating')) {
+      add(overlay, () => {});
+      return;
+    }
+    const close = overlay._jasBackClose || handlers.get(overlay);
+    add(overlay, close || (() => hideOverlay(overlay)));
+  });
+  layers.sort((x, y) => y.z - x.z || y.order - x.order);
+  return layers.length ? layers[0].close : null;
+}
 // Returns a function that performs the Back action, or null if Back has nothing to do.
 function getBackAction(){
   // 1. Loading screen: swallow Back so nothing breaks half-way.
   if (el.bootLoader && !el.bootLoader.classList.contains('hide')) return () => {};
-  // 2. Date picker
-  if (document.querySelector('.date-picker__overlay') && _openDatePickerClose) return () => _openDatePickerClose();
-  // 3. Profile picture cropper
-  const crop = document.getElementById('profileAvatarCropOverlay');
-  if (crop && !crop.hidden) return () => closeProfileAvatarCropper();
-  // 4. Drawer
-  if (el.appDrawer && el.appDrawer.classList.contains('open')) return () => closeDrawer();
-  // 5. Top-most popup (last in the page = drawn on top)
-  const open = Array.from(document.querySelectorAll('.modal-overlay')).filter(isOverlayShown);
-  if (open.length) {
-    const top = open[open.length - 1];
-    const extra = new Map([
-      [el.profileAvatarModalOverlay, closeProfileAvatarActions],
-      [el.userInfoModalOverlay, closeUserInfo],
-      [el.pwaUpdateModalOverlay, dismissPwaUpdateAsLater]
-    ]);
-    const found = getDismissibleOverlays().find(([o]) => o === top);
-    const close = found ? found[1] : extra.get(top);
-    return () => { if (close) close(); else top.click(); };
-  }
+  // 2. Top-most popup / drawer / date picker / cropper
+  const layerAction = topBackLayerAction();
+  if (layerAction) return layerAction;
   // 6. Screens other than the main app
   const shown = (node) => node && !node.classList.contains('hide');
   if (shown(el.authScreen)) {
@@ -11427,18 +11460,44 @@ function getBackAction(){
   if (shown(el.appScreen) && navActiveView && navActiveView !== 'newBill') return () => switchView('newBill');
   return null;
 }
+// How many separate things Back would have to close, one by one (popups, drawer,
+// date picker, cropper, sub-screen / non-New-Bill tab). Mirrors getBackAction().
+function getBackDepth(){
+  const shown = (node) => node && !node.classList.contains('hide');
+  let d = 0;
+  if (shown(el.bootLoader)) d++;
+  if (document.querySelector('.date-picker__overlay:not(.closing)') && _openDatePickerClose) d++;
+  const crop = document.getElementById('profileAvatarCropOverlay');
+  if (crop && !crop.hidden) d++;
+  if (el.appDrawer && el.appDrawer.classList.contains('open')) d++;
+  d += Array.from(document.querySelectorAll('.modal-overlay')).filter(isOverlayShown).length;
+  if (shown(el.authScreen)) {
+    if (shown(el.registerForm) || shown(el.forgotPasswordForm)) d++;
+  } else if (shown(el.emailVerificationScreen) || shown(el.resetPasswordScreen)) {
+    d++;
+  } else if (shown(el.appScreen) && navActiveView && navActiveView !== 'newBill') {
+    d++;
+  }
+  return d;
+}
+// Keep exactly one history entry per open layer. Entries are added when a layer
+// OPENS (normally right after the user's tap) and are never re-added while Back is
+// closing layers, so two stacked popups need two Back presses and never exit the app.
 function syncBackGuard(){
   backSyncQueued = false;
-  const needed = !!getBackAction();
-  if (needed && !backGuardPresent) {
-    try { history.pushState({ jasBackGuard: true }, document.title, window.location.href); backGuardPresent = true; } catch (e) {}
-  } else if (!needed && backGuardPresent) {
-    // Nothing left to close (it was closed by a button): remove our extra entry
-    // silently so the next real Back press leaves the app normally.
-    backGuardPresent = false;
-    backIgnorePop = true;
-    setTimeout(() => { backIgnorePop = false; }, 800);
-    try { history.back(); } catch (e) { backIgnorePop = false; }
+  const depth = getBackDepth();
+  if (depth > backEntries) {
+    while (backEntries < depth) {
+      try { history.pushState({ jasBackGuard: true }, document.title, window.location.href); backEntries++; }
+      catch (e) { break; }
+    }
+  } else if (depth < backEntries) {
+    // Something was closed with its own button: drop the entries it no longer needs.
+    const extra = backEntries - depth;
+    backEntries = depth;
+    backIgnorePops++;
+    setTimeout(() => { backIgnorePops = 0; }, 1500);
+    try { history.go(-extra); } catch (e) { backIgnorePops = 0; }
   }
 }
 function queueBackGuardSync(){
@@ -11449,20 +11508,28 @@ function queueBackGuardSync(){
 function initBackNavigation(){
   if (window._jasBackNavReady) return;
   window._jasBackNavReady = true;
-  backGuardPresent = !!(history.state && history.state.jasBackGuard);
+  backEntries = (history.state && history.state.jasBackGuard) ? 1 : 0;
   window.addEventListener('popstate', () => {
-    if (backIgnorePop) { backIgnorePop = false; return; }
-    const hadGuard = backGuardPresent;
-    backGuardPresent = false;
+    if (backIgnorePops > 0) { backIgnorePops--; return; }
+    if (backEntries > 0) backEntries--;
     const action = getBackAction();
     if (action) { try { action(); } catch (e) { console.error(e); } }
-    else if (hadGuard) { /* stale guard consumed: nothing to do */ }
     queueBackGuardSync();
   });
   new MutationObserver(queueBackGuardSync).observe(document.body, {
     subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden']
   });
   document.addEventListener('visibilitychange', queueBackGuardSync);
+  // Desktop Escape closes one layer at a time, like Back.
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    const action = getBackAction();
+    if (!action) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    try { action(); } catch (e) { console.error('Escape action failed:', e); }
+    queueBackGuardSync();
+  }, true);
   queueBackGuardSync();
 }
 
@@ -11858,6 +11925,8 @@ function loadAi() {
     overlay.setAttribute('inert', '');
     return hideOverlay(overlay).then(() => overlay.setAttribute('aria-hidden', 'true'));
   };
+  // Back closes Terms without silently ticking the acceptance checkbox.
+  overlay._jasBackClose = close;
   link.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); open(); });
   agreeBtn && agreeBtn.addEventListener('click', () => {
     if (checkbox) checkbox.checked = true;
