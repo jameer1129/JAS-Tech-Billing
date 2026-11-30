@@ -271,6 +271,8 @@
 /* orb rings */
 [data-f=preparing] .jv-orb:before,[data-f=connecting] .jv-orb:before,[data-f=muted] .jv-orb:before{opacity:1;border-style:dashed;animation:jvSpin 3s linear infinite}
 [data-f=preparing] .jv-orb:before{border-color:#ff6b73}
+/* preparing: orb + dashed ring together measure ~56px, same footprint as the idle button */
+.jv-wrap:not(.jv-active)[data-f=preparing] .jv-orb{scale:.9}
  [data-f=thinking] .jv-orb:before{opacity:.95;border-color:var(--c2) transparent;animation:jvSpin 1.1s linear infinite}
 [data-f=listening] .jv-orb:before,[data-f=listening] .jv-orb:after,[data-f=speaking] .jv-orb:before,[data-f=speaking] .jv-orb:after{animation:jvRip 2s cubic-bezier(.16,1,.3,1) infinite}
 [data-f=listening] .jv-orb:after,[data-f=speaking] .jv-orb:after{animation-delay:.7s}
@@ -286,7 +288,7 @@
 .jv-wrap:not(.jv-active)[data-f=ready] .jv-orb{border:2.5px solid transparent;background:radial-gradient(circle at 30% 24%,#26324d,#0a0f1c 70%) padding-box,conic-gradient(from var(--jv-a),#2f8cff,#14e6f0,#7b4dff,#ff3fd0,#2f8cff) border-box;box-shadow:0 0 14px rgba(47,140,255,.45),0 0 24px rgba(255,63,208,.28);animation:jvRing 4.5s linear infinite}
 /* ready: soft swirling colour wash behind the robot, turning with the ring */
 .jv-in svg{position:relative}
-.jv-wrap:not(.jv-active)[data-f=ready] .jv-in:before{content:"";position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(circle at 30% 30%,#2f8cffd9,transparent 55%),radial-gradient(circle at 72% 68%,#ff3fd0b3,transparent 55%),radial-gradient(circle at 72% 24%,#7b4dffc4,transparent 50%),radial-gradient(circle at 28% 76%,#14e6f099,transparent 50%),#0b1226;animation:jvSpin 7s linear infinite}
+.jv-wrap:not(.jv-active)[data-f=ready] .jv-in:before{content:"";position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(circle at 30% 30%,#2f8cffd9,transparent 55%),radial-gradient(circle at 72% 68%,#ff3fd0b3,transparent 55%),radial-gradient(circle at 72% 24%,#7b4dffc4,transparent 50%),radial-gradient(circle at 28% 76%,#14e6f099,transparent 50%),#0b1226;animation:jvSpinRev 7s linear infinite}
 .jv-ready-animation[data-f=ready] .jv-orb{animation:jvBnCompact .65s cubic-bezier(.22,.8,.25,1) .3s both,jvRing 4.5s linear infinite}
 .jv-ready-animation[data-f=ready] .jv-orb:before{border-color:#60a5fa;animation:jvRg .3s ease-out forwards}
 /* robot: your reference face animation on the new artwork */
@@ -336,6 +338,7 @@
 .jv-state-dots b{width:3px;height:3px;border-radius:50%;background:var(--c2);animation:jvDot 1.1s ease-in-out infinite}
 .jv-state-dots b:nth-child(2){animation-delay:.15s}.jv-state-dots b:nth-child(3){animation-delay:.3s}
 @keyframes jvSpin{to{transform:rotate(360deg)}}
+@keyframes jvSpinRev{to{transform:rotate(-360deg)}}
 @keyframes jvRip{0%{transform:scale(.88);opacity:.7}100%{transform:scale(1.55);opacity:0}}
 @keyframes jvB{0%,100%{transform:scale(.95)}50%{transform:scale(1.04)}}
 @keyframes jvL{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
