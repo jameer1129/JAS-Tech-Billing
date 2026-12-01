@@ -1190,6 +1190,8 @@ html.pop-open,body.pop-open{overflow:hidden!important;}
 .profile-avatar-modal .modal__header{justify-content:space-between;text-align:left;padding:18px 20px 12px;}
 .profile-avatar-modal .modal__header h3{font-size:17px;color:var(--text);}
 .profile-avatar-modal__close{width:34px;height:34px;border:0;border-radius:50%;background:var(--surface);color:var(--muted);font-size:16px;cursor:pointer;}
+#saveChoiceModalOverlay .modal__header{position:relative;}
+#btnCloseSaveChoice{position:absolute;top:12px;right:12px;}
 .profile-avatar-modal__body{align-items:center;padding:22px 20px 26px;gap:12px;}
 .profile-avatar-preview{width:190px;height:190px;max-width:65vw;max-height:65vw;border:4px solid var(--surface);box-shadow:0 0 0 1px var(--line);font-size:64px;}
 .profile-avatar-preview img{display:block;width:100%;height:100%;object-fit:cover;z-index:2;}
@@ -3880,6 +3882,7 @@ body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
 <div class="modal-overlay modal--confirm hide" id="saveChoiceModalOverlay">
   <div class="modal">
     <div class="modal__header">
+      <button type="button" class="profile-avatar-modal__close" id="btnCloseSaveChoice" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       <div class="confirm-icon confirm-icon--info"><i class="fa-solid fa-database"></i></div>
       <h3>Save Invoice?</h3>
     </div>
@@ -4721,6 +4724,7 @@ function cacheElements(){
   el.allUsersEmpty = document.getElementById('allUsersEmpty');
   el.allUsersList = document.getElementById('allUsersList');
   el.userInfoModalOverlay = document.getElementById('userInfoModalOverlay');
+  el.termsModalOverlay = document.getElementById('termsModalOverlay');
   el.userInfoAvatar = document.getElementById('userInfoAvatar');
   el.userInfoName = document.getElementById('userInfoName');
   el.userInfoId = document.getElementById('userInfoId');
@@ -4920,7 +4924,6 @@ function closePanel(){
   if (!overlay) return;
   const closingOverlay = overlay;
   closingOverlay.classList.add('closing');
-    if (window._jasBackNavReady) syncBackGuard();
   let settled = false;
   const finish = () => {
     if (settled) return;
@@ -5057,13 +5060,11 @@ function closePanel(){
     panel.className = 'date-picker__panel';
     overlay.appendChild(panel);
     document.body.appendChild(overlay);
-    trackBackLayerOpen(overlay);
-    _openDatePickerClose = closePanel;
     syncPopOpenState();
-    if (window._jasBackNavReady) syncBackGuard();
     triggerBtn.classList.add('open');
     triggerBtn.setAttribute('aria-expanded', 'true');
     renderPanel();
+    _openDatePickerClose = closePanel;
   }
   triggerBtn.addEventListener('click', (e) => { e.stopPropagation(); openPanel(); });
   updateText();
@@ -5188,13 +5189,9 @@ function syncPopOpenState(){
   const shouldLock = modalOpen || datePickerOpen || drawerOpen || loaderOpen || cropOpen;
   document.documentElement.classList.toggle('pop-open', shouldLock);
   document.body.classList.toggle('pop-open', shouldLock);
+  syncBackGuard();
 }
 
-// Remember the real opening order of layers so Back closes the one on top.
-let backLayerOrder = 0;
-function trackBackLayerOpen(layer){
-  if (layer) layer._jasBackOpenOrder = ++backLayerOrder;
-}
 function showOverlay(overlay){
   if (!overlay) return;
   // Cancel any close animation that was started before this overlay was shown
@@ -5204,9 +5201,7 @@ function showOverlay(overlay){
   if (overlay._hideCancel) overlay._hideCancel();
   overlay.classList.remove('hide');
   overlay.classList.remove('closing');
-  trackBackLayerOpen(overlay);
   syncPopOpenState();
-  if (window._jasBackNavReady) syncBackGuard();
 }
 function hideOverlay(overlay){
   if (!overlay) return Promise.resolve();
@@ -5240,7 +5235,6 @@ function hideOverlay(overlay){
       resolve();
     };
     overlay.classList.add('closing');
-    if (window._jasBackNavReady) syncBackGuard();
     overlay.addEventListener('animationend', onAnimEnd);
   });
 }
@@ -5857,7 +5851,7 @@ function showScreen(name){
   el.appScreen.classList.toggle('hide', name !== 'app');
   if (name !== 'app') window.JASVoice?.setAccess?.(false);
   el.offlineScreen.classList.toggle('hide', name !== 'offline');
-  if (window._jasBackNavReady) syncBackGuard();
+  syncBackGuard();
 }
 function showActionLoader(message = 'Please wait…'){
   el.bootLoader.querySelector('.boot-loader__label').textContent = message;
@@ -6792,7 +6786,7 @@ function enterApp(){
   // Re-sync now that currentSession is known, so the account-scoped
   // jas_pref_* keys (see prefKeyFor) are read instead of whatever the
   // pre-login boot-time sync picked up before any account was known.
-  syncDisplayToggleState(true);
+  syncDisplayToggleState();
   const fullName = currentProfile.name || currentProfile.email || '';
   el.appBarUserName.textContent = truncateText(fullName, 20);
   el.appBarUserName.setAttribute('title', fullName);
@@ -6800,13 +6794,6 @@ function enterApp(){
   showScreen('app');
   loadAi();
   scheduleHtml2PdfWarmup();
-  // The last-opened tab is no longer remembered: the app always starts on
-  // New Bill (or Reminders when opened from a notification). Clean up the
-  // old key left behind by earlier versions.
-  try {
-    getAppStorage().removeItem(prefKeyFor('jas_last_view'));
-    ['notes', 'watermark', 'qr', 'signature'].forEach(k => getAppStorage().removeItem(prefKeyFor('jas_pref_' + k)));
-  } catch (e) {}
   let openReminders = false;
   try {
     openReminders = sessionStorage.getItem('jas_open_reminders') === '1';
@@ -6814,7 +6801,7 @@ function enterApp(){
   } catch (e) {}
   if (new URLSearchParams(window.location.search).get('mode') === 'reminders') {
     openReminders = true;
-    replaceUrlPreservingBackGuard(window.location.pathname);
+    try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
   }
   const initialView = openReminders ? 'reminders' : 'newBill';
   setDueReminderCount(0);
@@ -7622,15 +7609,11 @@ function bindReminderEvents(){
   if ('serviceWorker' in navigator) {
     // Tapping a push notification asks an already-open window to show the Reminders tab.
     navigator.serviceWorker.addEventListener('message', (e) => {
-      if (!e.data || e.data.type !== 'OPEN_REMINDERS') return;
-      if (currentProfile && currentSession && el.appScreen && !el.appScreen.classList.contains('hide')) {
-        // App is open: drop any popup/drawer on top, then show Reminders.
-        try { closeAllOverlaysForNavigation(); } catch (err) {}
-        switchView('reminders');
-      } else {
-        // App is still booting / logging in: remember it, enterApp() opens Reminders.
-        try { sessionStorage.setItem('jas_open_reminders', '1'); } catch (err) {}
-      }
+      if (e.data?.type !== 'OPEN_REMINDERS') return;
+      // App already showing -> switch now. Still loading / logging in -> remember it,
+      // enterApp() opens Reminders as soon as the app screen is ready.
+      if (currentProfile && !el.appScreen.classList.contains('hide')) switchView('reminders');
+      else { try { sessionStorage.setItem('jas_open_reminders', '1'); } catch (err) {} }
     });
   }
 }
@@ -7705,17 +7688,13 @@ function switchView(view){
   }
   const leavingReminders = navActiveView === 'reminders' && view !== 'reminders';
   navActiveView = view;
+  syncBackGuard();
   updateReminderAlertDot();
-  if (window._jasBackNavReady) syncBackGuard();
   // Refresh the red dot only when leaving the Reminders tab.
   if (leavingReminders && currentSession) refreshDueReminderCount();
-  // enterApp() only calls initInvoiceMeta() when the *saved last view* is
-  // 'newBill'. If the app instead booted into Previous Bills (or Admin) as
-  // the remembered last view, the date input is never initialized, and it
-  // stays at its native empty default the first time the user switches to
-  // New Bill — showing the "Select date" placeholder despite there being no
-  // bad restore data at all. Only init when empty, so an existing draft's
-  // date is never overwritten.
+  // The app can boot straight into Reminders (push link), so the date input
+  // may not be initialised yet the first time New Bill is shown.
+  // Only init when empty, so an existing draft's date is never overwritten.
   if (view === 'newBill' && !el.invoiceDate.value) {
     initInvoiceMeta();
   }
@@ -7835,14 +7814,6 @@ const BILL_SAVE_KEY = 'jas_autosave_bill';
 function billSaveKeyFor(userId){
   return userId ? `${BILL_SAVE_KEY}_${userId}` : BILL_SAVE_KEY;
 }
-function getCurrentPdfOptions(){
-  return {
-    notes: !!pdfPrefs.notes,
-    watermark: !!pdfPrefs.watermark,
-    qr: !!pdfPrefs.qr,
-    signature: !!pdfPrefs.signature
-  };
-}
 function saveBillStateToLocalStorage(){
   if (!currentSession || isPreviousBillMode || loadedBillForPrint !== null) return; // Never autosave a previous bill being viewed/printed
   const billData = {
@@ -7852,7 +7823,6 @@ function saveBillStateToLocalStorage(){
     products: state.products,
     serviceChargeOn: !!state.serviceChargeOn,
     serviceCharge: state.serviceCharge == null ? '' : String(state.serviceCharge),
-    pdfOptions: getCurrentPdfOptions(),
     timestamp: Date.now()
   };
   try {
@@ -7903,14 +7873,8 @@ function restoreBillStateFromLocalStorage(){
   // Service charge is only brought back by an explicit Restore (never by a plain reload).
   state.serviceChargeOn = isServiceChargeEnabledByConfig() && saved.serviceChargeOn === true;
   state.serviceCharge = (saved.serviceCharge == null) ? '' : String(saved.serviceCharge);
-  // PDF options (Notes/Watermark/QR/Signature) come back with the draft. Older
-  // drafts saved before this existed have no pdfOptions and keep the current ones.
-  if (saved.pdfOptions && typeof saved.pdfOptions === 'object') {
-    pdfPrefs.notes = saved.pdfOptions.notes !== false;
-    pdfPrefs.watermark = saved.pdfOptions.watermark !== false;
-    pdfPrefs.qr = saved.pdfOptions.qr !== false;
-    pdfPrefs.signature = saved.pdfOptions.signature !== false;
-  }
+  // Watermark/QR/Signature/Notes toggle state comes from jas_pref_* via
+  // syncDisplayToggleState() — not restored from the bill snapshot.
   // Recalculate nextId based on existing products
   if (state.products.length > 0) {
     state.nextId = Math.max(...state.products.map(p => p.id || 0)) + 1;
@@ -7943,8 +7907,7 @@ function normalizeBillForComparison(bill) {
       notes: '',
       products: [],
       serviceChargeOn: false,
-      serviceCharge: '',
-      pdfOptions: null
+      serviceCharge: ''
     };
   }
   return {
@@ -7966,23 +7929,12 @@ function normalizeBillForComparison(bill) {
         }))
       : [],
     serviceChargeOn: bill.serviceChargeOn === true,
-    serviceCharge: String(bill.serviceCharge ?? ''),
-    pdfOptions: (bill.pdfOptions && typeof bill.pdfOptions === 'object')
-      ? {
-          notes: bill.pdfOptions.notes !== false,
-          watermark: bill.pdfOptions.watermark !== false,
-          qr: bill.pdfOptions.qr !== false,
-          signature: bill.pdfOptions.signature !== false
-        }
-      : null
+    serviceCharge: String(bill.serviceCharge ?? '')
   };
 }
 function billStatesAreEqual(current, saved) {
-  const a = normalizeBillForComparison(current);
-  const b = normalizeBillForComparison(saved);
-  // An older draft without PDF options: compare the bill data only.
-  if (!b.pdfOptions) { a.pdfOptions = null; }
-  return JSON.stringify(a) === JSON.stringify(b);
+  return JSON.stringify(normalizeBillForComparison(current)) ===
+         JSON.stringify(normalizeBillForComparison(saved));
 }
 function getCurrentBillStateForComparison() {
   return {
@@ -7991,8 +7943,7 @@ function getCurrentBillStateForComparison() {
     notes: state.notes,
     products: state.products,
     serviceChargeOn: !!state.serviceChargeOn,
-    serviceCharge: state.serviceCharge,
-    pdfOptions: getCurrentPdfOptions()
+    serviceCharge: state.serviceCharge
   };
 }
 function checkAndPromptForRestore(){
@@ -8040,7 +7991,7 @@ function resetInvoice(showeToast=true, clearAutosave=true){
   state.notes = CONFIG.invoice.defaultNotes || '';
   syncCustomerFieldsFromState();
   el.customerName.classList.remove('input-error');
-  syncDisplayToggleState(true); // every new bill: PDF options back to default (ON)
+  syncDisplayToggleState();
   el.invoiceNotes.value = state.notes;
   initInvoiceMeta();
   renderProducts();
@@ -8235,10 +8186,6 @@ function restoreDraftAfterPreviousBill(){
   state.includeNotesOnPdf = draft.includeNotesOnPdf;
   state.serviceChargeOn = !!draft.serviceChargeOn;
   state.serviceCharge = draft.serviceCharge == null ? '' : String(draft.serviceCharge);
-  pdfPrefs.notes = !!draft.includeNotesOnPdf;
-  pdfPrefs.watermark = !!draft.showWatermark;
-  pdfPrefs.qr = !!draft.showQr;
-  pdfPrefs.signature = !!draft.showSignature;
   syncCustomerFieldsFromState();
   el.customerName.classList.remove('input-error');
   syncDisplayToggleState();
@@ -9700,7 +9647,7 @@ async function cancelRecoveryConflict(){
     clearPasswordRecoveryPending();
     supabaseClient = conflict.localClient;
     currentSession = conflict.localSession;
-    replaceUrlPreservingBackGuard(window.location.pathname);
+    window.history.replaceState({}, document.title, window.location.pathname);
     showActionLoader('Loading Data…');
     await afterAuthResolved();
   } finally {
@@ -9908,7 +9855,6 @@ function closeProfileAvatarCropper(){
   if (profileAvatarCropUrl) { URL.revokeObjectURL(profileAvatarCropUrl); profileAvatarCropUrl = null; }
   profileAvatarCropFile = null;
   syncPopOpenState();
-  if (window._jasBackNavReady) syncBackGuard();
 }
 function openProfileAvatarCropper(file){
   if (!window.Cropper) {
@@ -9921,9 +9867,7 @@ function openProfileAvatarCropper(file){
   closeProfileAvatarCropper();
   profileAvatarCropFile = file;
   overlay.hidden = false;
-  trackBackLayerOpen(overlay);
   syncPopOpenState();
-  if (window._jasBackNavReady) syncBackGuard();
   image.onload = () => {
     profileAvatarCropper = new Cropper(image, {
       aspectRatio: 1,
@@ -10081,16 +10025,13 @@ function openDrawer(){
   }
   el.appDrawer.classList.add('open');
   el.drawerBackdrop.classList.add('open');
-  trackBackLayerOpen(el.appDrawer);
   syncPopOpenState();
-  if (window._jasBackNavReady) syncBackGuard();
   if (el.appBarUser) el.appBarUser.setAttribute('aria-expanded','true');
 }
 function closeDrawer(){
   el.appDrawer.classList.remove('open');
   el.drawerBackdrop.classList.remove('open');
   syncPopOpenState();
-  if (window._jasBackNavReady) syncBackGuard();
   if (el.appBarUser) el.appBarUser.setAttribute('aria-expanded','false');
 }
 /* ---------- Theme: light | dark | system (device default) ----------
@@ -10181,25 +10122,20 @@ function prefKeyFor(baseKey){
   const userId = currentSession?.user?.id;
   return userId ? `${baseKey}_${userId}` : baseKey;
 }
-// PDF options (notes / watermark / QR / signature) live in memory, are saved
-// inside the bill draft (jas_autosave_bill_<user>) and come back only through
-// the draft Restore. Every new bill starts with all of them ON (unless the
-// config disables one of them).
-const pdfPrefs = { notes: true, watermark: true, qr: true, signature: true };
-function resetPdfPrefsToDefault(){
-  pdfPrefs.notes = pdfPrefs.watermark = pdfPrefs.qr = pdfPrefs.signature = true;
-}
-function syncDisplayToggleState(resetToDefault = false){
-  if (resetToDefault) resetPdfPrefsToDefault();
+function syncDisplayToggleState(){
   if (!el.toggleNotesVisibility || !el.toggleWatermark || !el.invoiceNotes) return;
   const notesEnabledByConfig = CONFIG?.display?.showNotes !== false;
   const watermarkEnabledByConfig = CONFIG?.display?.showWatermark !== false;
   const qrEnabledByConfig = CONFIG?.display?.showQr !== false;
   const signatureEnabledByConfig = CONFIG?.display?.showSignature !== false;
-  const notesChecked = notesEnabledByConfig ? pdfPrefs.notes : false;
-  const watermarkChecked = watermarkEnabledByConfig ? pdfPrefs.watermark : false;
-  const qrChecked = qrEnabledByConfig ? pdfPrefs.qr : false;
-  const signatureChecked = signatureEnabledByConfig ? pdfPrefs.signature : false;
+  const storedNotes = getAppStorage().getItem(prefKeyFor('jas_pref_notes'));
+  const storedWatermark = getAppStorage().getItem(prefKeyFor('jas_pref_watermark'));
+  const storedQr = getAppStorage().getItem(prefKeyFor('jas_pref_qr'));
+  const storedSignature = getAppStorage().getItem(prefKeyFor('jas_pref_signature'));
+  const notesChecked = notesEnabledByConfig ? (storedNotes === null ? true : storedNotes === 'true') : false;
+  const watermarkChecked = watermarkEnabledByConfig ? (storedWatermark === null ? true : storedWatermark === 'true') : false;
+  const qrChecked = qrEnabledByConfig ? (storedQr === null ? true : storedQr === 'true') : false;
+  const signatureChecked = signatureEnabledByConfig ? (storedSignature === null ? true : storedSignature === 'true') : false;
   el.toggleNotesVisibility.checked = notesChecked;
   el.toggleNotesVisibility.disabled = !notesEnabledByConfig;
   el.toggleNotesVisibility.closest('.pdf-option')?.classList.toggle('hide', !notesEnabledByConfig);
@@ -10220,6 +10156,18 @@ function syncDisplayToggleState(resetToDefault = false){
   state.showWatermark = watermarkChecked && watermarkEnabledByConfig;
   state.showQr = qrChecked && qrEnabledByConfig;
   state.showSignature = signatureChecked && signatureEnabledByConfig;
+  if (!notesEnabledByConfig) {
+    getAppStorage().setItem(prefKeyFor('jas_pref_notes'), 'false');
+  }
+  if (!watermarkEnabledByConfig) {
+    getAppStorage().setItem(prefKeyFor('jas_pref_watermark'), 'false');
+  }
+  if (!qrEnabledByConfig) {
+    getAppStorage().setItem(prefKeyFor('jas_pref_qr'), 'false');
+  }
+  if (!signatureEnabledByConfig) {
+    getAppStorage().setItem(prefKeyFor('jas_pref_signature'), 'false');
+  }
   const toggleWraps = {
     notes: document.getElementById('notesToggleWrap'),
     watermark: document.getElementById('watermarkToggleWrap'),
@@ -10421,6 +10369,9 @@ async function handlePwaEntryAction(event){
       closeAttempted = true;
       cleanup();
       window.close();
+      if (history.length > 1) {
+        history.go(-(history.length - 1));
+      }
     };
     const cleanup = () => {
       window.removeEventListener('blur', attemptSelfClose);
@@ -10587,6 +10538,13 @@ function registerPwaServiceWorker(){
     .catch(() => {});
 }
 
+/* =========================================================
+   LAYERS — ONE place for Back button, Escape and backdrop click
+   getDismissibleOverlays() entry: [overlay, close, locked?]
+   locked() === true  -> user MUST press a button (hint toast only)
+   locked() === 'silent' -> ignore (loader)
+   ========================================================= */
+let closeTermsModal = () => {};
 function getDismissibleOverlays(){
   return [
     [el.productModalOverlay, closeProductModal],
@@ -10598,10 +10556,11 @@ function getDismissibleOverlays(){
     [el.resetModalOverlay, closeResetModal],
     [el.deleteBillModalOverlay, closeDeleteBillModal],
     [el.billDetailsModalOverlay, closeBillDetailsModal],
-    [el.userInfoModalOverlay, closeUserInfo],
-    [el.logoutModalOverlay, () => pendingRecoveryConflict ? cancelRecoveryConflict() : closeLogoutConfirm()],
+    [el.logoutModalOverlay, closeLogoutConfirm, () => !!pendingRecoveryConflict],
     [el.expiredRecoveryModalOverlay, cancelExpiredRecovery],
     [el.pwaEntryModalOverlay, closePwaEntryModal],
+    [el.pwaUpdateModalOverlay, dismissPwaUpdateAsLater, () => true],
+    [el.restoreBillModalOverlay, closeRestoreBillModal, () => true],
     [el.changePasswordModalOverlay, closeChangePasswordModal],
     [el.themeModalOverlay, closeThemeModal],
     [el.feedbackModalOverlay, closeFeedbackModal],
@@ -10609,9 +10568,57 @@ function getDismissibleOverlays(){
     [el.saveChoiceModalOverlay, closeSaveChoiceModal],
     [el.pdfActionModalOverlay, closePdfActionModal],
     [el.invoiceQrModalOverlay, closeInvoiceQr],
-    [el.otpSendConfirmOverlay, () => el.btnCancelOtpSendConfirm.click()]
-  ];
+    [el.otpSendConfirmOverlay, () => el.btnCancelOtpSendConfirm.click()],
+    [el.userInfoModalOverlay, closeUserInfo],
+    [el.profileAvatarModalOverlay, closeProfileAvatarActions],
+    [el.termsModalOverlay, () => closeTermsModal()]
+  ].filter(([overlay]) => overlay);
 }
+// Top-most open layer = highest z-index (ties: the later one in the page).
+function getTopLayer(){
+  const crop = document.getElementById('profileAvatarCropOverlay');
+  const loader = el.bootLoader;
+  const layers = [
+    ...getDismissibleOverlays().filter(([o]) => !o.classList.contains('hide') && !o.classList.contains('closing')),
+    [document.querySelector('.date-picker__overlay:not(.closing)'), () => _openDatePickerClose && _openDatePickerClose()],
+    [el.appDrawer?.classList.contains('open') && el.appDrawer, closeDrawer],
+    [crop && !crop.hidden && crop, closeProfileAvatarCropper],
+    [loader && !loader.classList.contains('hide') && !loader.classList.contains('boot-loader--startup') && loader, null, () => 'silent']
+  ].filter(([node]) => node);
+  const z = node => parseInt(getComputedStyle(node).zIndex, 10) || 0;
+  return layers.reduce((top, cur) =>
+    !top || z(cur[0]) > z(top[0]) || (z(cur[0]) === z(top[0]) && (top[0].compareDocumentPosition(cur[0]) & 4)) ? cur : top, null);
+}
+function dismissLayer([, close, locked]){
+  const lock = locked && locked();
+  if (!lock) close();
+  else if (lock !== 'silent') showToast('Please choose an option to continue.', 'warning');
+}
+function closeTopLayer(){
+  const top = getTopLayer();
+  if (top) dismissLayer(top);
+  return !!top;
+}
+/* Android Back button.
+   Order: 1) top-most popup  2) other tab -> New Bill  3) New Bill -> app closes.
+   A single history entry is pushed ONLY while step 1 or 2 applies, and removed
+   again when the app is back on a clean New Bill, so step 3 is the browser's
+   normal Back (closes the app). No timers. */
+let backState = 0; // 0 = no guard entry, 1 = guard entry pushed, 2 = removing it
+const isOffHomeTab = () => !el.appScreen.classList.contains('hide') && !!navActiveView && navActiveView !== 'newBill';
+function syncBackGuard(){
+  if (!el.appScreen) return;
+  const needed = !!getTopLayer() || isOffHomeTab();
+  if (needed && backState === 0) { history.pushState(1, ''); backState = 1; }
+  else if (!needed && backState === 1) { backState = 2; history.back(); }
+}
+window.addEventListener('popstate', () => {
+  if (backState === 2) { backState = 0; syncBackGuard(); return; }   // our own cleanup finished
+  if (backState !== 1) return;
+  backState = 0;                                                     // user pressed Back
+  if (!closeTopLayer() && isOffHomeTab()) switchView('newBill');
+  syncBackGuard();
+});
 function formatTitleCaseValue(value) {
   if (value == null) return '';
   return String(value)
@@ -10759,9 +10766,6 @@ function bindEvents(){
   el.drawerUserAvatar.addEventListener('click', toggleProfileAvatarActions);
   document.getElementById('drawerUserAvatarEdit').addEventListener('click', toggleProfileAvatarActions);
   document.getElementById('btnCloseProfileAvatarModal')?.addEventListener('click', closeProfileAvatarActions);
-  el.profileAvatarModalOverlay?.addEventListener('click', event => {
-    if (event.target === el.profileAvatarModalOverlay) closeProfileAvatarActions();
-  });
   el.btnUploadProfileAvatar.addEventListener('click', () => {
     closeProfileAvatarActions();
     el.profileAvatarInput.value = '';
@@ -10783,6 +10787,7 @@ function bindEvents(){
   el.drawerLogout.addEventListener('click', () => { closeDrawer(); openLogoutConfirm(); });
   el.drawerFeedback.addEventListener('click', () => { closeDrawer(); openFeedbackModal(); });
   el.btnCancelFeedback.addEventListener('click', closeFeedbackModal);
+  document.getElementById('btnCloseSaveChoice')?.addEventListener('click', closeSaveChoiceModal);
   el.btnSendFeedback.addEventListener('click', handleSendFeedback);
   el.btnFeedbackThanksClose.addEventListener('click', closeFeedbackThanks);
   el.feedbackText.addEventListener('input', () => {
@@ -10936,9 +10941,8 @@ function bindEvents(){
       return;
     }
     state.includeNotesOnPdf = e.target.checked;
-    pdfPrefs.notes = e.target.checked;
+    getAppStorage().setItem(prefKeyFor('jas_pref_notes'), e.target.checked);
     updateNotesInputState();
-    if (currentSession) saveBillStateToLocalStorage();
   });
   el.toggleWatermark.addEventListener('change', (e) => {
     if (e.target.disabled) {
@@ -10946,8 +10950,7 @@ function bindEvents(){
       return;
     }
     state.showWatermark = e.target.checked;
-    pdfPrefs.watermark = e.target.checked;
-    if (currentSession) saveBillStateToLocalStorage();
+    getAppStorage().setItem(prefKeyFor('jas_pref_watermark'), e.target.checked);
   });
   if (el.toggleQrVisibility) {
     el.toggleQrVisibility.addEventListener('change', (e) => {
@@ -10956,8 +10959,7 @@ function bindEvents(){
         return;
       }
       state.showQr = e.target.checked;
-      pdfPrefs.qr = e.target.checked;
-      if (currentSession) saveBillStateToLocalStorage();
+      getAppStorage().setItem(prefKeyFor('jas_pref_qr'), e.target.checked);
     });
   }
   if (el.toggleSignatureVisibility) {
@@ -10967,8 +10969,7 @@ function bindEvents(){
         return;
       }
       state.showSignature = e.target.checked;
-      pdfPrefs.signature = e.target.checked;
-      if (currentSession) saveBillStateToLocalStorage();
+      getAppStorage().setItem(prefKeyFor('jas_pref_signature'), e.target.checked);
     });
   }
   if (el.toggleServiceCharge) {
@@ -11347,14 +11348,18 @@ function bindEvents(){
     btn.innerHTML = isHidden ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
     btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
   });
-  getDismissibleOverlays().forEach(([overlay, close]) => {
-    overlay.addEventListener('click', e => { if(e.target === overlay) close(); });
+  getDismissibleOverlays().forEach(layer => {
+    layer[0].addEventListener('click', e => { if (e.target === layer[0]) dismissLayer(layer); });
   });
   window.addEventListener('resize', () => { if(!el.previewModalOverlay.classList.contains('hide')) handlePreviewLayoutScaling(); });
   [el.customerName, el.prodName, el.prodQty, el.prodRate, el.changePwCurrent, el.changePwNew, el.changePwConfirm].forEach(input => {
     input.addEventListener('input', () => input.classList.remove('input-error'));
   });
   document.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){
+      if (document.querySelector('.actions-popup')) closeAllActionMenus();
+      else closeTopLayer();
+    }
     if(e.key === 'Enter') {
       const active = document.activeElement;
       if (!active) return;
@@ -11412,132 +11417,6 @@ function bindEvents(){
     }
   });
 }
-
-/* Android Back: topmost overlay, then New Bill, then native browser history. */
-let backDepth = 0;
-let backRelease = null;
-let backWatcher = null;
-let backNativeClosing = false;
-
-function historyBackDepth(){
-  const state = history.state;
-  return state?.jasBackGuard ? Math.max(1, state.jasBackDepth || 1) : 0;
-}
-function replaceUrlPreservingBackGuard(url){
-  // URL cleanup for reset links and reminders must keep the active Back level.
-  history.replaceState(history.state, document.title, url);
-}
-function getBackLayers(){
-  const handlers = new Map(getDismissibleOverlays());
-  handlers.set(el.restoreBillModalOverlay, closeRestoreBillModal);
-  handlers.set(el.profileAvatarModalOverlay, closeProfileAvatarActions);
-  handlers.set(el.pwaUpdateModalOverlay, dismissPwaUpdateAsLater);
-  handlers.set(el.expiredRecoveryModalOverlay, () => {
-    expiredRecoveryMode = null;
-    hideOverlay(el.expiredRecoveryModalOverlay);
-  });
-  // The logout handler in getDismissibleOverlays() cancels only account conflicts.
-  const layers = [];
-  const add = (element, close) => {
-    layers.push({
-      element,
-      close,
-      z: parseInt(getComputedStyle(element).zIndex, 10) || 0,
-      order: element._jasBackOpenOrder || 0
-    });
-  };
-  document.querySelectorAll('.modal-overlay').forEach(overlay => {
-    if (overlay.classList.contains('hide') || overlay.classList.contains('closing')) return;
-    add(overlay, overlay._jasBackClose || handlers.get(overlay) || (() => hideOverlay(overlay)));
-  });
-  if (el.appDrawer?.classList.contains('open')) add(el.appDrawer, closeDrawer);
-  const picker = document.querySelector('.date-picker__overlay:not(.closing)');
-  if (picker && _openDatePickerClose) add(picker, _openDatePickerClose);
-  const crop = document.getElementById('profileAvatarCropOverlay');
-  if (crop && !crop.hidden) add(crop, closeProfileAvatarCropper);
-  return layers.sort((a, b) => b.z - a.z || b.order - a.order);
-}
-function closeAllOverlaysForNavigation(){
-  // Keep existing notification -> Reminders behavior.
-  getBackLayers().forEach(layer => layer.close());
-}
-function backToNewBillNeeded(){
-  return el.appScreen && !el.appScreen.classList.contains('hide') &&
-    navActiveView && navActiveView !== 'newBill';
-}
-function getBackAction(){
-  const top = getBackLayers()[0];
-  if (top?.element === el.restoreBillModalOverlay) {
-    return () => showToast('Please choose Restore or Start Fresh to continue.', 'info');
-  }
-  return top?.close || (backToNewBillNeeded() ? () => switchView('newBill') : null);
-}
-function syncBackGuard(){
-  if (!window._jasBackNavReady) return;
-  // CloseWatcher catches Android Back even for startup popups displayed before
-  // a user gesture. Keep only one watcher so one Back closes one UI layer.
-  if (typeof window.CloseWatcher === 'function') {
-    if (backNativeClosing) return;
-    if (getBackAction()) {
-      if (!backWatcher) {
-        const watcher = new window.CloseWatcher();
-        backWatcher = watcher;
-        watcher.onclose = () => {
-          if (backWatcher !== watcher) return;
-          backWatcher = null;
-          backNativeClosing = true;
-          try { getBackAction()?.(); }
-          finally {
-            backNativeClosing = false;
-            queueMicrotask(syncBackGuard);
-          }
-        };
-      }
-    } else if (backWatcher) {
-      backWatcher.destroy();
-      backWatcher = null;
-    }
-    return;
-  }
-  // Fallback for browsers without CloseWatcher.
-  if (backRelease !== null) return;
-  const needed = getBackLayers().length + (backToNewBillNeeded() ? 1 : 0);
-  while (backDepth < needed) {
-    const state = history.state && typeof history.state === 'object' ? history.state : {};
-    history.pushState({ ...state, jasBackGuard: true, jasBackDepth: ++backDepth },
-      document.title, location.href);
-  }
-  if (needed < backDepth) {
-    backRelease = needed;
-    history.go(needed - backDepth);
-  }
-}
-function initBackNavigation(){
-  if (window._jasBackNavReady) return;
-  window._jasBackNavReady = true;
-  if (typeof window.CloseWatcher !== 'function') {
-    backDepth = historyBackDepth();
-    window.addEventListener('popstate', () => {
-      const previous = backDepth;
-      backDepth = historyBackDepth();
-      const isRelease = backRelease !== null && backDepth === backRelease;
-      backRelease = null;
-      if (!isRelease && previous > backDepth) getBackAction()?.();
-      syncBackGuard();
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      const action = getBackAction();
-      if (!action) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      action();
-      syncBackGuard();
-    }, true);
-  }
-  syncBackGuard();
-}
-
 async function init(){
   cacheElements();
   bootDeadline = Date.now() + MAX_NETWORK_WAIT_MS;
@@ -11555,7 +11434,6 @@ async function init(){
   }
   bindEvents();
   bindReminderEvents();
-  initBackNavigation();
   // Check after the app is initialized so the installed-app prompt does not
   // compete with the first-install or update flows.
   setTimeout(() => { preparePwaEntry().catch((error) => console.warn('PWA install check failed:', error)); }, 500);
@@ -11618,7 +11496,7 @@ async function init(){
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const linkError = hashParams.get('error_description') || hashParams.get('error');
     if (linkError) {
-      replaceUrlPreservingBackGuard(window.location.pathname + window.location.search);
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
     }
 
     // Do not let recovery boot remain on the black theme-preload screen forever
@@ -11684,7 +11562,7 @@ async function init(){
     // The reset link is invalid/expired. If a normal account is already
     // logged in, keep that account active and show only a warning modal.
     clearPasswordRecoveryPending();
-    replaceUrlPreservingBackGuard(window.location.pathname);
+    window.history.replaceState({}, document.title, window.location.pathname);
     if (existingNormalSession) {
       supabaseClient = existingNormalClient;
       currentSession = existingNormalSession;
@@ -11738,7 +11616,7 @@ async function init(){
     const oauthErrorDescription =
       oauthSearchParams.get('error_description') || oauthHashParams.get('error_description') || null;
     if (oauthErrorCode) {
-      replaceUrlPreservingBackGuard(window.location.pathname);
+      window.history.replaceState({}, document.title, window.location.pathname);
     }
     let oauthSession = null;
     let oauthException = null;
@@ -11930,14 +11808,12 @@ function loadAi() {
     overlay.setAttribute('inert', '');
     return hideOverlay(overlay).then(() => overlay.setAttribute('aria-hidden', 'true'));
   };
-  // Back closes Terms without silently ticking the acceptance checkbox.
-  overlay._jasBackClose = close;
   link.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); open(); });
   agreeBtn && agreeBtn.addEventListener('click', () => {
     if (checkbox) checkbox.checked = true;
     close();
   });
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  closeTermsModal = close;   // Back / Esc / backdrop handled by the layer manager
 })();
 </script>
 </body>
