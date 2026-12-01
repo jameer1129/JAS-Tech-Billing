@@ -10575,18 +10575,20 @@ function getDismissibleOverlays(){
   ].filter(([overlay]) => overlay);
 }
 // Top-most open layer = highest z-index (ties: the later one in the page).
-function getTopLayer(){
+function getLayers(){
   const crop = document.getElementById('profileAvatarCropOverlay');
   const loader = el.bootLoader;
-  const layers = [
+  return [
     ...getDismissibleOverlays().filter(([o]) => !o.classList.contains('hide') && !o.classList.contains('closing')),
     [document.querySelector('.date-picker__overlay:not(.closing)'), () => _openDatePickerClose && _openDatePickerClose()],
     [el.appDrawer?.classList.contains('open') && el.appDrawer, closeDrawer],
     [crop && !crop.hidden && crop, closeProfileAvatarCropper],
     [loader && !loader.classList.contains('hide') && !loader.classList.contains('boot-loader--startup') && loader, null, () => 'silent']
   ].filter(([node]) => node);
+}
+function getTopLayer(){
   const z = node => parseInt(getComputedStyle(node).zIndex, 10) || 0;
-  return layers.reduce((top, cur) =>
+  return getLayers().reduce((top, cur) =>
     !top || z(cur[0]) > z(top[0]) || (z(cur[0]) === z(top[0]) && (top[0].compareDocumentPosition(cur[0]) & 4)) ? cur : top, null);
 }
 function dismissLayer([, close, locked]){
@@ -10601,23 +10603,44 @@ function closeTopLayer(){
 }
 /* Android Back button.
    Order: 1) top-most popup  2) other tab -> New Bill  3) New Bill -> app closes.
-   A single history entry is pushed ONLY while step 1 or 2 applies, and removed
-   again when the app is back on a clean New Bill, so step 3 is the browser's
-   normal Back (closes the app). No timers. */
-let backState = 0; // 0 = no guard entry, 1 = guard entry pushed, 2 = removing it
+   One CloseWatcher per open popup (+1 while off the New Bill tab) (Chrome/Android:
+   works even for popups the app opened by itself, with no tap) exists ONLY while step 1 or 2 applies. Browsers without it use one
+   history entry instead (needs a prior tap). On a clean New Bill neither exists,
+   so step 3 is the browser's normal Back (closes the app). */
+let backWatchers = [];
+let backState = 0; // history fallback: 0 = no guard entry, 1 = pushed, 2 = removing it
 const isOffHomeTab = () => !el.appScreen.classList.contains('hide') && !!navActiveView && navActiveView !== 'newBill';
 function syncBackGuard(){
   if (!el.appScreen) return;
-  const needed = !!getTopLayer() || isOffHomeTab();
+  const count = getLayers().length + (isOffHomeTab() ? 1 : 0);
+  const needed = count > 0;
+  if (window.CloseWatcher) {
+    // One watcher per layer: each Back press consumes exactly one, so the next
+    // press still has its own watcher (a watcher made inside a press is ignored).
+    while (backWatchers.length < count) {
+      try {
+        const w = new CloseWatcher();
+        w.onclose = () => { backWatchers = backWatchers.filter(x => x !== w); onBackPressed(); };
+        backWatchers.push(w);
+      } catch (e) { break; }
+    }
+    while (backWatchers.length > count) backWatchers.pop().destroy();
+    return;
+  }
   if (needed && backState === 0) { history.pushState(1, ''); backState = 1; }
   else if (!needed && backState === 1) { backState = 2; history.back(); }
+}
+function onBackPressed(){
+  if (!closeTopLayer() && isOffHomeTab()) switchView('newBill');
+  // Re-sync after the press has fully finished (a popup that stays open, like the
+  // "must choose" ones, needs its watcher back, and it can't be made mid-press).
+  setTimeout(syncBackGuard, 0);
 }
 window.addEventListener('popstate', () => {
   if (backState === 2) { backState = 0; syncBackGuard(); return; }   // our own cleanup finished
   if (backState !== 1) return;
   backState = 0;                                                     // user pressed Back
-  if (!closeTopLayer() && isOffHomeTab()) switchView('newBill');
-  syncBackGuard();
+  onBackPressed();
 });
 function formatTitleCaseValue(value) {
   if (value == null) return '';
@@ -11357,6 +11380,7 @@ function bindEvents(){
   });
   document.addEventListener('keydown', e => {
     if(e.key === 'Escape'){
+      e.preventDefault();
       if (document.querySelector('.actions-popup')) closeAllActionMenus();
       else closeTopLayer();
     }
