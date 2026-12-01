@@ -10607,6 +10607,7 @@ function closeTopLayer(){
    history entry instead (needs a prior tap). On a clean New Bill neither exists,
    so step 3 is the browser's normal Back (closes the app). */
 let backWatchers = [];
+let backBusy = false;
 let backState = 0; // history fallback: 0 = no guard entry, 1 = pushed, 2 = removing it
 const isOffHomeTab = () => !el.appScreen.classList.contains('hide') && !!navActiveView && navActiveView !== 'newBill';
 function syncBackGuard(){
@@ -10619,7 +10620,14 @@ function syncBackGuard(){
     while (backWatchers.length < count) {
       try {
         const w = new CloseWatcher();
-        w.onclose = () => { backWatchers = backWatchers.filter(x => x !== w); onBackPressed(); };
+        // Popups opened with no tap share one group, so ONE Back fires all their
+        // watchers. backBusy lets only the first act: one Back = one popup.
+        w.onclose = () => {
+          backWatchers = backWatchers.filter(x => x !== w);
+          if (backBusy) return;
+          backBusy = true;
+          onBackPressed();
+        };
         backWatchers.push(w);
       } catch (e) { break; }
     }
@@ -10633,7 +10641,7 @@ function onBackPressed(){
   if (!closeTopLayer() && isOffHomeTab()) switchView('newBill');
   // Re-sync after the press has fully finished (a popup that stays open, like the
   // "must choose" ones, needs its watcher back, and it can't be made mid-press).
-  setTimeout(syncBackGuard, 0);
+  setTimeout(() => { backBusy = false; syncBackGuard(); }, 0);
 }
 window.addEventListener('popstate', () => {
   if (backState === 2) { backState = 0; syncBackGuard(); return; }   // our own cleanup finished
