@@ -2855,7 +2855,7 @@ body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
 .nav-tab:active .nav-tab__icon{transform:scale(.9);}
 .nav-tab__label{max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:1.2;}
 .nav-dot{
-  position:absolute;top:-2px;right:-5px;width:9px;height:9px;border-radius:50%;
+  position:absolute;top:3px;left:calc(50% + 3px);width:9px;height:9px;border-radius:50%;
   background:var(--danger);box-shadow:0 0 0 2px var(--surface);
   display:none;pointer-events:none;
 }
@@ -7105,7 +7105,7 @@ function renderDeviceCard(){
       : `<button class="btn btn--primary" type="button" data-device-action="enable"><i class="fa-solid fa-bell"></i> Enable on this device</button>`;
   }
   // Android Chrome does not report app-level notification changes until the app restarts.
-const showAndroidNote = /Android/i.test(navigator.userAgent) && s.isThis && (s.healthy || blocked);
+const showAndroidNote = /Android/i.test(navigator.userAgent) && (blocked || (s.isThis && s.healthy));
 const helpHtml = (showAndroidNote || blocked)
   ? `<div class="rem-device__row"><div class="rem-device__text">${showAndroidNote ? '<span class="rem-device__sub"><i class="fa-solid fa-circle-info"></i> If you change the notification settings, the status may update only after restarting the app.</span>' : ''}${blocked ? notifHelpHtml() : ''}</div></div>`
   : '';
