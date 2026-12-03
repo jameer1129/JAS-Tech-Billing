@@ -57,7 +57,8 @@
     const d=normalizeData(data),c=CONFIG||{},a=c.assets||{},list=[];
     if(a.horizontalLogo)list.push(a.horizontalLogo);
     if(d.showWatermark&&c.display?.showWatermark!==false&&a.watermark)list.push(a.watermark);
-    if(c.display?.showQr!==false&&d.showQr&&a.scannerQr)list.push(a.scannerQr);
+    const qr=qrAssetPath(c,d);
+    if(c.display?.showQr!==false&&d.showQr&&qr)list.push(qr);
     if(c.display?.showSignature!==false&&d.showSignature&&a.signature)list.push(a.signature);
     return [...new Set(list)];
   }
@@ -140,8 +141,24 @@
       includeNotesOnPdf:d.includeNotesOnPdf!==false,
       showWatermark:d.showWatermark!==false,
       showQr:d.showQr!==false,
-      showSignature:d.showSignature!==false
+      showSignature:d.showSignature!==false,
+      docType:d.docType==='quotation'?'quotation':'invoice'
     };
+  }
+  /* ---- Document type: 'invoice' (default) or 'quotation' ----
+     Only wording, QR and file name differ; layout, maths and pagination are shared. */
+  const DOC_LABELS={
+    invoice:{title:'INVOICE',no:'Invoice No.',to:'BILL TO',icon:'fa-hand-pointer',prefix:'Invoice_'},
+    quotation:{title:'QUOTATION',no:'Quotation No.',to:'QUOTE TO',icon:'fa-message',prefix:'Quotation_'}
+  };
+  /* Invoice -> payment QR. Quotation -> WhatsApp QR that opens a chat. */
+  function qrAssetPath(c,d){const a=(c&&c.assets)||{};return d.docType==='quotation'?a.whatsappQr:a.scannerQr;}
+  function qrCaption(c,d){return d.docType==='quotation'?((c.quotation&&c.quotation.qrCaption)||'Scan to Chat'):((c.scanner&&c.scanner.scannerCaption)||'');}
+  function resolveQrLink(c,d,amount){
+    if(d.docType!=='quotation')return getQrLinkUrl(c,{amount,invoiceNumber:d.invoiceNumber});
+    const q=c.quotation||{},num=String(q.whatsappNumber||'').replace(/\D/g,'');
+    if(q.linkEnabled===false||!num)return '';
+    return 'https://wa.me/'+num+'?text='+encodeURIComponent(String(q.whatsappText||'Hi, I would like to discuss Quotation {no}.').replace('{no}',d.invoiceNumber));
   }
   /* ---- Quantity: free text ("5", "23 liters", "2.5 m", "") ----
      The FIRST number in the text is used for maths; the words are display only.
@@ -220,16 +237,16 @@
   function renderInvoiceTemplate(data,targetContainerId='invoiceRoot'){
     const root=document.getElementById(targetContainerId);
     if(!root)throw new Error('Invoice render target not found.');
-    const d=normalizeData(data),c=CONFIG||{};
+    const d=normalizeData(data),c=CONFIG||{},L=DOC_LABELS[d.docType];
     const {totalItems,totalQty,serviceCharge,grandTotal}=calculateTotals(d.products,d.serviceCharge);
 
-    const page1HeaderHtml=`<div class="inv-header"><img src="${escapeHtml(assetSrc(c.assets?.horizontalLogo||''))}" class="inv-header__logo" crossOrigin="anonymous" alt="${escapeHtml(c.company?.name||'')}"><div class="inv-header__right"><div class="inv-header__ribbon"><span class="inv-header__ribbon-text">INVOICE</span><span class="inv-header__ribbon-stripe"></span><span class="inv-header__ribbon-stripe"></span></div><div class="inv-header__meta"><div class="row"><span class="k">Invoice No.</span><span class="sep">:</span><span class="v">${escapeHtml(d.invoiceNumber)}</span></div><div class="row"><span class="k">Date</span><span class="sep">:</span><span class="v">${escapeHtml(d.dateStr)}</span></div></div></div></div><hr class="inv-divider"><div class="inv-customer"><div class="inv-customer__icon"><i class="fa-solid fa-user"></i></div><div class="inv-customer__details"><div class="inv-customer__label">BILL TO</div><div class="inv-customer__name">${escapeHtml(d.customer.name)}</div>${d.customer.address?`<div class="inv-customer__address">${escapeHtml(d.customer.address)}</div>`:''}${d.customer.mobile?`<div class="inv-customer__line">Mobile: ${escapeHtml(d.customer.mobile)}</div>`:''}</div></div>`;
+    const page1HeaderHtml=`<div class="inv-header"><img src="${escapeHtml(assetSrc(c.assets?.horizontalLogo||''))}" class="inv-header__logo" crossOrigin="anonymous" alt="${escapeHtml(c.company?.name||'')}"><div class="inv-header__right"><div class="inv-header__ribbon"><span class="inv-header__ribbon-text">${L.title}</span><span class="inv-header__ribbon-stripe"></span><span class="inv-header__ribbon-stripe"></span></div><div class="inv-header__meta"><div class="row"><span class="k">${L.no}</span><span class="sep">:</span><span class="v">${escapeHtml(d.invoiceNumber)}</span></div><div class="row"><span class="k">Date</span><span class="sep">:</span><span class="v">${escapeHtml(d.dateStr)}</span></div></div></div></div><hr class="inv-divider"><div class="inv-customer"><div class="inv-customer__icon"><i class="fa-solid fa-user"></i></div><div class="inv-customer__details"><div class="inv-customer__label">${L.to}</div><div class="inv-customer__name">${escapeHtml(d.customer.name)}</div>${d.customer.address?`<div class="inv-customer__address">${escapeHtml(d.customer.address)}</div>`:''}${d.customer.mobile?`<div class="inv-customer__line">Mobile: ${escapeHtml(d.customer.mobile)}</div>`:''}</div></div>`;
 
     const qrVisible=c.display?.showQr!==false&&d.showQr;
     const signatureVisible=c.display?.showSignature!==false&&d.showSignature;
-    const qrLinkUrl=getQrLinkUrl(c,{amount:grandTotal,invoiceNumber:d.invoiceNumber});
+    const qrLinkUrl=resolveQrLink(c,d,grandTotal);
 
-    const footerHtml=`<div class="inv-footer"><div class="inv-footer-details"><div class="contact-block"><div><i class="fa-solid fa-location-dot"></i> <span>${(c.company?.addressLines||[]).map(escapeHtml).join('<br>')}</span></div><div><i class="fa-solid fa-phone"></i> <span>${escapeHtml(c.company?.phone||'')}</span></div><div><i class="fa-solid fa-envelope"></i> <span>${escapeHtml(c.company?.email||'')}</span></div></div>${qrVisible?`${qrLinkUrl?`<a class="qr-block" href="${escapeHtml(qrLinkUrl)}" target="_blank" rel="noopener noreferrer">`:'<div class="qr-block">'}<img src="${escapeHtml(assetSrc(c.assets?.scannerQr||''))}" crossOrigin="anonymous" alt="QR Code"><span ><i class="fa-solid fa-hand-pointer"></i> ${escapeHtml(c.scanner?.scannerCaption||'')}</span>${qrLinkUrl?'</a>':'</div>'}`:''}${signatureVisible?`<div class="sign-block"><div class="for-line">${escapeHtml(c.signatureBlock?.forLine||'')}</div><img src="${escapeHtml(assetSrc(c.assets?.signature||''))}" crossOrigin="anonymous" alt="Signature"><div class="auth-line">${escapeHtml(c.signatureBlock?.authLine||'')}</div></div>`:''}</div><div class="inv-services">${(c.services||[]).map((s,i)=>`${i>0?'<span class="inv-services__sep"></span>':''}<div class="inv-services__item"><i class="fa-solid ${escapeHtml(s.icon)}"></i> <div>${formatServiceLabel(s.label)}</div></div>`).join('')}</div><div class="inv-thanks-container"><div class="inv-thanks-line left"></div><div class="inv-thanks">${escapeHtml(c.footer?.thankYouMessage||'')}</div><div class="inv-thanks-line right"></div></div><div class="inv-copy">${escapeHtml(c.footer?.copyrightLine||'')}</div></div>`;
+    const footerHtml=`<div class="inv-footer"><div class="inv-footer-details"><div class="contact-block"><div><i class="fa-solid fa-location-dot"></i> <span>${(c.company?.addressLines||[]).map(escapeHtml).join('<br>')}</span></div><div><i class="fa-solid fa-phone"></i> <span>${escapeHtml(c.company?.phone||'')}</span></div><div><i class="fa-solid fa-envelope"></i> <span>${escapeHtml(c.company?.email||'')}</span></div></div>${qrVisible?`${qrLinkUrl?`<a class="qr-block" href="${escapeHtml(qrLinkUrl)}" target="_blank" rel="noopener noreferrer">`:'<div class="qr-block">'}<img src="${escapeHtml(assetSrc(qrAssetPath(c,d)||''))}" crossOrigin="anonymous" alt="QR Code"><span ><i class="fa-solid ${L.icon}"></i> ${escapeHtml(qrCaption(c,d))}</span>${qrLinkUrl?'</a>':'</div>'}`:''}${signatureVisible?`<div class="sign-block"><div class="for-line">${escapeHtml(c.signatureBlock?.forLine||'')}</div><img src="${escapeHtml(assetSrc(c.assets?.signature||''))}" crossOrigin="anonymous" alt="Signature"><div class="auth-line">${escapeHtml(c.signatureBlock?.authLine||'')}</div></div>`:''}</div><div class="inv-services">${(c.services||[]).map((s,i)=>`${i>0?'<span class="inv-services__sep"></span>':''}<div class="inv-services__item"><i class="fa-solid ${escapeHtml(s.icon)}"></i> <div>${formatServiceLabel(s.label)}</div></div>`).join('')}</div><div class="inv-thanks-container"><div class="inv-thanks-line left"></div><div class="inv-thanks">${escapeHtml(c.footer?.thankYouMessage||'')}</div><div class="inv-thanks-line right"></div></div><div class="inv-copy">${escapeHtml(c.footer?.copyrightLine||'')}</div></div>`;
 
     const notesText=d.notes===null?(c.invoice?.defaultNotes||''):String(d.notes||'').trim();
     const showNotes=c.display?.showNotes!==false&&notesText&&d.includeNotesOnPdf;
@@ -245,7 +262,7 @@
     if(!products.length){
       chunks.push({isLast:true,products:[],rowsHeight:0});
     }else{
-      const contPageHeaderSample=`<div class="page-continuation-header"><div class="cont-left"><img src="${escapeHtml(assetSrc(c.assets?.horizontalLogo||''))}" class="cont-logo" alt=""><div class="inv-header__ribbon" style="margin-bottom:0;padding:3px 45px 3px 25px;font-size:14px;"><span class="inv-header__ribbon-text">INVOICE</span></div><span class="cont-page-count">(Page 1 of 1)</span></div><div class="cont-inv-no">No. ${escapeHtml(d.invoiceNumber)}</div></div>`;
+      const contPageHeaderSample=`<div class="page-continuation-header"><div class="cont-left"><img src="${escapeHtml(assetSrc(c.assets?.horizontalLogo||''))}" class="cont-logo" alt=""><div class="inv-header__ribbon" style="margin-bottom:0;padding:3px 45px 3px 25px;font-size:14px;"><span class="inv-header__ribbon-text">${L.title}</span></div><span class="cont-page-count">(Page 1 of 1)</span></div><div class="cont-inv-no">No. ${escapeHtml(d.invoiceNumber)}</div></div>`;
       const bottomRowHtml=`<div class="inv-bottom-row">${showNotes?notesHtml:''}${summaryHtml}</div>`;
       const blockHeights=measureBlocks({page1Header:page1HeaderHtml,contHeader:contPageHeaderSample,bottomRow:bottomRowHtml,footer:footerHtml});
       const page1HeaderHeight=blockHeights.page1Header;
@@ -282,7 +299,7 @@
     chunks.forEach((chunk,pageIndex)=>{
       const isFirstPage=pageIndex===0,isLastPage=chunk.isLast,pageNum=pageIndex+1;
       const rowsHtml=chunk.products.map(p=>buildInvRowHtml(p,globalIdx++)).join('');
-      const contPageHeaderHtml=`<div class="page-continuation-header"><div class="cont-left"><img src="${escapeHtml(assetSrc(c.assets?.horizontalLogo||''))}" class="cont-logo" crossOrigin="anonymous" alt="${escapeHtml(c.company?.name||'')}"><span class="cont-page-count">(Page ${pageNum} of ${totalPages})</span></div><div class="cont-inv-no"><div class="inv-header__ribbon" style="margin-bottom:0;padding:3px 45px 3px 25px;font-size:14px;"><span class="inv-header__ribbon-text">INVOICE</span><span class="inv-header__ribbon-stripe"></span><span class="inv-header__ribbon-stripe"></span></div>No. ${escapeHtml(d.invoiceNumber)}</div></div>`;
+      const contPageHeaderHtml=`<div class="page-continuation-header"><div class="cont-left"><img src="${escapeHtml(assetSrc(c.assets?.horizontalLogo||''))}" class="cont-logo" crossOrigin="anonymous" alt="${escapeHtml(c.company?.name||'')}"><span class="cont-page-count">(Page ${pageNum} of ${totalPages})</span></div><div class="cont-inv-no"><div class="inv-header__ribbon" style="margin-bottom:0;padding:3px 45px 3px 25px;font-size:14px;"><span class="inv-header__ribbon-text">${L.title}</span><span class="inv-header__ribbon-stripe"></span><span class="inv-header__ribbon-stripe"></span></div>No. ${escapeHtml(d.invoiceNumber)}</div></div>`;
       const tableHtml=chunk.products.length?`<table class="inv-table"><thead><tr><th class="idx">#</th><th>PRODUCT / DESCRIPTION</th><th class="col-qty">QTY</th><th class="col-rate num">RATE (₹)</th><th class="col-amt num">AMOUNT (₹)</th></tr></thead><tbody>${rowsHtml}</tbody></table>`:'';
 
       pagesHtml+=`<div class="invoice-page ${isFirstPage?'':'page-continuation'}">${isFirstPage?page1HeaderHtml:contPageHeaderHtml}<div class="inv-table-wrap">${tableHtml}</div>${isLastPage?`<div class="inv-bottom-row">${showNotes?notesHtml:''}${summaryHtml}</div>${footerHtml}`:''}${watermarkHtml}</div>`;
@@ -412,11 +429,12 @@
     }
 
     const qrData=normalizeData(data);
-    const qrLink=measureQrLink(root,getQrLinkUrl(CONFIG||{},{amount:calculateTotals(qrData.products,qrData.serviceCharge).grandTotal,invoiceNumber:qrData.invoiceNumber}));
-    const invoiceNumber=normalizeData(data).invoiceNumber;
+    const qrLink=measureQrLink(root,resolveQrLink(CONFIG||{},qrData,calculateTotals(qrData.products,qrData.serviceCharge).grandTotal));
+    const invoiceNumber=qrData.invoiceNumber;
+    const filePrefix=qrData.docType==='quotation'?(CONFIG.quotation?.filePrefix||DOC_LABELS.quotation.prefix):(CONFIG.invoice?.filePrefix||DOC_LABELS.invoice.prefix);
     const opt={
       margin:0,
-      filename:`${CONFIG.invoice?.filePrefix||'Invoice_'}${invoiceNumber}.pdf`,
+      filename:`${filePrefix}${invoiceNumber}.pdf`,
       image:{type:'jpeg',quality:0.95},
       html2canvas:{
         scale:3,

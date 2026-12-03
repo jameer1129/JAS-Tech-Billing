@@ -31,7 +31,8 @@
     "mainLogo": "assets/logo/logo.png",
     "watermark": "assets/logo/main-logo.png",
     "signature": "assets/signature/signature.png",
-    "scannerQr": "assets/icons/pay-qr.png"
+    "scannerQr": "assets/icons/pay-qr.png",
+    "whatsappQr": "assets/icons/whatsapp-qr.png"
   },
   "supabase": {
     "url": "https://tdytfzqtaxijlbmfnxee.supabase.co",
@@ -71,6 +72,13 @@
     "linkUrl": "./payment.html",
     "linkAmountParam": "amount",
     "linkInvoiceParam": "inv"
+  },
+  "quotation": {
+    "filePrefix": "JAS_Quotation_",
+    "qrCaption": "Scan to Chat",
+    "linkEnabled": true,
+    "whatsappNumber": "919700322231",
+    "whatsappText": "Hi JAS Tech, I would like to discuss Quotation {no}."
   },
   "payment": {
     "pageTitle": "Payment Portal",

@@ -4,7 +4,7 @@
    Safe Activation Handoff
    ========================================================= */
 
-const CACHE_VERSION = "v3.2.0";
+const CACHE_VERSION = "v3.3.3";
 const CACHE_PREFIX = "jas-tech-billing-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const CLAIM_DELAY_MS = 2000;
@@ -21,6 +21,7 @@ const STATIC_ASSETS = [
   "./assets/signature/signature.png",
   "./assets/icons/app-icon-maskable.png",
   "./assets/icons/pay-qr.png",
+  "./assets/icons/whatsapp-qr.png",
   "./payment.html",
 ];
 

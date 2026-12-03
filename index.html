@@ -2816,32 +2816,38 @@ body.dark-theme .rem-badge--completed{background:rgba(48,209,120,.14);}
    the user is not on Admin. The pill is flex:1, so with no orb it simply
    fills the whole dock.
    ========================================================= */
+/* ---------- Shared by the bottom tab bar and the Invoice / Quotation switch ---------- */
+.nav-tabs,.doc-switch{position:relative;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 50%,transparent);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);}
+.nav-tabs::before,.doc-switch::before{content:"";position:absolute;background:rgba(1,37,135,.12);pointer-events:none;will-change:transform;transition:transform .42s cubic-bezier(.34,1.25,.5,1);}
+body.dark-theme .nav-tabs::before,body.dark-theme .doc-switch::before{background:rgba(82,120,216,.24);}
+/* ---------- Invoice / Quotation switch ---------- */
+.doc-switch{display:grid;grid-template-columns:1fr 1fr;padding:4px;margin:0 auto 2px;width:calc(100% - 24px);max-width:320px;border-radius:22px;box-shadow:0 6px 18px rgba(15,23,42,.14);}
+body.dark-theme .doc-switch{box-shadow:0 6px 18px rgba(0,0,0,.5);}
+/* Equal 18px above and below on every screen: desktop already has 18px shell padding above; mobile has none, so add it. */
+@media(max-width:640px){.doc-switch{margin-top:18px;}}
+/* same sliding pill as the bottom tabs */
+.doc-switch::before{left:4px;top:4px;bottom:4px;width:calc(50% - 4px);border-radius:18px;}
+.doc-switch[data-doc="quotation"]::before{transform:translateX(100%);}
+.doc-switch button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:6px;height:34px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s ease;}
+.doc-switch button.active{color:var(--text);font-weight:700;}
+.doc-switch button.active i{color:var(--primary-text);}
+.doc-switch button i{font-size:14px;transition:transform .18s ease;}
+.doc-switch button:active i{transform:scale(.9);}
+.doc-switch button.pop i{animation:navIconPop .38s cubic-bezier(.34,1.56,.64,1);}
+@media(prefers-reduced-motion:reduce){.doc-switch::before{transition:none;}.doc-switch button.pop i{animation:none;}}
 .nav-dock{
   position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99;
   display:flex;align-items:center;width:min(460px,calc(100% - 24px));margin:0 auto;
 }
 body.kb-open .nav-dock{display:none;}
-.nav-tabs{
-  position:relative;flex:1;min-width:0;display:flex;gap:2px;padding:6px 6px 8px;
-  border:1px solid var(--line);border-radius:26px;
-  background:color-mix(in srgb,var(--surface) 50%,transparent);
-  backdrop-filter:blur(20px) saturate(1.5);
-  -webkit-backdrop-filter:blur(20px) saturate(1.5);
-  box-shadow:0 10px 30px rgba(15,23,42,.16);
-}
+.nav-tabs{flex:1;min-width:0;display:flex;gap:2px;padding:6px 6px 8px;border-radius:26px;box-shadow:0 10px 30px rgba(15,23,42,.16);}
 body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
 /* room the AI orb takes beside the pill (voice.js shows the orb on top of it) */
 .jv-slot{flex:none;width:0;transition:width .6s cubic-bezier(.22,.8,.25,1),margin-left .6s cubic-bezier(.22,.8,.25,1);}
 .nav-dock:has(.jv-wrap.show:not(.jv-active)) .jv-slot{width:60px;margin-left:8px;}
 .nav-tabs.nav-tabs--no-motion::before{transition:none!important;}
 /* sliding pill behind the active tab's icon (centre x comes from updateNavIndicator) */
-.nav-tabs::before{
-  content:"";position:absolute;left:0;top:6px;width:60px;height:32px;border-radius:16px;
-  transform:translateX(calc(var(--nav-indicator-cx,0px) - 30px));
-  background:rgba(1,37,135,.12);pointer-events:none;will-change:transform;
-  transition:transform .42s cubic-bezier(.34,1.25,.5,1);
-}
-body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
+.nav-tabs::before{left:0;top:6px;width:60px;height:32px;border-radius:16px;transform:translateX(calc(var(--nav-indicator-cx,0px) - 30px));}
 .nav-tab{
   position:relative;z-index:1;border:none;background:transparent;color:var(--muted);
   flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -2877,7 +2883,7 @@ body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
 @media(max-width:360px){.nav-tab{font-size:10px;}}
 
 /* Content clears the header above and the dock below */
-#appScreen > .nav-dock ~ .app-shell{padding-top:calc(var(--app-bar-h,64px) + 18px);padding-bottom:calc(100px + env(safe-area-inset-bottom,0px));}
+#appScreen > .nav-dock ~ .app-shell{padding-top:calc(var(--app-bar-h,64px) + 18px);padding-bottom:calc(var(--dock-h,76px) + 40px + env(safe-area-inset-bottom,0px));}
 
 /* Tab switch: the new page slides in from the side its tab sits on (all screen sizes). */
 @keyframes viewInNext{from{opacity:0;transform:translateX(30px);}to{opacity:1;transform:none;}}
@@ -2940,8 +2946,8 @@ body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
   .profile-avatar-crop-overlay:not([hidden]) .profile-avatar-crop-modal{animation:modalSlideIn .45s cubic-bezier(.16,1,.3,1) both,modalFadeIn .22s ease-out both;}
 }
 </style>
-<link rel="stylesheet" href="./invoice-engine.css?v=8">
-<script src="./invoice-engine.js?v=9"></script>
+<link rel="stylesheet" href="./invoice-engine.css?v=9">
+<script src="./invoice-engine.js?v=10"></script>
 </head>
 <body>
 <!-- ================= OFFLINE UI ================= -->
@@ -3267,9 +3273,13 @@ body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
   </div>
   <!-- ========== VIEW: NEW BILL ========== -->
   <main class="app-shell" id="viewNewBill">
+    <div class="doc-switch" id="docSwitch" data-doc="invoice" role="tablist" aria-label="Document type">
+      <button type="button" role="tab" class="active" data-doc="invoice" aria-selected="true"><i class="fa-regular fa-file-lines"></i> Invoice</button>
+      <button type="button" role="tab" data-doc="quotation" aria-selected="false"><i class="fa-solid fa-clipboard-list"></i> Quotation</button>
+    </div>
     <section class="card nb-all-card">
     <section class="nb-section nb-section--customer">
-      <h2 class="card__heading"><i class="fa-solid fa-address-card"></i> Bill To</h2>
+      <h2 class="card__heading"><i class="fa-solid fa-address-card"></i> <span id="lblBillTo">Bill To</span></h2>
       <div class="field-group customer-fields">
         <div class="field field--icon">
           <label class="visually-hidden" for="customerName">Customer Name</label>
@@ -3290,7 +3300,7 @@ body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
       </div>
     </section>
     <section class="nb-section nb-section--date">
-      <h2 class="card__heading"><i class="fa-solid fa-calendar-days"></i> Invoice Date</h2>
+      <h2 class="card__heading"><i class="fa-solid fa-calendar-days"></i> <span id="lblDate">Invoice Date</span></h2>
       <div class="field-group">
         <div class="field">
           <label for="invoiceDate" class="hide">Date</label>
@@ -3313,7 +3323,7 @@ body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
         <div id="emptyState" class="empty-state">
           <i class="fa-solid fa-cart-plus"></i>
           <p>No products yet</p>
-          <span>Add items to build this invoice. Qty, rate, and amount update automatically.</span>
+          <span>Add items to build this <span id="lblDoc">invoice</span>. Qty, rate, and amount update automatically.</span>
         </div>
         <div class="product-list hide" id="productTableWrap">
           <div class="product-list__items" id="productTableBody"></div>
@@ -3340,7 +3350,7 @@ body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
           <span class="pdf-option__icon"><i class="fa-solid fa-qrcode"></i></span>
           <span class="pdf-option__copy">
             <span class="pdf-option__title">QR Code</span>
-            <span class="pdf-option__description">Add payment QR code to invoice</span>
+            <span class="pdf-option__description" id="lblQrDesc">Add payment QR code to invoice</span>
           </span>
           <span class="pdf-option__switch">
             <input type="checkbox" id="toggleQrVisibility" checked>
@@ -3412,7 +3422,7 @@ body.dark-theme .nav-tabs::before{background:rgba(82,120,216,.24);}
         <i class="fa-solid fa-wand-magic-sparkles"></i>Generate PDF
       </button>
       <button class="btn btn--ghost btn--reset" id="btnResetPage">
-        <i class="fa-solid fa-rotate-left"></i> Reset Invoice
+        <i class="fa-solid fa-rotate-left"></i> Reset <span id="lblReset">Invoice</span>
       </button>
     </div>
   </main>
@@ -4449,6 +4459,7 @@ const state = {
   showWatermark: true,
   showQr: true,
   showSignature: true,
+  docType: 'invoice',     // 'invoice' (default) | 'quotation' (never saved to the database)
   serviceChargeOn: false, // never remembered between sessions: always starts OFF (only a draft Restore brings it back)
   serviceCharge: '',      // raw text of the amount box
   products: [],
@@ -4846,6 +4857,38 @@ function applyConfig(){
       });
     }
   }
+}
+/* ---------- Invoice / Quotation mode ---------- */
+const DOC_TEXT = {
+  invoice:   { bill:'Bill To',  date:'Invoice Date',   doc:'invoice',   reset:'Invoice',   qr:'Add payment QR code to invoice' },
+  quotation: { bill:'Quote To', date:'Quotation Date', doc:'quotation', reset:'Quotation', qr:'Add WhatsApp chat QR code to quotation' }
+};
+// A saved bill opened from History is always an invoice.
+function activeDocType(){
+  return state.docType === 'quotation' && loadedBillForPrint === null && !isPreviousBillMode ? 'quotation' : 'invoice';
+}
+function docLabel(){ return activeDocType() === 'quotation' ? 'Quotation' : 'Invoice'; }
+function setDocType(type, animate = true){
+  type = type === 'quotation' ? 'quotation' : 'invoice';
+  if (loadedBillForPrint !== null || isPreviousBillMode) return false;
+  if (state.docType !== type) { state.docType = type; state.invoiceNumber = ''; }
+  const sw = document.getElementById('docSwitch');
+  if (sw) {
+    sw.dataset.doc = type;
+    sw.querySelectorAll('button').forEach(b => {
+      const on = b.dataset.doc === type;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on);
+      b.classList.remove('pop');
+      if (on && animate) { void b.offsetWidth; b.classList.add('pop'); }
+    });
+  }
+  const t = DOC_TEXT[type];
+  for (const [id, text] of Object.entries({ lblBillTo:t.bill, lblDate:t.date, lblDoc:t.doc, lblReset:t.reset, lblQrDesc:t.qr })) {
+    const node = document.getElementById(id);
+    if (node) node.textContent = text;
+  }
+  return true;
 }
 function pad(n){ return n.toString().padStart(2,'0'); }
 function generateTemporaryInvoiceReference(date = new Date()){
@@ -7539,6 +7582,14 @@ function bindReminderEvents(){
   // The tab bar can be measured as 0 while the app screen is still hidden. Re-place the
   // pill the moment the bar (or any tab, e.g. Admin) gets its real size, without motion,
   // so nothing slides or pops when the bar first appears.
+  // Keep the bottom of every tab clear of the floating tab bar (and the AI orb).
+  const dockEl = document.getElementById('navDock');
+  if (dockEl && 'ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      const h = dockEl.offsetHeight;
+      if (h) document.documentElement.style.setProperty('--dock-h', `${h}px`);
+    }).observe(dockEl);
+  }
   const navEl = document.querySelector('.nav-tabs');
   if (navEl && 'ResizeObserver' in window) {
     const navObserver = new ResizeObserver(() => {
@@ -8067,7 +8118,8 @@ function getCurrentInvoiceEngineData(){
     includeNotesOnPdf: state.includeNotesOnPdf,
     showWatermark: state.showWatermark,
     showQr: state.showQr,
-    showSignature: state.showSignature
+    showSignature: state.showSignature,
+    docType: activeDocType()
   };
 }
 function renderInvoiceTemplate(targetContainerId = 'invoiceRoot'){
@@ -8237,7 +8289,7 @@ let _pdfForPreviousBill = false;
    URLs by the invoice engine, so the PDF builder makes no image requests. */
 async function generatePdfBlob(){
   const root = document.getElementById('invoiceRoot');
-  showActionLoader('Generating your invoice…');
+  showActionLoader(`Generating your ${docLabel().toLowerCase()}…`);
   try {
     InvoiceEngine.configure(CONFIG);
     return await InvoiceEngine.generatePdfBlob(getCurrentInvoiceEngineData(), 'invoiceRoot', 'pdfWrapper');
@@ -8287,7 +8339,7 @@ function openPdfActionModal(saved){
   } else if (loadedBillForPrint !== null) {
     el.pdfActionMsg.textContent = 'Invoice ready.';
   } else {
-    el.pdfActionMsg.textContent = 'Invoice ready (not saved to database).';
+    el.pdfActionMsg.textContent = `${docLabel()} ready (not saved to database).`;
   }
   if (el.btnPdfQr) {
     const canCreateQr = !!state.invoiceNumber && (_pdfActionDidSave || _pdfForPreviousBill);
@@ -8441,6 +8493,8 @@ function openSaveChoiceModal(){
     return;
   }
   if (!validateServiceCharge()) return;
+  // A quotation is never saved to the database: skip the save question.
+  if (activeDocType() === 'quotation') { handleSaveChoice(false); return; }
   showOverlay(el.saveChoiceModalOverlay);
 }
 function closeSaveChoiceModal(){
@@ -8466,7 +8520,7 @@ function closePdfActionModal(){
 async function handleSaveChoice(saveToDb){
   closeSaveChoiceModal();
   // Do this BEFORE saving, so a bill is never saved without a valid PDF.
-  showActionLoader('Checking invoice…');
+  showActionLoader('Checking images…');
   const assetsOk = await InvoiceEngine.ensureAssetsAvailable(getCurrentInvoiceEngineData(), msg => showToast(msg, 'error'));
   hideActionLoader();
   if (!assetsOk) return;
@@ -8525,7 +8579,7 @@ async function handleSaveChoice(saveToDb){
 function downloadPdfBlob(){
   if (!_pendingPdfBlob) return;
   InvoiceEngine.downloadBlob(_pendingPdfBlob, _pendingPdfFilename);
-  showToast('Invoice downloaded', 'success');
+  showToast(`${docLabel()} downloaded`, 'success');
   const wasSaved = _pdfActionDidSave;
   const wasPreviousBill = _pdfForPreviousBill;
   closePdfActionModal();
@@ -11036,6 +11090,10 @@ function bindEvents(){
   el.btnSaveProduct.addEventListener('click', saveProduct);
   el.productTableBody.addEventListener('click', handleTableClick);
   el.btnDownload.addEventListener('click', openSaveChoiceModal);
+  document.getElementById('docSwitch').addEventListener('click', e => {
+    const b = e.target.closest('button[data-doc]');
+    if (b) setDocType(b.dataset.doc);
+  });
   el.btnSaveChoiceNo.addEventListener('click', () => handleSaveChoice(false));
   el.btnSaveChoiceYes.addEventListener('click', () => handleSaveChoice(true));
   el.btnPdfDownload.addEventListener('click', downloadPdfBlob);
