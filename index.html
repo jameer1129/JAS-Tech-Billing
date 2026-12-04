@@ -2821,8 +2821,7 @@ body.dark-theme .rem-badge--completed{background:rgba(48,209,120,.14);}
 .nav-tabs::before,.doc-switch::before{content:"";position:absolute;background:rgba(1,37,135,.12);pointer-events:none;will-change:transform;transition:transform .42s cubic-bezier(.34,1.25,.5,1);}
 body.dark-theme .nav-tabs::before,body.dark-theme .doc-switch::before{background:rgba(82,120,216,.24);}
 /* ---------- Invoice / Quotation switch ---------- */
-.doc-switch{display:grid;grid-template-columns:1fr 1fr;padding:4px;margin:0 auto 2px;width:calc(100% - 24px);max-width:320px;border-radius:22px;box-shadow:0 6px 18px rgba(15,23,42,.14);}
-body.dark-theme .doc-switch{box-shadow:0 6px 18px rgba(0,0,0,.5);}
+.doc-switch{display:grid;grid-template-columns:1fr 1fr;padding:4px;margin:0 auto 2px;width:calc(100% - 24px);max-width:320px;border-radius:22px;}
 /* Equal 18px above and below on every screen: desktop already has 18px shell padding above; mobile has none, so add it. */
 @media(max-width:640px){.doc-switch{margin-top:18px;}}
 /* same sliding pill as the bottom tabs */
@@ -3372,7 +3371,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
           <span class="pdf-option__icon"><i class="fa-regular fa-file-lines"></i></span>
           <span class="pdf-option__copy">
             <span class="pdf-option__title">Notes on PDF</span>
-            <span class="pdf-option__description">Print invoice notes on the PDF</span>
+            <span class="pdf-option__description">Print <span data-dw="l">invoice</span> notes on the PDF</span>
           </span>
           <span class="pdf-option__switch">
             <input type="checkbox" id="toggleNotesVisibility" checked>
@@ -3782,9 +3781,9 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       <h3>Delete Product</h3>
     </div>
     <div class="modal__body">
-      <p class="confirm-lead">Remove this product from the invoice?</p>
+      <p class="confirm-lead">Remove this product from the <span data-dw="l">invoice</span>?</p>
       <p class="confirm-target" id="deleteTargetName"></p>
-      <div class="confirm-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>The invoice total updates automatically. You can add the product again anytime.</span></div>
+      <div class="confirm-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>The <span data-dw="l">invoice</span> total updates automatically. You can add the product again anytime.</span></div>
     </div>
     <div class="modal__footer">
       <button class="btn btn--ghost" id="btnCancelDelete">Cancel</button>
@@ -3832,7 +3831,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
   <div class="modal">
     <div class="modal__header">
       <i class="fa-regular fa-eye"></i>
-      <h3>Invoice Preview</h3>
+      <h3><span data-dw="t">Invoice</span> Preview</h3>
       <div class="preview-zoom">
         <button type="button" class="btn btn--ghost btn--sm" id="btnPreviewZoomOut" aria-label="Zoom out"><i class="fa-solid fa-minus"></i></button>
         <button type="button" class="btn btn--ghost btn--sm" id="previewZoomVal" title="Reset zoom">100%</button>
@@ -3852,16 +3851,16 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
   <div class="modal">
     <div class="modal__header">
       <div class="confirm-icon confirm-icon--danger"><i class="fa-solid fa-triangle-exclamation"></i></div>
-      <h3>Reset Invoice</h3>
+      <h3>Reset <span data-dw="t">Invoice</span></h3>
     </div>
     <div class="modal__body">
-      <p class="confirm-lead">Start over with a blank invoice?</p>
+      <p class="confirm-lead">Start over with a blank <span data-dw="l">invoice</span>?</p>
       <p class="confirm-list-title">This will clear</p>
       <ul class="confirm-list">
         <li><i class="fa-solid fa-user" aria-hidden="true"></i>Customer details</li>
         <li><i class="fa-solid fa-box" aria-hidden="true"></i>All products</li>
         <li><i class="fa-solid fa-note-sticky" aria-hidden="true"></i>Notes</li>
-        <li><i class="fa-solid fa-hashtag" aria-hidden="true"></i>Invoice number (a fresh one is started)</li>
+        <li><i class="fa-solid fa-hashtag" aria-hidden="true"></i><span data-dw="t">Invoice</span> number (a fresh one is started)</li>
       </ul>
       <div class="confirm-note confirm-note--danger"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>This can’t be undone.</span></div>
     </div>
@@ -3909,10 +3908,10 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
   <div class="modal">
     <div class="modal__header">
       <div class="confirm-icon confirm-icon--success" id="pdfConfirmSuccessIcon"><i class="fa-solid fa-check"></i></div>
-      <h3>Invoice Ready</h3>
+      <h3><span data-dw="t">Invoice</span> Ready</h3>
     </div>
     <div class="modal__body">
-      <p id="pdfActionMsg">Invoice is ready.</p>
+      <p id="pdfActionMsg"><span data-dw="t">Invoice</span> is ready.</p>
     </div>
     <div class="modal__footer" style="flex-direction:column;gap:10px;">
       <div style="display:flex;gap:8px;width:100%;">
@@ -4868,6 +4867,13 @@ function activeDocType(){
   return state.docType === 'quotation' && loadedBillForPrint === null && !isPreviousBillMode ? 'quotation' : 'invoice';
 }
 function docLabel(){ return activeDocType() === 'quotation' ? 'Quotation' : 'Invoice'; }
+// Marked words (data-dw) show invoice or quotation to match the current mode.
+function syncDocWords(){
+  const q = activeDocType() === 'quotation';
+  document.querySelectorAll('[data-dw]').forEach(n => {
+    n.textContent = n.dataset.dw === 't' ? (q ? 'Quotation' : 'Invoice') : (q ? 'quotation' : 'invoice');
+  });
+}
 function setDocType(type, animate = true){
   type = type === 'quotation' ? 'quotation' : 'invoice';
   if (loadedBillForPrint !== null || isPreviousBillMode) return false;
@@ -4888,6 +4894,7 @@ function setDocType(type, animate = true){
     const node = document.getElementById(id);
     if (node) node.textContent = text;
   }
+  syncDocWords();
   return true;
 }
 function pad(n){ return n.toString().padStart(2,'0'); }
@@ -5236,6 +5243,7 @@ function syncPopOpenState(){
 
 function showOverlay(overlay){
   if (!overlay) return;
+  syncDocWords(); // e.g. History preview of a saved bill must say Invoice even in quotation mode
   // Cancel any close animation that was started before this overlay was shown
   // again. This is important during boot: init() initially closes every
   // dismissible overlay, while recovery may need to show the expired-link
@@ -8050,7 +8058,7 @@ function resetInvoice(showeToast=true, clearAutosave=true){
   // Normal Reset clears the autosaved draft. Previous-bill restoration can
   // reset the visible form without destroying an unrelated autosave.
   if (clearAutosave) clearSavedBillState();
-  if(showeToast) showToast('Invoice reset', 'success');
+  if(showeToast) showToast(`${docLabel()} reset`, 'success');
 }
 function renderProducts(){
   const products = state.products;
