@@ -3927,16 +3927,15 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
 <div class="modal-overlay modal--confirm hide" id="exitModalOverlay">
   <div class="modal">
     <div class="modal__header">
-      <div class="confirm-icon confirm-icon--info"><i class="fa-solid fa-circle-question"></i></div>
-      <h3>Exit App?</h3>
+      <div class="confirm-icon confirm-icon--info"><i class="fa-solid fa-arrow-left"></i></div>
+      <h3>Press Back Again to Exit</h3>
     </div>
     <div class="modal__body">
       <p class="confirm-lead">You have an unfinished bill.</p>
       <div class="confirm-note"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Your draft is saved automatically. You can restore it next time.</span></div>
     </div>
     <div class="modal__footer">
-      <button class="btn btn--ghost" id="btnExitConfirm">Exit</button>
-      <button class="btn btn--primary" id="btnExitStay">Stay</button>
+      <button class="btn btn--primary btn--full" id="btnExitStay"><i class="fa-solid fa-check"></i> Stay</button>
     </div>
   </div>
 </div>
@@ -7919,7 +7918,6 @@ function saveBillStateToLocalStorage(){
   } catch (e) {
     console.error('Failed to save bill state:', e);
   }
-  exitAllowed = false;
   syncBackGuard();
 }
 function getSavedBillState(){
@@ -10653,7 +10651,6 @@ function getDismissibleOverlays(){
     [el.feedbackModalOverlay, closeFeedbackModal],
     [el.feedbackThanksModalOverlay, closeFeedbackThanks],
     [el.saveChoiceModalOverlay, closeSaveChoiceModal],
-    [el.exitModalOverlay, closeExitModal],
     [el.docScreen, closePdfActionModal, () => !el.docScreen.classList.contains('is-ready') && 'silent'], // no dismiss while generating
     [el.invoiceQrModalOverlay, closeInvoiceQr],
     [el.otpSendConfirmOverlay, () => el.btnCancelOtpSendConfirm.click()],
@@ -10700,17 +10697,12 @@ let backBusy = false;
 let backState = 0; // history fallback: 0 = no guard entry, 1 = pushed, 2 = removing it
 const isOffHomeTab = () => !el.appScreen.classList.contains('hide') && !!navActiveView && navActiveView !== 'newBill';
 // New Bill tab holding unsaved data (same saved-draft check as the Restore prompt):
-// Back asks "Exit app?" instead of closing straight away. Empty bill = normal exit.
-let exitAllowed = false;
-const hasExitGuard = () => !exitAllowed && !el.appScreen.classList.contains('hide') && !isOffHomeTab()
+// the 1st Back shows a small notice, the 2nd Back exits normally. While the notice
+// is open the guard is off (the notice is not a Back layer), so the 2nd Back is the browser's own.
+const hasExitGuard = () => !el.appScreen.classList.contains('hide') && !isOffHomeTab()
+  && el.exitModalOverlay.classList.contains('hide')
   && !isPreviousBillMode && loadedBillForPrint === null && billHasData(getSavedBillState());
 function closeExitModal(){ hideOverlay(el.exitModalOverlay); }
-function exitApp(){
-  exitAllowed = true;                 // drop the guard so the next Back leaves normally
-  closeExitModal();
-  window.close();                     // closes an installed app; browser tabs may refuse
-  setTimeout(() => showToast('Press Back again to exit.', 'info'), 400);
-}
 function syncBackGuard(){
   if (!el.appScreen) return;
   const count = getLayers().length + (isOffHomeTab() ? 1 : 0) + (hasExitGuard() ? 1 : 0);
@@ -11153,7 +11145,6 @@ function bindEvents(){
   el.btnInvoiceQrClose.addEventListener('click', () =>{closeInvoiceQr();});
   el.btnPdfActionCancel.addEventListener('click', closePdfActionModal);
   document.getElementById('btnExitStay').addEventListener('click', closeExitModal);
-  document.getElementById('btnExitConfirm').addEventListener('click', exitApp);
   el.btnDownloadFromPreview.addEventListener('click', handlePreviewDownload);
   el.btnClosePreviewModal.addEventListener('click', closePreviewModal);
   el.btnPreview.addEventListener('click', openPreviewModal);
