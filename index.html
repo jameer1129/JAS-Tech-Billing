@@ -936,6 +936,26 @@ body.dark-theme .confirm-note{background: rgba(1, 37, 135, .35);}
 .confirm-lead{color:var(--text) !important;font-weight:600;font-size:14px !important;}
 body.dark-theme #invoiceQrCanvas{filter: invert(1);}
 
+/* ---------- Full-screen document states: Generating (blue) -> Ready (green) ---------- */
+.doc-screen{position:fixed;inset:0;z-index:105;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 24px max(24px,env(safe-area-inset-bottom));text-align:center;color:#fff;background:var(--primary);transition:background .4s;animation:fadeIn .3s ease;}
+.doc-screen.is-ready{background:var(--success);}
+.doc-screen.closing{opacity:0;transition:opacity .25s;pointer-events:none;}
+.doc-screen__main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;}
+.doc-screen__icon{position:relative;width:132px;height:132px;display:grid;place-items:center;font-size:52px;border-radius:50%;margin-bottom:10px;}
+.doc-screen__icon::before{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:#fff;animation:invoiceQrSpin 1s linear infinite;}
+.doc-screen__icon .ok,.doc-screen.is-ready .doc-screen__icon .busy{display:none;}
+.doc-screen.is-ready .doc-screen__icon{width:88px;height:88px;margin:28px 0 38px;font-size:40px;background:#fff;color:var(--success);box-shadow:0 0 0 14px rgba(255,255,255,.2),0 0 0 28px rgba(255,255,255,.1);}
+.doc-screen.is-ready .doc-screen__icon::before{display:none;}
+.doc-screen__icon .ok{animation:successCheckIn .6s .2s cubic-bezier(.16,.84,.44,1) both;}
+.doc-screen.is-ready .doc-screen__icon{animation:successBadgeIn .8s cubic-bezier(.16,.84,.44,1) both,confirmBadgeIdle 1.8s ease-in-out .65s infinite;}
+.doc-screen.is-ready .doc-screen__icon .ok{display:block;}
+.doc-screen h2{margin:0;font-size:22px;font-weight:700;}
+.doc-screen p{margin:0;font-size:14px;opacity:.85;max-width:320px;line-height:1.5;}
+.doc-screen__actions{display:flex;gap:36px;margin-top:22px;}
+.doc-screen__act{display:flex;flex-direction:column;align-items:center;gap:10px;background:none;border:0;color:#fff;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;}
+.doc-screen__act i{width:58px;height:58px;display:grid;place-items:center;border-radius:50%;background:#fff;color:var(--success);font-size:20px;}
+.doc-screen__close{width:100%;max-width:420px;min-height:48px;border:0;border-radius:var(--radius);background:#fff;color:var(--success);font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;}
+.doc-screen:not(.is-ready) .doc-screen__done{display:none;}
 /* ---------- Invoice QR loader ---------- */
 .invoice-qr-skeleton{width:42px;height:42px;border:4px solid rgba(1,37,135,.15);border-top-color:var(--primary-text);border-radius:50%;animation:invoiceQrSpin .8s linear infinite;}
 .invoice-qr-skeleton.hide{display:none;}
@@ -3904,26 +3924,18 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
     </div>
   </div>
 </div>
-<div class="modal-overlay modal--confirm hide" id="pdfActionModalOverlay">
-  <div class="modal">
-    <div class="modal__header">
-      <div class="confirm-icon confirm-icon--success" id="pdfConfirmSuccessIcon"><i class="fa-solid fa-check"></i></div>
-      <h3><span data-dw="t">Invoice</span> Ready</h3>
-    </div>
-    <div class="modal__body">
-      <p id="pdfActionMsg"><span data-dw="t">Invoice</span> is ready.</p>
-    </div>
-    <div class="modal__footer" style="flex-direction:column;gap:10px;">
-      <div style="display:flex;gap:8px;width:100%;">
-        <button class="btn btn--outline" id="btnPdfQr"><i class="fa-solid fa-qrcode"></i> QR Download</button>
-        <button class="btn btn--outline" id="btnPdfShare"><i class="fa-solid fa-share-nodes"></i> Share PDF</button>
-      </div>
-      <div style="display:flex;gap:8px;width:100%;">
-        <button class="btn btn--ghost" id="btnPdfActionCancel">Close</button>
-        <button class="btn btn--primary" id="btnPdfDownload"><i class="fa-solid fa-download"></i> Download PDF</button>
-      </div>
+<div class="doc-screen hide" id="docScreen" role="dialog" aria-modal="true" aria-live="polite">
+  <div class="doc-screen__main">
+    <div class="doc-screen__icon"><i class="fa-regular fa-file-lines busy"></i><i class="fa-solid fa-check ok"></i></div>
+    <h2 id="docScreenTitle"></h2>
+    <p id="docScreenMsg"></p>
+    <div class="doc-screen__actions doc-screen__done">
+      <button class="doc-screen__act" id="btnPdfQr"><i class="fa-solid fa-qrcode"></i>Show QR</button>
+      <button class="doc-screen__act" id="btnPdfDownload"><i class="fa-solid fa-download"></i>Download</button>
+      <button class="doc-screen__act" id="btnPdfShare"><i class="fa-solid fa-share-nodes"></i>Share</button>
     </div>
   </div>
+  <button class="doc-screen__close doc-screen__done" id="btnPdfActionCancel">Close</button>
 </div>
 <div class="modal-overlay modal--confirm hide" id="invoiceQrModalOverlay">
   <div class="modal invoice-qr-modal" role="dialog" aria-modal="true" aria-labelledby="invoiceQrModalTitle">
@@ -4586,13 +4598,13 @@ function cacheElements(){
   el.saveChoiceModalOverlay = document.getElementById('saveChoiceModalOverlay');
   el.btnSaveChoiceNo = document.getElementById('btnSaveChoiceNo');
   el.btnSaveChoiceYes = document.getElementById('btnSaveChoiceYes');
-  el.pdfActionModalOverlay = document.getElementById('pdfActionModalOverlay');
-  el.pdfActionMsg = document.getElementById('pdfActionMsg');
+  el.docScreen = document.getElementById('docScreen');
+  el.docScreenTitle = document.getElementById('docScreenTitle');
+  el.docScreenMsg = document.getElementById('docScreenMsg');
   el.btnPdfDownload = document.getElementById('btnPdfDownload');
   el.btnPdfShare = document.getElementById('btnPdfShare');
   el.btnPdfQr = document.getElementById('btnPdfQr');
   el.btnPdfActionCancel = document.getElementById('btnPdfActionCancel');
-  el.pdfConfirmSuccessIcon = document.getElementById('pdfConfirmSuccessIcon');
   el.invoiceQrModalOverlay = document.getElementById('invoiceQrModalOverlay');
   el.invoiceQrCanvas = document.getElementById('invoiceQrCanvas');
   el.invoiceQrSkeleton = document.getElementById('invoiceQrSkeleton');
@@ -5227,7 +5239,7 @@ function syncPopOpenState(){
   // One central source of truth for the global popup scroll lock.
   // A closing popup must not remove the lock while another popup has already
   // opened (for example, an expired-link modal appearing during a close animation).
-  const modalOpen = Array.from(document.querySelectorAll('.modal-overlay'))
+  const modalOpen = Array.from(document.querySelectorAll('.modal-overlay,.doc-screen'))
     .some(overlay => !overlay.classList.contains('hide'));
   const datePickerOpen = !!document.querySelector('.date-picker__overlay');
   const drawerOpen = !!el.appDrawer?.classList.contains('open')
@@ -8299,12 +8311,10 @@ let _pdfForPreviousBill = false;
    URLs by the invoice engine, so the PDF builder makes no image requests. */
 async function generatePdfBlob(){
   const root = document.getElementById('invoiceRoot');
-  showActionLoader(`Generating your ${docLabel().toLowerCase()}…`);
   try {
     InvoiceEngine.configure(CONFIG);
     return await InvoiceEngine.generatePdfBlob(getCurrentInvoiceEngineData(), 'invoiceRoot', 'pdfWrapper');
   } finally {
-    hideActionLoader();
     if (root) root.innerHTML = '';
   }
 }
@@ -8343,24 +8353,22 @@ function triggerPdfConfirmConfetti(){
   setTimeout(shoot, 500);
 }
 
-function openPdfActionModal(saved){
-  if (saved) {
-    el.pdfActionMsg.textContent = 'Invoice saved to database and ready.';
-  } else if (loadedBillForPrint !== null) {
-    el.pdfActionMsg.textContent = 'Invoice ready.';
-  } else {
-    el.pdfActionMsg.textContent = `${docLabel()} ready (not saved to database).`;
-  }
-  if (el.btnPdfQr) {
-    const canCreateQr = !!state.invoiceNumber && (_pdfActionDidSave || _pdfForPreviousBill);
-    el.btnPdfQr.classList.toggle('hide', !canCreateQr);
-  }
-  if(el.pdfConfirmSuccessIcon){
-    el.pdfConfirmSuccessIcon.classList.remove('confirm-icon--anim');
-    void el.pdfConfirmSuccessIcon.offsetWidth;
-    el.pdfConfirmSuccessIcon.classList.add('confirm-icon--anim');
-  }
-  showOverlay(el.pdfActionModalOverlay);
+// Full-screen flow: openDocScreen() = blue "Generating…", showDocReady() = green "Ready!".
+function openDocScreen(){
+  const label = docLabel();
+  el.docScreen.classList.remove('is-ready');
+  el.docScreenTitle.textContent = `Generating ${label}…`;
+  el.docScreenMsg.textContent = 'Preparing your document';
+  showOverlay(el.docScreen);
+}
+function showDocReady(saved){
+  const label = docLabel();
+  el.docScreenTitle.textContent = `${label} Ready!`;
+  el.docScreenMsg.textContent = `Your ${label.toLowerCase()} has been generated${saved ? ' and saved' : ''} successfully.`
+    + (!saved && loadedBillForPrint === null ? ' It was not saved to database.' : '');
+  el.btnPdfQr.classList.toggle('hide', !(state.invoiceNumber && (saved || _pdfForPreviousBill)));
+  el.docScreen.classList.add('is-ready');
+  navigator.vibrate?.([30, 60, 30]); // haptic tap (Android; iOS ignores it)
   triggerPdfConfirmConfetti();
 }
 async function openInvoiceQr(invoiceNo){
@@ -8511,7 +8519,7 @@ function closeSaveChoiceModal(){
   hideOverlay(el.saveChoiceModalOverlay);
 }
 function closePdfActionModal(){
-  hideOverlay(el.pdfActionModalOverlay);
+  hideOverlay(el.docScreen);
   const wasSaved = _pdfActionDidSave;
   const wasPreviousBill = _pdfForPreviousBill;
   _pendingPdfBlob = null;
@@ -8529,55 +8537,44 @@ function closePdfActionModal(){
 }
 async function handleSaveChoice(saveToDb){
   closeSaveChoiceModal();
-  // Do this BEFORE saving, so a bill is never saved without a valid PDF.
-  showActionLoader('Checking images…');
-  const assetsOk = await InvoiceEngine.ensureAssetsAvailable(getCurrentInvoiceEngineData(), msg => showToast(msg, 'error'));
-  hideActionLoader();
-  if (!assetsOk) return;
+  openDocScreen(); // stays up through image check, save and PDF build
   let didSave = false;
   try {
+    // Do this BEFORE saving, so a bill is never saved without a valid PDF.
+    if (!(await InvoiceEngine.ensureAssetsAvailable(getCurrentInvoiceEngineData(), msg => showToast(msg, 'error')))) {
+      hideOverlay(el.docScreen);
+      return;
+    }
     if (saveToDb) {
       const { grandTotal } = calculateTotals(state.products, getActiveServiceCharge());
       if (Math.abs(grandTotal) > MAX_BILL_TOTAL) {
         showToast(`Total exceeds ${formatCurrency(MAX_BILL_TOTAL)} and can't be saved. Downloading without saving instead.`, 'warning');
       } else {
-        showActionLoader('Saving invoice…');
         try {
           const bill = await saveBillToSupabase();
           state.invoiceNumber = bill.invoice_no;
           didSave = true;
         } catch (saveErr) {
-          if (saveErr && saveErr.code === '22003') {
-            console.warn('Bill total too large to save:', saveErr);
-            hideActionLoader();
-            showToast('Total is too large to save. Downloading without saving instead.', 'warning');
-            saveToDb = false;
-          } else if (saveErr && saveErr.message && saveErr.message.includes('Daily invoice limit reached')) {
-            hideActionLoader();
-            showToast('Daily invoice limit reached. No more official invoices can be created today.', 'warning');
-            throw saveErr;
-          } else {
-            throw saveErr;
-          }
-        } finally {
-          hideActionLoader();
+          if (saveErr?.code !== '22003') throw saveErr;
+          showToast('Total is too large to save. Downloading without saving instead.', 'warning');
+          saveToDb = false;
         }
       }
     }
-    if (!saveToDb && loadedBillForPrint === null && !state.invoiceNumber) {
+    if (!didSave && loadedBillForPrint === null && !state.invoiceNumber) {
       state.invoiceNumber = generateTemporaryInvoiceReference();
     }
     const result = await generatePdfBlob();
     _pendingPdfBlob = result.blob;
     _pendingPdfFilename = result.filename;
     _pdfActionDidSave = didSave;
-    openPdfActionModal(didSave);
+    showDocReady(didSave);
   } catch(err){
-    hideActionLoader();
+    hideOverlay(el.docScreen);
     console.error(err);
     if (didSave) {
       showToast('The invoice was saved successfully, but PDF generation failed.', 'warning');
-    } else if (err && err.message && err.message.includes('Daily invoice limit reached')) {
+    } else if (err?.message?.includes('Daily invoice limit reached')) {
       showToast('Daily invoice limit reached. No more official invoices can be created today.', 'warning');
     } else if (saveToDb) {
       showToast('Could not save invoice. Please try again.', 'error');
@@ -10629,7 +10626,7 @@ function getDismissibleOverlays(){
     [el.feedbackModalOverlay, closeFeedbackModal],
     [el.feedbackThanksModalOverlay, closeFeedbackThanks],
     [el.saveChoiceModalOverlay, closeSaveChoiceModal],
-    [el.pdfActionModalOverlay, closePdfActionModal],
+    [el.docScreen, closePdfActionModal, () => !el.docScreen.classList.contains('is-ready') && 'silent'], // no dismiss while generating
     [el.invoiceQrModalOverlay, closeInvoiceQr],
     [el.otpSendConfirmOverlay, () => el.btnCancelOtpSendConfirm.click()],
     [el.userInfoModalOverlay, closeUserInfo],
