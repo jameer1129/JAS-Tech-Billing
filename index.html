@@ -3924,6 +3924,22 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
     </div>
   </div>
 </div>
+<div class="modal-overlay modal--confirm hide" id="exitModalOverlay">
+  <div class="modal">
+    <div class="modal__header">
+      <div class="confirm-icon confirm-icon--info"><i class="fa-solid fa-circle-question"></i></div>
+      <h3>Exit App?</h3>
+    </div>
+    <div class="modal__body">
+      <p class="confirm-lead">You have an unfinished bill.</p>
+      <div class="confirm-note"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Your draft is saved automatically. You can restore it next time.</span></div>
+    </div>
+    <div class="modal__footer">
+      <button class="btn btn--ghost" id="btnExitConfirm">Exit</button>
+      <button class="btn btn--primary" id="btnExitStay">Stay</button>
+    </div>
+  </div>
+</div>
 <div class="doc-screen hide" id="docScreen" role="dialog" aria-modal="true" aria-live="polite">
   <div class="doc-screen__main">
     <div class="doc-screen__icon"><i class="fa-regular fa-file-lines busy"></i><i class="fa-solid fa-check ok"></i></div>
@@ -4599,6 +4615,7 @@ function cacheElements(){
   el.btnSaveChoiceNo = document.getElementById('btnSaveChoiceNo');
   el.btnSaveChoiceYes = document.getElementById('btnSaveChoiceYes');
   el.docScreen = document.getElementById('docScreen');
+  el.exitModalOverlay = document.getElementById('exitModalOverlay');
   el.docScreenTitle = document.getElementById('docScreenTitle');
   el.docScreenMsg = document.getElementById('docScreenMsg');
   el.btnPdfDownload = document.getElementById('btnPdfDownload');
@@ -7902,6 +7919,8 @@ function saveBillStateToLocalStorage(){
   } catch (e) {
     console.error('Failed to save bill state:', e);
   }
+  exitAllowed = false;
+  syncBackGuard();
 }
 function getSavedBillState(){
   if (!currentSession) return null;
@@ -7928,6 +7947,7 @@ function clearSavedBillState(userId){
   } catch (e) {
     console.error('Failed to clear saved bill state:', e);
   }
+  syncBackGuard();
 }
 function restoreBillStateFromLocalStorage(){
   const saved = getSavedBillState();
@@ -8018,19 +8038,20 @@ function getCurrentBillStateForComparison() {
     serviceCharge: state.serviceCharge
   };
 }
+// True when a saved/current bill holds real data (customer details or products).
+// Shared by the Restore prompt and the Back-button exit confirmation.
+function billHasData(bill){
+  const c = bill?.customer || {};
+  return !!(String(c.name || '').trim() || String(c.address || '').trim() || String(c.mobile || '').trim()
+    || (Array.isArray(bill?.products) && bill.products.length));
+}
 function checkAndPromptForRestore(){
   // Previous bills are view/print-only. Never restore their data into New Bill.
   if (isPreviousBillMode || loadedBillForPrint !== null) return;
   const saved = getSavedBillState();
   if (!saved) return;
   // Never show Restore for an autosave that contains no actual bill data.
-  const customer = saved.customer || {};
-  const hasCustomerData =
-    String(customer.name || '').trim() ||
-    String(customer.address || '').trim() ||
-    String(customer.mobile || '').trim();
-  const hasProducts = Array.isArray(saved.products) && saved.products.length > 0;
-  if (!hasCustomerData && !hasProducts) {
+  if (!billHasData(saved)) {
     clearSavedBillState();
     return;
   }
@@ -8335,6 +8356,7 @@ async function handlePreviewDownload(){
   openSaveChoiceModal();
 }
 function triggerPdfConfirmConfetti(){
+  navigator.vibrate?.([120, 60, 120]); // haptic with the confetti (Android; iOS ignores it)
   function shoot() {
     confetti({
       ticks: 75,
@@ -8373,7 +8395,6 @@ function showDocReady(saved){
   el.btnPdfQr.classList.toggle('hide', !(state.invoiceNumber && (saved || _pdfForPreviousBill)));
   el.docScreen.classList.add('is-ready');
   setStatusBar('--success');
-  navigator.vibrate?.([30, 60, 30]); // haptic tap (Android; iOS ignores it)
   triggerPdfConfirmConfetti();
 }
 async function openInvoiceQr(invoiceNo){
@@ -10632,6 +10653,7 @@ function getDismissibleOverlays(){
     [el.feedbackModalOverlay, closeFeedbackModal],
     [el.feedbackThanksModalOverlay, closeFeedbackThanks],
     [el.saveChoiceModalOverlay, closeSaveChoiceModal],
+    [el.exitModalOverlay, closeExitModal],
     [el.docScreen, closePdfActionModal, () => !el.docScreen.classList.contains('is-ready') && 'silent'], // no dismiss while generating
     [el.invoiceQrModalOverlay, closeInvoiceQr],
     [el.otpSendConfirmOverlay, () => el.btnCancelOtpSendConfirm.click()],
@@ -10677,9 +10699,21 @@ let backWatchers = [];
 let backBusy = false;
 let backState = 0; // history fallback: 0 = no guard entry, 1 = pushed, 2 = removing it
 const isOffHomeTab = () => !el.appScreen.classList.contains('hide') && !!navActiveView && navActiveView !== 'newBill';
+// New Bill tab holding unsaved data (same saved-draft check as the Restore prompt):
+// Back asks "Exit app?" instead of closing straight away. Empty bill = normal exit.
+let exitAllowed = false;
+const hasExitGuard = () => !exitAllowed && !el.appScreen.classList.contains('hide') && !isOffHomeTab()
+  && !isPreviousBillMode && loadedBillForPrint === null && billHasData(getSavedBillState());
+function closeExitModal(){ hideOverlay(el.exitModalOverlay); }
+function exitApp(){
+  exitAllowed = true;                 // drop the guard so the next Back leaves normally
+  closeExitModal();
+  window.close();                     // closes an installed app; browser tabs may refuse
+  setTimeout(() => showToast('Press Back again to exit.', 'info'), 400);
+}
 function syncBackGuard(){
   if (!el.appScreen) return;
-  const count = getLayers().length + (isOffHomeTab() ? 1 : 0);
+  const count = getLayers().length + (isOffHomeTab() ? 1 : 0) + (hasExitGuard() ? 1 : 0);
   const needed = count > 0;
   if (window.CloseWatcher) {
     // One watcher per layer: each Back press consumes exactly one, so the next
@@ -10705,7 +10739,10 @@ function syncBackGuard(){
   else if (!needed && backState === 1) { backState = 2; history.back(); }
 }
 function onBackPressed(){
-  if (!closeTopLayer() && isOffHomeTab()) switchView('newBill');
+  if (!closeTopLayer()) {
+    if (isOffHomeTab()) switchView('newBill');
+    else if (hasExitGuard()) showOverlay(el.exitModalOverlay);
+  }
   // Re-sync after the press has fully finished (a popup that stays open, like the
   // "must choose" ones, needs its watcher back, and it can't be made mid-press).
   setTimeout(() => { backBusy = false; syncBackGuard(); }, 0);
@@ -11115,6 +11152,8 @@ function bindEvents(){
   el.btnInvoiceQrDone.addEventListener('click', () =>{closeInvoiceQr();closePdfActionModal();});
   el.btnInvoiceQrClose.addEventListener('click', () =>{closeInvoiceQr();});
   el.btnPdfActionCancel.addEventListener('click', closePdfActionModal);
+  document.getElementById('btnExitStay').addEventListener('click', closeExitModal);
+  document.getElementById('btnExitConfirm').addEventListener('click', exitApp);
   el.btnDownloadFromPreview.addEventListener('click', handlePreviewDownload);
   el.btnClosePreviewModal.addEventListener('click', closePreviewModal);
   el.btnPreview.addEventListener('click', openPreviewModal);
