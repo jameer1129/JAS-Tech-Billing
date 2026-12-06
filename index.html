@@ -8361,6 +8361,10 @@ function openDocScreen(){
   el.docScreenMsg.textContent = 'Preparing your document';
   showOverlay(el.docScreen);
 }
+// Status bar colour follows the screen: green on Ready, back to the theme colour on close.
+function setStatusBar(cssVar = '--primary'){
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).getPropertyValue(cssVar).trim() || '#012587');
+}
 function showDocReady(saved){
   const label = docLabel();
   el.docScreenTitle.textContent = `${label} Ready!`;
@@ -8368,6 +8372,7 @@ function showDocReady(saved){
     + (!saved && loadedBillForPrint === null ? ' It was not saved to database.' : '');
   el.btnPdfQr.classList.toggle('hide', !(state.invoiceNumber && (saved || _pdfForPreviousBill)));
   el.docScreen.classList.add('is-ready');
+  setStatusBar('--success');
   navigator.vibrate?.([30, 60, 30]); // haptic tap (Android; iOS ignores it)
   triggerPdfConfirmConfetti();
 }
@@ -8520,6 +8525,7 @@ function closeSaveChoiceModal(){
 }
 function closePdfActionModal(){
   hideOverlay(el.docScreen);
+  setStatusBar();
   const wasSaved = _pdfActionDidSave;
   const wasPreviousBill = _pdfForPreviousBill;
   _pendingPdfBlob = null;
