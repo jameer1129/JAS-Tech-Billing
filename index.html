@@ -7314,11 +7314,13 @@ function reminderCardHtml(r, today){
   if (due) meta.push(`<span class="${due.cls}"><i class="fa-regular fa-clock"></i> ${escapeHtml(due.text)}</span>`);
   if (r.status === 'completed' && r.last_activity) meta.push(`<span><i class="fa-solid fa-check"></i> Finished ${escapeHtml(formatDateForDisplay(r.last_activity))}</span>`);
   let hint = '';
-  if (r.status === 'active' && due?.due && r.repeater) {
+  if (r.status === 'active' && due?.due) {
+    // The edge function pauses ANY active reminder overdue past the limit, repeating or not.
     const overdue = -daysBetweenIso(today, r.remember_date);
-    if (overdue > REMINDER_AUTO_PAUSE_DAYS) hint = ['danger', 'fa-circle-pause', 'Overdue for more than 7 days. This will be paused automatically.'];
-    else if (overdue === REMINDER_AUTO_PAUSE_DAYS) hint = ['danger', 'fa-triangle-exclamation', 'Last reminder. It will be paused tomorrow if not marked Done.'];
-    else if (overdue > 0) hint = ['warn', 'fa-circle-info', `Auto-pause after ${REMINDER_AUTO_PAUSE_DAYS} days overdue.`];
+    const tail = r.repeater ? '' : ' After that it can only be Finished.';
+    if (overdue > REMINDER_AUTO_PAUSE_DAYS) hint = ['danger', 'fa-circle-pause', 'Overdue for more than 7 days. This will be paused automatically.' + tail];
+    else if (overdue === REMINDER_AUTO_PAUSE_DAYS) hint = ['danger', 'fa-triangle-exclamation', 'Last reminder. It will be paused tomorrow if not marked Done.' + tail];
+    else if (overdue > 0) hint = ['warn', 'fa-circle-info', `Auto-pause after ${REMINDER_AUTO_PAUSE_DAYS} days overdue.` + tail];
   } else if (r.status === 'paused') {
     const late = daysBetweenIso(r.remember_date, today);
     if (late > REMINDER_AUTO_PAUSE_DAYS) hint = ['danger', 'fa-circle-pause', `Paused: was overdue by ${late} days, so notifications stopped. ${r.repeater ? 'Tap Resume to start again, or Finish to end it.' : 'Tap Finish to close it.'}`];
