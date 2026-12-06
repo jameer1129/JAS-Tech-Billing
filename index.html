@@ -893,8 +893,8 @@ body.dark-theme .confirm-icon--info{background:rgba(1,37,135,.4);}
 /* Every modal: header + footer stay fixed, only the body scrolls when content is too tall. */
 .modal__header,.modal__footer{flex:0 0 auto;}
 .modal__body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;overflow-x: hidden;}
-.confirm-icon{animation:successBadgeIn .8s cubic-bezier(.16,.84,.44,1) .25s both,confirmBadgeIdle 1.8s ease-in-out .9s infinite;position:relative;z-index:2;}
-.confirm-icon i{animation:successCheckIn .6s .45s cubic-bezier(.16,.84,.44,1) both;} /* delayed so the icon pops after the popup has settled */
+.confirm-icon{animation:successBadgeIn .8s cubic-bezier(.16,.84,.44,1) both,confirmBadgeIdle 1.8s ease-in-out .65s infinite;position:relative;z-index:2;}
+.confirm-icon i{animation:successCheckIn .6s .2s cubic-bezier(.16,.84,.44,1) both;}
 @keyframes confirmBadgeIdle{0%{transform:scale(1);}50%{transform:scale(.9);}100%{transform:scale(1);}}
 @keyframes successBadgeIn{0%{opacity:0;transform:scale(.45);}65%{opacity:1;transform:scale(1.08);}100%{opacity:1;transform:scale(1);}}
 @keyframes successCheckIn{0%{opacity:0;transform:scale(.35) rotate(-18deg);}70%{opacity:1;transform:scale(1.16) rotate(3deg);}100%{opacity:1;transform:scale(1) rotate(0);}}
