@@ -8540,7 +8540,7 @@ function openSaveChoiceModal(){
   showOverlay(el.saveChoiceModalOverlay);
 }
 function closeSaveChoiceModal(){
-  hideOverlay(el.saveChoiceModalOverlay);
+  return hideOverlay(el.saveChoiceModalOverlay);
 }
 function closePdfActionModal(){
   hideOverlay(el.docScreen);
@@ -8561,7 +8561,7 @@ function closePdfActionModal(){
   }
 }
 async function handleSaveChoice(saveToDb){
-  closeSaveChoiceModal();
+  if (!el.saveChoiceModalOverlay.classList.contains('hide')) await closeSaveChoiceModal();
   openDocScreen(); // stays up through image check, save and PDF build
   let didSave = false;
   try {
