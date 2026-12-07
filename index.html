@@ -310,11 +310,11 @@ i.fa-solid,i.fa-regular {width: auto;}
 body.dark-theme .btn--outline:hover,
 body.dark-theme .btn--ghost:hover{background: #1A202C;}
 .action-bar-grid{display: grid;grid-template-columns: 1fr 1fr;gap: 12px;margin-top: 8px;}
-.btn--download, .btn--preview{font-size: 15px;padding: 12px 16px;}
-.btn--reset{grid-column: 1 / -1;color: var(--danger);padding: 12px 16px;font-size: 14.5px;}
+.btn--download, .btn--preview, .btn--reset{font-size:14.5px;padding: 12px 16px;min-height:48px;}
+.btn--reset{grid-column: 1 / -1;color: var(--danger);}
 .btn--reset:hover{background: rgba(214, 69, 69, 0.1) !important;}
 
-@media(max-width:640px){.date-custom-wrap{width:100%;}
+@media(max-width:640px){.date-custom-wrap{width:100%;} 
 .bills-search-bar{gap:8px;}
 .bills-filter-toggle{width:40px;height:40px;flex-basis:40px;}
 .btn--download,.btn--preview{font-size:13.5px;padding:9px 14px;}
@@ -952,9 +952,13 @@ body.dark-theme #invoiceQrCanvas{filter: invert(1);}
 .doc-screen h2{margin:0;font-size:22px;font-weight:700;}
 .doc-screen p{margin:0;font-size:14px;opacity:.85;max-width:320px;line-height:1.5;}
 .doc-screen__actions{display:flex;gap:36px;margin-top:22px;}
-.doc-screen__act{display:flex;flex-direction:column;align-items:center;gap:10px;background:none;border:0;color:#fff;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;}
-.doc-screen__act i{width:58px;height:58px;display:grid;place-items:center;border-radius:50%;background:#fff;color:var(--success);font-size:20px;}
-.doc-screen__close{width:100%;max-width:420px;min-height:48px;border:0;border-radius:var(--radius);background:#fff;color:var(--success);font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;}
+.doc-screen__meta i{margin-right:7px;}
+.doc-screen__meta{font-size:13px;font-weight:600;padding:6px 16px;border-radius:999px;background:rgba(255,255,255,.14);}
+.doc-screen__act svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;}
+#btnPdfQr svg{stroke-width:1.35;}
+.doc-screen__act{display:flex;flex-direction:column;align-items:center;gap:20px;background:none;border:0;color:#fff;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;}
+.doc-screen__act i{width:58px;height:58px;display:grid;place-items:center;border-radius:50%;background:#fff;color:var(--success);font-size:20px;box-shadow:0 0 0 8px rgba(255,255,255,.1);}
+.doc-screen__close{width:100%;max-width:420px;min-height:48px;border:0;border-radius:var(--radius);background:#fff;color:var(--success);font-family:inherit;font-weight:700;font-size:16px;cursor:pointer;}
 .doc-screen:not(.is-ready) .doc-screen__done{display:none;}
 /* ---------- Invoice QR loader ---------- */
 .invoice-qr-skeleton{width:42px;height:42px;border:4px solid rgba(1,37,135,.15);border-top-color:var(--primary-text);border-radius:50%;animation:invoiceQrSpin .8s linear infinite;}
@@ -1040,7 +1044,7 @@ body.dark-theme #invoiceQrCanvas{filter: invert(1);}
 .app-bar__brand{display:flex;align-items:center;gap:12px;}
 .app-bar__logo{height: 40px;width:40px;object-fit:contain;}
 .app-bar__title h1{margin:0;font-size:18px;letter-spacing:3px;font-weight:700;}
-.app-bar__title span{font-size:10.5px;opacity:.85;letter-spacing:.4px;}
+.app-bar__title span{font-size:12px;opacity:.85;letter-spacing:.4px;}
 .app-bar__actions{display:flex;gap:8px;align-items:center;}
 .app-bar__icon-btn{
   background:rgba(255,255,255,.14);
@@ -2188,8 +2192,7 @@ body.dark-theme .pdf-option__switch-track{background:#3A3A40;}
 .pdf-option__switch-track::after{width:18px;height:18px;}
 .pdf-option__switch input:checked + .pdf-option__switch-track::after{transform:translateX(16px);}
 
-}.action-bar-grid .btn--preview,.action-bar-grid .btn--download{min-height:48px;border-radius:13px;font-size:14.5px;font-weight:700;}
-.action-bar-grid .btn--reset{min-height:44px;border-radius:12px;font-weight:650;}
+}
 /* ==========================================================
    PREVIOUS BILLS — search/filter toolbar, bill cards, pagination
    ========================================================== */
@@ -3944,10 +3947,11 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
     <div class="doc-screen__icon"><i class="fa-regular fa-file-lines busy"></i><i class="fa-solid fa-check ok"></i></div>
     <h2 id="docScreenTitle"></h2>
     <p id="docScreenMsg"></p>
+    <div class="doc-screen__meta doc-screen__done"><i class="fa-regular fa-file"></i><span id="docScreenMeta"></span></div>
     <div class="doc-screen__actions doc-screen__done">
-      <button class="doc-screen__act" id="btnPdfQr"><i class="fa-solid fa-qrcode"></i>Show QR</button>
-      <button class="doc-screen__act" id="btnPdfDownload"><i class="fa-solid fa-download"></i>Download</button>
-      <button class="doc-screen__act" id="btnPdfShare"><i class="fa-solid fa-share-nodes"></i>Share</button>
+      <button class="doc-screen__act" id="btnPdfQr"><i><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="6" height="6" rx=".5"/><rect x="12.5" y="1.5" width="6" height="6" rx=".5"/><rect x="1.5" y="12.5" width="6" height="6" rx=".5"/><path d="M10 1.5v3 M10 7.5V10h3 M1.5 10h5 M10 13h3v3 M10 18.5h3 M16 10h2.5 M16 13v2.5h2.5 M18.5 18.5h-3"/><path fill="currentColor" stroke="none" d="M3.5 3.5h2v2h-2z M14.5 3.5h2v2h-2z M3.5 14.5h2v2h-2z"/></svg></i>Show QR</button>
+      <button class="doc-screen__act" id="btnPdfShare"><i><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6"/></svg></i>Share</button>
+      <button class="doc-screen__act" id="btnPdfDownload"><i><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg></i>Download</button>
     </div>
   </div>
   <button class="doc-screen__close doc-screen__done" id="btnPdfActionCancel">Close</button>
@@ -4617,6 +4621,7 @@ function cacheElements(){
   el.exitModalOverlay = document.getElementById('exitModalOverlay');
   el.docScreenTitle = document.getElementById('docScreenTitle');
   el.docScreenMsg = document.getElementById('docScreenMsg');
+  el.docScreenMeta = document.getElementById('docScreenMeta');
   el.btnPdfDownload = document.getElementById('btnPdfDownload');
   el.btnPdfShare = document.getElementById('btnPdfShare');
   el.btnPdfQr = document.getElementById('btnPdfQr');
@@ -8385,12 +8390,24 @@ function openDocScreen(){
 function setStatusBar(cssVar = '--primary'){
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).getPropertyValue(cssVar).trim() || '#012587');
 }
+function fillDocMeta(blob){
+  if (!blob) return;
+  const kb = blob.size / 1024;
+  const size = kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${Math.max(1, Math.round(kb))} KB`;
+  el.docScreenMeta.textContent = `PDF · ${size}`;
+  // Page count read from the PDF itself; if it can't be read, the line just stays PDF · size.
+  blob.text().then(txt => {
+    const n = (txt.match(/\/Type\s*\/Page(?![a-zA-Z])/g) || []).length;
+    if (n && blob === _pendingPdfBlob) el.docScreenMeta.textContent = `PDF · ${n} page${n === 1 ? '' : 's'} · ${size}`;
+  }).catch(() => {});
+}
 function showDocReady(saved){
   const label = docLabel();
   el.docScreenTitle.textContent = `${label} Ready!`;
   el.docScreenMsg.textContent = `Your ${label.toLowerCase()} has been generated${saved ? ' and saved' : ''} successfully.`
     + (!saved && loadedBillForPrint === null ? ' It was not saved to database.' : '');
   el.btnPdfQr.classList.toggle('hide', !(state.invoiceNumber && (saved || _pdfForPreviousBill)));
+  fillDocMeta(_pendingPdfBlob);
   el.docScreen.classList.add('is-ready');
   setStatusBar('--success');
   triggerPdfConfirmConfetti();
