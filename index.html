@@ -193,10 +193,10 @@ input[type="checkbox"]::after{
   transform:scale(0);
   transition:transform .12s ease;
 }
-input[type="checkbox"]:checked{background:var(--primary);border-color:var(--primary);}
+input[type="checkbox"]:checked{background:var(--primary);border-color:var(--primary-text);}
 input[type="checkbox"]:checked::after{transform:scale(1);}
 body.dark-theme input[type="checkbox"]{background:#050506;border-color:#3F3F46;}
-body.dark-theme input[type="checkbox"]:checked{background:var(--primary);border-color:var(--primary);}
+body.dark-theme input[type="checkbox"]:checked{background:var(--primary);border-color:var(--primary-text);}
 input[type="number"]{-moz-appearance:textfield;appearance:textfield;}
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
@@ -1129,25 +1129,9 @@ html.pop-open,body.pop-open{overflow:hidden!important;}
   transition:transform .25s ease,background .3s ease;
 }
 .drawer.open{transform:translateX(0);}
-.drawer__close{
-  position:absolute;
-  top:14px;
-  right:14px;
-  background:rgba(127,127,127,.16);
-  border:1px solid rgba(15,23,42,.07);
-  box-shadow:0 5px 14px rgba(15,23,42,.07);
-  color:var(--text);
-  width:36px;
-  height:36px;
-  border-radius:10px;
-  cursor:pointer;
-  font-size:15px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  z-index:2;
-}
-.drawer__close:hover{background:rgba(127,127,127,.26);}
+.corner-btn{position:absolute;top:12px;right:12px;z-index:2;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(15,23,42,.07);border-radius:10px;background:rgba(127,127,127,.16);color:var(--text);font-size:15px;cursor:pointer;transition:background .2s,color .2s;}
+.corner-btn:hover{background:rgba(127,127,127,.26);color:var(--primary-text);}
+.corner-btn:active{transform:scale(.92);}
 /* --av / --av-top size the avatar and place its camera badge, so one media query can shrink both. */
 .drawer__profile{
   --av:calc(75px + var(--g) * .127 + var(--g2) * .1);        /* 56px .. 84px */
@@ -1213,9 +1197,6 @@ html.pop-open,body.pop-open{overflow:hidden!important;}
 .profile-avatar-modal{max-width:390px;}
 .profile-avatar-modal .modal__header{justify-content:space-between;text-align:left;padding:18px 20px 12px;}
 .profile-avatar-modal .modal__header h3{font-size:17px;color:var(--text);}
-.profile-avatar-modal__close{width:34px;height:34px;border:0;border-radius:50%;background:var(--surface);color:var(--muted);font-size:16px;cursor:pointer;}
-#saveChoiceModalOverlay .modal__header{position:relative;}
-#btnCloseSaveChoice{position:absolute;top:12px;right:12px;}
 .profile-avatar-modal__body{align-items:center;padding:22px 20px 26px;gap:12px;}
 .profile-avatar-preview{width:190px;height:190px;max-width:65vw;max-height:65vw;border:4px solid var(--surface);box-shadow:0 0 0 1px var(--line);font-size:64px;}
 .profile-avatar-preview img{display:block;width:100%;height:100%;object-fit:cover;z-index:2;}
@@ -2717,7 +2698,7 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
 .profile-avatar-crop-stage{height:min(50vh,380px);min-height:220px;margin:14px 18px 8px;background:#151922;border-radius:12px;overflow:hidden;}
 .profile-avatar-crop-stage img{display:block;max-width:100%;max-height:100%;}
 .profile-avatar-crop-stage .cropper-view-box,.profile-avatar-crop-stage .cropper-face{border-radius:50%;}
-.profile-avatar-crop-stage .cropper-line,.profile-avatar-crop-stage .cropper-point{background-color:var(--primary);}
+.profile-avatar-crop-stage .cropper-line,.profile-avatar-crop-stage .cropper-point{background-color:var(--primary-text);}
 .profile-avatar-crop-tools{display:flex;justify-content:center;gap:10px;padding:8px 18px 14px;}
 .profile-avatar-crop-tool{width:42px;height:38px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);cursor:pointer;}
 .profile-avatar-crop-tool:hover{border-color:var(--primary-text);color:var(--primary-text);}
@@ -3913,7 +3894,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
 <div class="modal-overlay modal--confirm hide" id="saveChoiceModalOverlay">
   <div class="modal">
     <div class="modal__header">
-      <button type="button" class="profile-avatar-modal__close" id="btnCloseSaveChoice" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      <button type="button" class="corner-btn" id="btnCloseSaveChoice" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       <div class="confirm-icon confirm-icon--info"><i class="fa-solid fa-database"></i></div>
       <h3>Save Invoice?</h3>
     </div>
@@ -3954,13 +3935,14 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       <button class="doc-screen__act" id="btnPdfDownload"><i><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg></i>Download</button>
     </div>
   </div>
-  <button class="doc-screen__close doc-screen__done" id="btnPdfActionCancel">Close</button>
+  <button class="doc-screen__close doc-screen__done" id="btnPdfActionCancel"><i class="fa-solid fa-xmark"></i> Close</button>
 </div>
 <div class="modal-overlay modal--confirm hide" id="invoiceQrModalOverlay">
   <div class="modal invoice-qr-modal" role="dialog" aria-modal="true" aria-labelledby="invoiceQrModalTitle">
     <div class="modal__header">
       <div class="confirm-icon confirm-icon--success"><i class="fa-solid fa-qrcode"></i></div>
       <h3 id="invoiceQrModalTitle">Invoice QR</h3>
+      <button type="button" class="corner-btn hide" id="btnInvoiceQrCopy" aria-label="Copy link"><i class="fa-regular fa-copy"></i></button>
     </div>
     <div class="modal__body invoice-qr-body">
       <p id="invoiceQrNumber">Invoice</p>
@@ -3980,7 +3962,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
   <div class="modal profile-avatar-modal" role="dialog" aria-modal="true" aria-labelledby="profileAvatarModalTitle">
     <div class="modal__header">
       <h3 id="profileAvatarModalTitle">Profile photo</h3>
-      <button type="button" class="profile-avatar-modal__close" id="btnCloseProfileAvatarModal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      <button type="button" class="corner-btn" id="btnCloseProfileAvatarModal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="modal__body profile-avatar-modal__body">
       <div class="profile-avatar-preview user-avatar" id="profileAvatarModalPreview"><i class="fa-solid fa-user"></i></div>
@@ -3994,7 +3976,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
 </div>
 <div class="drawer-backdrop" id="drawerBackdrop"></div>
 <div class="drawer" id="appDrawer" role="dialog" aria-modal="true" aria-label="Menu">
-  <button class="drawer__close" id="btnDrawerClose" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button>
+  <button class="corner-btn" id="btnDrawerClose" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button>
   <div class="drawer__profile">
     <button class="drawer__user-avatar user-avatar" id="drawerUserAvatar" type="button" aria-label="View profile picture" aria-haspopup="dialog"><i class="fa-solid fa-user"></i></button>
     <div class="drawer__user-avatar-edit" id="drawerUserAvatarEdit"><i class="fa-solid fa-camera" aria-hidden="true"></i></div>
@@ -4633,6 +4615,7 @@ function cacheElements(){
   el.invoiceQrStatus = document.getElementById('invoiceQrStatus');
   el.btnInvoiceQrClose = document.getElementById('btnInvoiceQrClose');
   el.btnInvoiceQrDone = document.getElementById('btnInvoiceQrDone');
+  el.btnInvoiceQrCopy = document.getElementById('btnInvoiceQrCopy');
   el.productModalOverlay = document.getElementById('productModalOverlay');
   el.modalTitle = document.getElementById('modalTitle');
   el.btnCancelProduct = document.getElementById('btnCancelProduct');
@@ -8420,6 +8403,7 @@ async function openInvoiceQr(invoiceNo){
   el.invoiceQrCanvas.getContext('2d')?.clearRect(0,0,el.invoiceQrCanvas.width,el.invoiceQrCanvas.height);
   el.invoiceQrCanvas.classList.add('hide');
   el.invoiceQrSkeleton?.classList.remove('hide');
+  el.btnInvoiceQrCopy.classList.add('hide');
   showOverlay(el.invoiceQrModalOverlay);
   try{
     const {data,error}=await supabaseClient.rpc('get_or_create_invoice_public_token',{p_invoice_no:invoiceNo});
@@ -8427,6 +8411,7 @@ async function openInvoiceQr(invoiceNo){
     if(!data) throw new Error('Token unavailable');
     const base=new URL(CONFIG.public_invoice_url || './invoice.html',location.href);
     base.searchParams.set('t',data);
+    el.btnInvoiceQrCopy.dataset.url = base;
     if(!window.QRCode || !QRCode.toCanvas) throw new Error('QR generator unavailable');
     await QRCode.toCanvas(el.invoiceQrCanvas,base.toString(),{
       width:560,
@@ -8530,7 +8515,8 @@ async function openInvoiceQr(invoiceNo){
 
     el.invoiceQrSkeleton?.classList.add('hide');
     el.invoiceQrCanvas.classList.remove('hide');
-    el.invoiceQrStatus.textContent='Scan this QR code to open the invoice download page.';
+    el.btnInvoiceQrCopy.classList.remove('hide');
+    el.invoiceQrStatus.textContent='Scan this QR to open the invoice download page.';
   }catch(err){
     console.error('Invoice QR error:',err);
     el.invoiceQrSkeleton?.classList.add('hide');
@@ -11160,6 +11146,8 @@ function bindEvents(){
   el.btnPdfQr.addEventListener('click', () => openInvoiceQr(state.invoiceNumber));
   el.btnInvoiceQrDone.addEventListener('click', () =>{closeInvoiceQr();closePdfActionModal();});
   el.btnInvoiceQrClose.addEventListener('click', () =>{closeInvoiceQr();});
+  el.btnInvoiceQrCopy.addEventListener('click', () => navigator.clipboard.writeText(el.btnInvoiceQrCopy.dataset.url)
+    .then(() => showToast('Link copied.','success'), () => showToast('Could not copy the link.','error')));
   el.btnPdfActionCancel.addEventListener('click', closePdfActionModal);
   document.getElementById('btnExitStay').addEventListener('click', closeExitModal);
   el.btnDownloadFromPreview.addEventListener('click', handlePreviewDownload);

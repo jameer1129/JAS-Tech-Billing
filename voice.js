@@ -801,7 +801,7 @@ if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}
     try { amount = InvoiceEngine.lineAmount(p); } catch (e) { amount = (num(p.qty) || 0) * (num(p.rate) || 0); }
     return { item_number: i + 1, name: p.name, qty: p.qty, rate: p.rate, amount, description: p.description || '', serial: p.serial || '' };
   }
-  const openDialogs = () => [...document.querySelectorAll('.modal-overlay:not(.hide)')].map((o) => o.id.replace(/Overlay$/, ''));
+  const openDialogs = () => [...document.querySelectorAll('.modal-overlay:not(.hide),.doc-screen.is-ready:not(.hide)')].map((o) => o.id === 'docScreen' ? 'pdfActionModal' : o.id.replace(/Overlay$/, '')); // the "Ready!" screen counts as pdfActionModal
 
   /* ---------- details of the tab the user is on (sent to the AI) ---------- */
   function tabContext() {
