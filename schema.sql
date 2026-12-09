@@ -1937,3 +1937,265 @@ commit;
 --   if (typeof data.name !== 'string') return reply(502, { error: 'Gemini token response invalid' });
 --   return reply(200, { token: data.name });
 -- });
+
+
+--Store
+
+BEGIN;
+
+-- 1. Category table
+CREATE TABLE public.store_categories (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    name TEXT NOT NULL
+        CHECK (btrim(name) <> ''),
+
+    icon JSONB DEFAULT NULL,
+
+    display_order INTEGER NOT NULL DEFAULT 0
+        CHECK (display_order >= 0)
+);
+
+
+-- 2. Product table
+CREATE TABLE public.store_products (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    category_id UUID
+        REFERENCES public.store_categories(id)
+        ON DELETE SET NULL,
+
+    name TEXT NOT NULL
+        CHECK (btrim(name) <> ''),
+
+    short_description TEXT NOT NULL DEFAULT '',
+
+    description JSONB NOT NULL DEFAULT '[]'::jsonb,
+
+    images TEXT[] NOT NULL DEFAULT '{}',
+
+    price NUMERIC(12,2) NOT NULL
+        CHECK (price > 0 AND price < 'Infinity'::numeric),
+
+    sale_price NUMERIC(12,2)
+        CHECK (sale_price > 0 AND sale_price < price),
+
+    stock_status INTEGER DEFAULT -1
+        CHECK (stock_status >= -1),
+
+    warranty TEXT DEFAULT NULL,
+
+    is_visible BOOLEAN NOT NULL DEFAULT true,
+
+    display_order INTEGER NOT NULL DEFAULT 0
+        CHECK (display_order >= 0),
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+
+-- 3. Indexes
+CREATE UNIQUE INDEX store_categories_name_unique
+ON public.store_categories (lower(btrim(name)));
+
+CREATE INDEX store_products_category_idx
+ON public.store_products (category_id);
+
+CREATE INDEX store_products_public_idx
+ON public.store_products (
+    display_order DESC,
+    created_at DESC,
+    id DESC
+)
+WHERE is_visible = true;
+
+CREATE INDEX store_products_public_category_idx
+ON public.store_products (
+    category_id,
+    display_order DESC,
+    created_at DESC,
+    id DESC
+)
+WHERE is_visible = true;
+
+CREATE INDEX store_products_admin_idx
+ON public.store_products (
+    display_order DESC,
+    created_at DESC,
+    id DESC
+);
+
+
+-- 4. Enable RLS
+ALTER TABLE public.store_categories
+ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.store_products
+ENABLE ROW LEVEL SECURITY;
+
+
+-- 5. Product RLS policies
+CREATE POLICY "store_products_public_select"
+ON public.store_products
+FOR SELECT
+TO anon, authenticated
+USING (is_visible = true);
+
+CREATE POLICY "store_products_admin_all"
+ON public.store_products
+FOR ALL
+TO authenticated
+USING (public.is_admin())
+WITH CHECK (public.is_admin());
+
+
+-- 6. Category RLS policies
+CREATE POLICY "store_categories_public_select"
+ON public.store_categories
+FOR SELECT
+TO anon, authenticated
+USING (
+    EXISTS (
+        SELECT 1
+        FROM public.store_products AS p
+        WHERE p.category_id = store_categories.id
+          AND p.is_visible = true
+    )
+);
+
+CREATE POLICY "store_categories_admin_all"
+ON public.store_categories
+FOR ALL
+TO authenticated
+USING (public.is_admin())
+WITH CHECK (public.is_admin());
+
+
+-- 7. Database access grants
+REVOKE ALL ON TABLE
+    public.store_categories,
+    public.store_products
+FROM PUBLIC, anon, authenticated;
+
+GRANT SELECT ON TABLE
+    public.store_categories,
+    public.store_products
+TO anon, authenticated;
+
+GRANT INSERT, DELETE
+ON public.store_categories
+TO authenticated;
+
+GRANT UPDATE (
+    name,
+    icon,
+    display_order
+)
+ON public.store_categories
+TO authenticated;
+
+GRANT INSERT (
+    id,
+    category_id,
+    name,
+    short_description,
+    description,
+    images,
+    price,
+    sale_price,
+    stock_status,
+    warranty,
+    is_visible,
+    display_order
+)
+ON public.store_products
+TO authenticated;
+
+GRANT DELETE
+ON public.store_products
+TO authenticated;
+
+GRANT UPDATE (
+    category_id,
+    name,
+    short_description,
+    description,
+    images,
+    price,
+    sale_price,
+    stock_status,
+    warranty,
+    is_visible,
+    display_order
+)
+ON public.store_products
+TO authenticated;
+
+
+-- 8. Create private product images bucket
+INSERT INTO storage.buckets (
+    id,
+    name,
+    public,
+    file_size_limit,
+    allowed_mime_types
+)
+VALUES (
+    'store-product-images',
+    'store-product-images',
+    false,
+    5 * 1024 * 1024,
+    ARRAY['image/webp']::text[]
+);
+
+COMMIT;
+
+BEGIN;
+
+-- 9.1 Read: public visible images, admins all images
+CREATE POLICY "store_images_select"
+ON storage.objects
+FOR SELECT
+TO anon, authenticated
+USING (
+    bucket_id = 'store-product-images'
+    AND (
+        (SELECT public.is_admin())
+        OR EXISTS (
+            SELECT 1
+            FROM public.store_products AS p
+            WHERE p.is_visible = true
+              AND p.id::text = split_part(storage.objects.name, '/', 1)
+              AND storage.objects.name = ANY(p.images)
+        )
+    )
+);
+
+
+-- 9.2 Upload: approved admins only
+CREATE POLICY "store_images_insert"
+ON storage.objects
+FOR INSERT
+TO authenticated
+WITH CHECK (
+    bucket_id = 'store-product-images'
+    AND (SELECT public.is_admin())
+);
+
+
+-- 9.3 Delete: approved admins, unused images only
+CREATE POLICY "store_images_delete"
+ON storage.objects
+FOR DELETE
+TO authenticated
+USING (
+    bucket_id = 'store-product-images'
+    AND (SELECT public.is_admin())
+    AND NOT EXISTS (
+        SELECT 1
+        FROM public.store_products AS p
+        WHERE storage.objects.name = ANY(p.images)
+    )
+);
+
+COMMIT;

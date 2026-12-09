@@ -120,5 +120,6 @@
     "thankYouMessage": "Thank you for choosing JAS Tech!",
     "copyrightLine": "\u00a9 2026 JAS Tech | Laptop Sales \u2022 Service \u2022 Accessories"
   },
-  "public_invoice_url": "./invoice.html"
+  "public_invoice_url": "./invoice.html",
+  "store_url": "./store.html"
 }

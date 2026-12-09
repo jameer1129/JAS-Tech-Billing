@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>JAS TECH Store — Coming Soon</title>
+    <style>
+      :root {
+        --blue: #012587;
+        --ink: #101114;
+        --muted: #626774;
+        --line: #e7eaf0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #fff;
+        color: var(--ink);
+        font-family: Arial, Helvetica, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .page {
+        min-height: 100vh;
+        min-height: 100svh;
+        max-width: 1440px;
+        margin: auto;
+        display: flex;
+        flex-direction: column;
+        padding: 0 clamp(24px, 6vw, 88px);
+      }
+      header,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 28px 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 800;
+        letter-spacing: -0.7px;
+        font-size: 20px;
+      }
+      .mark {
+        width: 42px;
+        height: 42px;
+        background: var(--blue);
+        color: white;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 26px;
+        font-weight: 900;
+      }
+      .brand small {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 3px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .status {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--blue);
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--blue);
+        animation: pulse 2.5s infinite;
+      }
+      main {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        align-items: center;
+        gap: 40px;
+        padding: 70px 0;
+      }
+      .copy {
+        animation: enter 0.85s ease both;
+      }
+      .eyebrow {
+        font-size: 12px;
+        letter-spacing: 3px;
+        font-weight: 800;
+        color: var(--blue);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .eyebrow:before {
+        content: "";
+        width: 30px;
+        height: 2px;
+        background: var(--blue);
+      }
+      h1 {
+        font-size: clamp(64px, 9vw, 142px);
+        line-height: 0.91;
+        letter-spacing: -0.075em;
+        margin: 28px 0;
+        font-weight: 900;
+      }
+      h1 span {
+        display: block;
+        color: var(--blue);
+      }
+      p {
+        font-size: clamp(16px, 1.6vw, 21px);
+        line-height: 1.65;
+        color: var(--muted);
+        max-width: 490px;
+        margin: 0;
+      }
+      .note {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 32px;
+        padding: 12px 17px;
+        border: 1px solid var(--line);
+        border-radius: 40px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .art {
+        position: relative;
+        aspect-ratio: 1;
+        max-width: 510px;
+        width: 100%;
+        justify-self: center;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(
+          circle,
+          #edf2ff 0%,
+          #f8faff 48%,
+          transparent 70%
+        );
+      }
+      .orbit {
+        position: absolute;
+        border: 1px solid #dce4f5;
+        border-radius: 50%;
+        width: 82%;
+        height: 82%;
+        animation: spin 24s linear infinite;
+      }
+      .orbit:after {
+        content: "";
+        position: absolute;
+        top: 8%;
+        left: 17%;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--blue);
+      }
+      .orbit.inner {
+        width: 65%;
+        height: 65%;
+        border-style: dashed;
+        animation-direction: reverse;
+        animation-duration: 32s;
+      }
+      .orbit.inner:after {
+        width: 7px;
+        height: 7px;
+        top: auto;
+        bottom: 9%;
+        left: auto;
+        right: 16%;
+      }
+      .bag {
+        width: 53%;
+        filter: drop-shadow(0 24px 22px #01258726);
+        animation: float 5s ease-in-out infinite;
+      }
+      .spark {
+        position: absolute;
+        color: var(--blue);
+        font-size: 32px;
+        top: 16%;
+        right: 15%;
+        animation: pulse 3s infinite;
+      }
+      .tag {
+        position: absolute;
+        bottom: 13%;
+        right: 5%;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 15px 20px;
+        box-shadow: 0 12px 40px #0125870d;
+        font-size: 11px;
+        letter-spacing: 2px;
+        font-weight: 800;
+        color: var(--blue);
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      footer strong {
+        color: var(--ink);
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes float {
+        50% {
+          transform: translateY(-14px);
+        }
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.45;
+        }
+      }
+      @keyframes enter {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @media (max-width: 760px) {
+        header,
+        footer {
+          padding: 22px 0;
+        }
+        main {
+          grid-template-columns: 1fr;
+          gap: 18px;
+          padding: 42px 0 24px;
+          text-align: center;
+        }
+        .eyebrow {
+          justify-content: center;
+        }
+        h1 {
+          font-size: clamp(62px, 15vw, 105px);
+          margin: 22px 0;
+        }
+        p {
+          margin: auto;
+        }
+        .art {
+          max-width: 320px;
+        }
+        .note {
+          margin-top: 22px;
+        }
+        .tag {
+          padding: 10px 13px;
+          font-size: 9px;
+        }
+        .brand {
+          font-size: 17px;
+        }
+        .mark {
+          width: 36px;
+          height: 36px;
+        }
+        .status {
+          font-size: 10px;
+        }
+        footer {
+          flex-wrap: wrap;
+          justify-content: center;
+          text-align: center;
+          gap: 8px 20px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *:before,
+        *:after {
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <div class="brand">
+          <span class="mark" aria-hidden="true">J</span>
+          <div>JAS TECH<small>STORE</small></div>
+        </div>
+        <div class="status"><span class="dot"></span>UNDER DEVELOPMENT</div>
+      </header>
+      <main>
+        <section class="copy">
+          <div class="eyebrow">SOMETHING NEW IS ON THE WAY</div>
+          <h1>Coming<span>Soon.</span></h1>
+          <p>
+            We're building a new way to explore JAS TECH products. Discover
+            technology, find what you need, and experience our store when we
+            launch.
+          </p>
+          <div class="note">
+            <span class="dot"></span> Stay tuned. We'll be open soon.
+          </div>
+        </section>
+        <div class="art" aria-hidden="true">
+          <div class="orbit"></div>
+          <div class="orbit inner"></div>
+          <span class="spark">✦</span
+          ><svg
+            class="bag"
+            viewBox="0 0 240 270"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path d="M55 88L69 68H197L214 88L226 249H55Z" fill="#00194f" />
+            <path d="M28 88H191L204 249H15Z" fill="#012587" />
+            <path
+              d="M72 103V62C72 10 150 10 150 62V103"
+              fill="none"
+              stroke="#012587"
+              stroke-width="12"
+              stroke-linecap="round"
+            />
+            <circle cx="72" cy="103" r="5" fill="#fff" />
+            <circle cx="150" cy="103" r="5" fill="#fff" />
+            <text
+              x="110"
+              y="181"
+              text-anchor="middle"
+              dominant-baseline="middle"
+              font-family="Arial, Helvetica, sans-serif"
+              font-size="59"
+              font-weight="900"
+              letter-spacing="-2"
+              fill="white"
+            >
+              JAS
+            </text>
+          </svg>
+          <div class="tag">THE NEXT CHAPTER</div>
+        </div>
+      </main>
+      <footer>
+        <span>© 2026 <strong>JAS TECH Store</strong></span
+        ><span>Built for a better technology experience.</span>
+      </footer>
+    </div>
+  </body>
+</html>
