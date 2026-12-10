@@ -4,7 +4,7 @@
    Safe Activation Handoff
    ========================================================= */
 
-const CACHE_VERSION = "v3.3.6";
+const CACHE_VERSION = "v3.3.7";
 const CACHE_PREFIX = "jas-tech-billing-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const CLAIM_DELAY_MS = 2000;
@@ -22,7 +22,6 @@ const STATIC_ASSETS = [
   "./assets/icons/app-icon-maskable.png",
   "./assets/icons/pay-qr.png",
   "./assets/icons/whatsapp-qr.png",
-  "./payment.html",
 ];
 
 const CDN_HOSTS = [
@@ -33,7 +32,7 @@ const CDN_HOSTS = [
 ];
 
 const CDN_SCRIPTS = [
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0",
   "https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js",
@@ -390,6 +389,12 @@ self.addEventListener("fetch", (event) => {
       url.pathname === "/payment.html"
     ) {
       event.respondWith(paymentPage(event.request));
+      return;
+    }
+
+    // store.html: only the page is cached (a single copy, see paymentPage()),
+    if (url.pathname.endsWith("/store.html")) {
+      event.respondWith(cacheFirst(event.request));
       return;
     }
 

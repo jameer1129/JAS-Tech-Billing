@@ -1,0 +1,2578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JAS Tech Billing</title>
+<!-- Lazy-loaded by index.html when an admin opens the Admin tab. Opened directly, it sends the visitor to the app and shows nothing. -->
+<script>if(!document.getElementById('viewAdmin')){document.documentElement.style.display='none';location.replace('./index.html');}</script>
+<style>
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:4px 8px;
+  border-radius:20px;
+  font-size:10px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.3px;
+}
+.badge--admin{background:rgba(20,230,240,.14);color:#0CC0DB;}
+body:not(.dark-theme) .badge--admin{color:#0A8CA0;}   /* only the text is a little darker on white, for readability */
+.badge--super_admin{background:rgba(168,85,247,.16);color:#a855f7;}
+.badge--employee{background:rgba(107,114,128,.14);color:var(--muted);}
+.badge--pending{background:rgba(232,137,0,.13);color:#E88900;}
+.badge--approved{background:rgba(31,146,84,.12);color:var(--success);}
+.badge--rejected{background:rgba(214,69,69,.12);color:var(--danger);}
+body.dark-theme .badge--employee{background:rgba(107, 114, 128, 0.2);color:var(--muted);}
+body.dark-theme .badge--pending{background:rgba(255,176,32,.13);color:#ffb120de;}
+body.dark-theme .badge--approved{background:rgba(48,209,120,.14);color:var(--success);}
+body.dark-theme .badge--rejected{background:rgba(255,69,58,.14);color:var(--danger);}
+/* ---------- Dashboard stats ---------- */
+.admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.admin-stat{
+  min-height:108px;
+  padding:8px;
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  border-radius:16px;
+  color:var(--primary-text);
+}
+.admin-stat::after{
+  content:"";
+  position:absolute;
+  right:-14px;
+  bottom:-18px;
+  width:68px;
+  height:68px;
+  border-radius:50%;
+  background:currentColor;
+  opacity:.1;
+}
+.admin-stat__icon{
+  width:32px;
+  height:32px;
+  border-radius:11px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:14px;
+  background:rgba(1,37,135,.1);
+  color:var(--primary-text);
+}
+.admin-stat__values{text-align: center;}
+.admin-stat__value{margin:8px 0 0;font-size:clamp(18px,5vw,23px);line-height:1;font-weight:700;color:var(--primary-text);letter-spacing:-.2px;}
+.admin-stat__label{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.admin-stat--approved{color:var(--success);}
+.admin-stat--approved .admin-stat__icon{color:var(--success);background:rgba(31,146,84,.12);}
+.admin-stat--approved .admin-stat__value{color:var(--success);}
+.admin-stat--pending{color:var(--warning);}
+.admin-stat--pending .admin-stat__icon{color:#E88900;background:rgba(232,137,0,.13);}
+.admin-stat--pending .admin-stat__value{color:#E88900;}
+.admin-stat--rejected{color:var(--danger);}
+.admin-stat--rejected .admin-stat__icon{color:var(--danger);background:rgba(214,69,69,.12);}
+.admin-stat--rejected .admin-stat__value{color:var(--danger);}
+body.dark-theme .admin-stat__icon{background:rgba(23,105,255,.18);color:#5B9CFF;}
+body.dark-theme .admin-stat__value{color:#5B9CFF;}
+body.dark-theme .admin-stat--approved .admin-stat__icon{background:rgba(48,209,120,.16);color:#30D158;}
+body.dark-theme .admin-stat--approved .admin-stat__value{color:#30D158;}
+body.dark-theme .admin-stat--pending .admin-stat__icon{background:rgba(255,176,32,.18);color:#FFB020;}
+body.dark-theme .admin-stat--pending .admin-stat__value{color:#FFB020;}
+body.dark-theme .admin-stat--rejected .admin-stat__icon{background:rgba(255,69,58,.18);color:#FF6259;}
+body.dark-theme .admin-stat--rejected .admin-stat__value{color:#FF6259;}
+
+@media(max-width:640px){.admin-stat__icon{width:28px;height:28px;font-size:12px;}
+
+}/* ---------- Panel header ---------- */
+.admin-panel{padding:0;overflow:visible;}
+.admin-panel__header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px 12px;}
+.admin-panel__header .card__heading{margin:0;}
+#viewAdmin .admin-panel .card__heading i{
+  width:28px;
+  height:28px;
+  border-radius:9px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 28px;
+  background:rgba(1,37,135,.08);
+  color:var(--primary-text);
+  font-size:13px;
+  box-shadow:var(--shadow-sm);
+}
+body.dark-theme #viewAdmin .admin-panel .card__heading i{background:rgba(23,105,255,.18);}
+/* ---------- Empty state ---------- */
+.admin-empty{
+  margin:0 18px 18px;
+  min-height:128px;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  border:1.5px dashed var(--line);
+  border-radius:14px;
+  background:rgba(23,105,255,.04);
+}
+.admin-empty__icon{
+  position:relative;
+  width:48px;
+  height:48px;
+  margin:0 0 10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.admin-empty__icon::before{content:"";position:absolute;inset:0;border-radius:14px;background:rgba(1,37,135,.08);}
+.admin-empty__icon > i{position:relative;z-index:1;margin:0;font-size:20px;color:var(--primary-text);}
+.admin-empty p{margin:0 0 4px;font-size:15px;font-weight:700;color:var(--text);}
+.admin-empty span{display:block;max-width:520px;margin:0 auto;font-size:12px;line-height:1.45;color:var(--muted);}
+body.dark-theme .admin-empty__icon::before{background:rgba(23,105,255,.14);}
+/* ---------- User search toolbar ---------- */
+.admin-users-toolbar{display:flex;align-items:center;gap:10px;padding:0 18px 10px;}
+.admin-users-toolbar .bills-search-input-wrap{flex:1;}
+.admin-users-toolbar .bills-search-input-wrap input::-webkit-search-cancel-button,.admin-users-toolbar .bills-search-input-wrap input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none;}
+.admin-user-filters{display:flex;gap:10px;padding:0 18px 10px;}
+.admin-user-filter-wrap{position:relative;flex:1;min-width:0;}
+.admin-user-filter-wrap .date-dropdown{top:calc(100% + 6px);}
+.admin-user-filter-wrap .date-dropdown__item{padding:10px 14px;}
+.admin-user-filters select{
+  appearance:none;
+  -webkit-appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-position:calc(100% - 15px) 16px,calc(100% - 11px) 16px;
+  background-size:4px 4px,4px 4px;
+  background-repeat:no-repeat;
+}
+/* ---------- User rows ---------- */
+.user-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:14px 0;
+  border-top:1px solid var(--line);
+  gap:12px;
+  flex-wrap:nowrap;
+  min-height:82px;
+}
+.admin-user-list .user-row,.pending-users-list .user-row{margin:0;}
+.user-row__actions{display:flex;gap:8px;align-items:center;flex-shrink:0;}
+.admin-user-list,.pending-users-list{padding:0 12px;}
+.user-row__info{
+  padding-left:60px;
+  position:relative;
+  gap:4px;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.user-row__info::before{
+  content:attr(data-initial);
+  position:absolute;
+  left:0;
+  top:50%;
+  transform:translateY(-50%);
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:var(--user-avatar-bg,#3F51B5);
+  color:#fff;
+  font-size:24px;
+  font-weight:450;
+  text-transform:uppercase;
+}
+.user-row__avatar-img{
+  position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:46px;height:46px;border-radius:50%;object-fit:cover;
+  z-index:1;
+}
+.user-row__avatar-img[hidden]{display:none!important;}
+.user-row__info b{font-size:14px;line-height:1.25;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-row__info > span{font-size:12px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.admin-user-list .user-row__actions{align-self:center;display:flex;align-items:center;flex:0 0 auto;}
+.pending-users-list .user-row{flex-direction:column;align-items:stretch;gap:8px;}
+.pending-users-list .user-row__actions{width:100%;display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);margin-top:6px;}
+.pending-users-list .user-row__actions .btn{flex:0 0 auto;padding:8px 12px;}
+.pending-users-list .user-row__actions .btn--primary{min-height:0;}
+.pending-users-list .user-row__actions .btn--primary i{font-size:9px;}
+.admin-panel .bills-pagination{margin:0;padding:8px 14px;}
+/* ---------- Loading skeleton ---------- */
+.admin-stat.is-loading .admin-stat__icon{background:#EEF0F3 !important;color:transparent !important;box-shadow:none;animation:jasSkeletonPulse 1s ease-in-out infinite;}
+.admin-stat.is-loading .admin-stat__icon i{visibility:hidden;}
+.admin-stat.is-loading .admin-stat__value{
+  width:58px;
+  height:22px;
+  margin:8px auto 7px;
+  border-radius:6px;
+  font-size:0;
+  color:transparent !important;
+  background:#EEF0F3 !important;
+  animation:jasSkeletonPulse 1s ease-in-out infinite;
+}
+.admin-stat.is-loading .admin-stat__label{
+  width:62px;
+  height:10px;
+  margin:0 auto;
+  border-radius:5px;
+  font-size:0;
+  color:transparent;
+  background:#EEF0F3 !important;
+  animation:jasSkeletonPulse 1s ease-in-out infinite;
+}
+body.dark-theme .admin-stat.is-loading .admin-stat__icon,
+body.dark-theme .admin-stat.is-loading .admin-stat__value,
+body.dark-theme .admin-stat.is-loading .admin-stat__label{background:#151515 !important;border:1px solid #202020;}
+.admin-list-loading-skeleton{padding:0 18px;}
+.admin-skeleton-row{min-height:82px;padding:14px 0;border-top:1px solid var(--line);position:relative;}
+.admin-skeleton-row:first-child{border-top:0;}
+.admin-skeleton-row::before{
+  content:"";
+  position:absolute;
+  left:0;
+  top:50%;
+  transform:translateY(-50%);
+  width:46px;
+  height:46px;
+  border-radius:13px;
+  background:#EEF0F3;
+  animation:jasSkeletonPulse 1.25s ease-in-out infinite;
+}
+.admin-skeleton-row::after{
+  content:"";
+  position:absolute;
+  left:62px;
+  right:60px;
+  top:27px;
+  height:10px;
+  border-radius:6px;
+  background:#EEF0F3;
+  animation:jasSkeletonPulse 1.25s ease-in-out infinite;
+  box-shadow:0 20px 0 -1px #EEF0F3;
+}
+body.dark-theme .admin-skeleton-row::before{background:#151515;}
+body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 0 -1px #151515;}
+.actions-popup-adminmenu{position:absolute;right:0;top:calc(100% + 6px)}
+.admin-user-list .user-row:last-child .actions-popup-adminmenu{top:auto;bottom:calc(100% + 6px);z-index:99999;}
+.user-info-modal{max-width:430px; max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;}
+.user-info-modal .modal__body{padding:0 20px;}
+.user-info-modal .modal__footer{padding:0 12px 12px;}
+.user-info-profile{display:flex;align-items:center;flex-direction:column;gap:8px;}
+.user-info-avatar{position:relative;width:76px;height:76px;flex:0 0 76px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--user-avatar-bg,#3F51B5);color:#fff;font-size:34px;font-weight:500;}
+.user-info-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.user-info-name{font-size:16px;font-weight:700;text-align:center;overflow-wrap:anywhere;}
+.user-info-details{display:flex;flex-direction:column;gap:0;}
+.user-info-details>div{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:10px 0;border-top:1px solid var(--line);font-size:13px;min-width:0;}
+.user-info-details span{color:var(--primary-text);font-size:12px;font-weight:700;flex:none;}
+.user-info-modal #userInfoTitle{display:flex;align-items:center;gap:8px;color:var(--primary-text);}
+.user-info-modal #userInfoTitle>i{color:var(--primary-text);}
+.user-info-details span i{width:15px;margin-right:5px;text-align:center;}
+.user-info-details b.badge{align-self:flex-start;text-align:left;overflow-wrap:anywhere;word-break:break-word;}
+.user-info-details>.user-info-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.user-info-split>div{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;}
+.user-info-trigger{font-size:11px;}
+/* =====================================================================
+   ADMIN MODULE — only what the app does not already provide.
+   Buttons, fields, modals, switches, badges, dropdowns, tabs, cards,
+   skeletons, pagination and the crop screen all come from index.html.
+   ===================================================================== */
+.adm-root{display:flex;flex-direction:column;gap:14px;min-width:0;margin:0 auto;width:100%;}
+.adm-root:has(#adm-users:not(.hide)){max-width:760px;}
+.adm-section{display:flex;flex-direction:column;gap:14px;min-width:0;animation:fadeIn .25s ease;}
+.adm-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;animation:fadeIn .25s ease;}
+.adm-home.hide,.adm-section.hide{display:none !important;}
+
+/* top row: small back button + title / Products|Categories switch */
+.adm-top{display:flex;align-items:center;gap:10px;min-height:0;}
+.adm-back{padding:0;}
+.adm-title{flex:1;margin:0;text-align:left;font-size:24px;font-weight:700;color:var(--text);min-height:var(--btn-h);display:flex;align-items:center;}
+.adm-title.hide{display:none;}
+.adm-top .doc-switch{flex:1;margin:0 auto;width:auto;max-width:340px;}
+/* spacer as wide as the back button, so the Products|Categories switch sits in the true middle */
+@media(min-width:481px){.adm-top:has(.doc-switch:not(.hide))::after{content:"";flex:0 0 var(--btn-h);}}
+@media(max-width:640px){.adm-top .doc-switch{margin-top:0;}}
+
+/* home cards */
+.adm-home__intro{grid-column:1/-1;margin:0 0 4px;}
+.adm-home__intro h2{margin:0 0 5px;font-size:22px;font-weight:700;color:var(--text);}
+.adm-home__intro small{font-size:13px;color:var(--muted);}
+.adm-home__card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;text-align:left;cursor:pointer;color:var(--text);min-width:0;border-radius:18px;box-shadow:none;}
+.adm-home__card:hover{border-color:var(--primary-text);}
+.adm-home__card .pdf-option__icon{width:48px;height:48px;border:0;border-radius:15px;font-size:23px;background:color-mix(in srgb,var(--primary-text) 12%,transparent);color:var(--primary-text);}
+.adm-home__txt{min-width:0;}
+.adm-home__txt b{display:block;font-size:16px;font-weight:600;}
+.adm-home__txt small{display:block;margin-top:5px;font-size:12px;line-height:1.4;color:var(--muted);}
+.adm-home__ext{position:absolute;top:18px;right:18px;color:var(--muted);font-size:14px;}
+#admVisit{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;padding:12px 16px;}
+#admVisit .pdf-option__icon{width:42px;height:42px;border-radius:13px;font-size:20px;}
+#admVisit .adm-home__ext{position:static;margin-left:auto;}
+@media(max-width:480px){.adm-home{gap:10px;}.adm-home__card{padding:14px 12px;}.adm-home__txt small{font-size:11px;}}
+
+/* toolbar + adaptive dropdowns */
+.adm-filters{display:flex;flex-wrap:wrap;gap:8px;}
+.adm-filters>.adm-dd{flex:1 1 0;min-width:0;}
+.adm-filters>.adm-dd:first-child{flex-grow:1.15;}
+.adm-filters>.adm-dd:nth-child(2){flex-grow:.85;}
+.adm-filters>.adm-dd .date-filter-btn{width:100%;min-width:0;}
+.adm-filters>.adm-dd .date-dropdown{width:100%;max-width:100%;}
+.adm-filters>.adm-dd:last-child .date-dropdown{left:auto;right:0;}
+@media(max-width:600px){.adm-filters>.adm-dd{flex:1 1 calc(50% - 4px);}}
+@media(max-width:420px){.adm-filters>.adm-dd .date-filter-btn{padding:9px 10px;gap:6px;font-size:12.5px;}}
+@media(max-width:340px){.adm-filters>.adm-dd{flex:1 1 100%;}}
+.adm-dd{position:relative;flex:0 1 auto;min-width:0;max-width:100%;}
+.adm-dd .date-filter-btn{flex:0 0 auto;width:auto;max-width:100%;overflow:hidden;}
+.adm-dd .date-filter-btn>.lbl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;}
+.adm-dd .date-dropdown{left:0;right:auto;min-width:100%;width:max-content;max-width:calc(100vw - 32px);max-height:240px;overflow-y:auto;}
+.adm-dd .date-dropdown__item{white-space:nowrap;}
+.adm-dd.opens-up .date-dropdown{top:auto;bottom:calc(100% + 6px);}
+#admAddBlockWrap,#btnAdmAddBlock{width:100%;}
+.adm-dd--menu .date-dropdown__item i{width:18px;margin-right:6px;color:var(--primary-text);}
+.adm-dd-slot{display:block;flex:1;min-width:0;}
+.adm-inline{display:flex;gap:8px;align-items:stretch;}
+.adm-inline>.field{flex:1;min-width:0;}
+.adm-inline>.btn{flex:0 0 auto;}
+.adm-inline .adm-dd{flex:1 1 auto;}
+.adm-inline .adm-dd .date-filter-btn{width:100%;padding:11px 14px;}
+.adm-modal .adm-dd .date-dropdown{right:0;}
+
+/* cards (re-use .bill-card) */
+.adm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;}
+.adm-grid.hide{display:none;}
+.adm-pcard{display:flex;flex-direction:column;gap:12px;height:100%;}
+.adm-pcard__top{display:flex;align-items:flex-start;gap:12px;min-width:0;}
+/* like the reminder cards: content starts at the top, the price row stays at the bottom */
+.adm-pcard__foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:8px;border-top:1.5px solid var(--line);}
+.adm-pcard__foot .bill-card__more.user-actions-menu-wrap{position:relative;top:auto;right:auto;flex:0 0 auto;}
+.adm-pcard__name{font-size:15px;line-height:1.3;font-weight:700;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}
+.adm-pcard__sub{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}
+.adm-pcard__tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;}
+.adm-pcard__tags .badge,.adm-ccard .badge{text-transform:none;font-size:10.5px;}
+.adm-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;min-width:0;}
+.adm-price b{font-size:16px;font-weight:750;color:var(--primary-text);}
+.adm-price s{font-size:12px;color:var(--muted);}
+.adm-ccard{display:flex;align-items:center;gap:12px;cursor:pointer;padding-right:52px;}
+.adm-ccard__ico{flex:0 0 auto;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--primary-text) 10%,transparent);color:var(--primary-text);font-size:21px;}
+.adm-ccard__txt{min-width:0;display:flex;flex-direction:column;gap:3px;}
+.adm-ccard__txt b{font-size:15px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.adm-ccard__txt small{font-size:12px;color:var(--muted);}
+.adm-card-menu .actions-popup{min-width:160px;}
+.adm-cat-label,.adm-dd .date-dropdown__item>span,.adm-dd .date-filter-btn>.lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.adm-dd .date-filter-btn>i{flex-shrink:0;}
+.adm-dd .date-dropdown__item>span{flex:1;}
+.adm-dd:has(#admPCat) .date-dropdown{width:100%;max-width:100%;}
+.badge--cat{background:color-mix(in srgb,var(--primary-text) 11%,transparent);color:var(--primary-text);max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+#admProdState .empty-state,#admCatState .empty-state{margin:8px 0;}
+#admProdState .btn,#admCatState .btn{margin-top:12px;}
+
+/* icons: Iconify SVG painted with a mask so they follow the text colour */
+.adm-ico{display:inline-block;width:1em;height:1em;flex:0 0 auto;background-color:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;vertical-align:-.125em;}
+.adm-ico--wait{opacity:.25;}
+
+/* editors — the rest is the app's own .modal */
+.adm-modal{max-width:520px;}
+.adm-label{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px;font-weight:700;color:var(--text);}
+.adm-label:first-child{margin-top:0;}
+.adm-label small{font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);}
+.adm-err{font-size:11.5px;color:var(--danger);margin:-6px 2px 0;}
+.adm-err:empty{display:none;}
+.adm-modal .pdf-option{padding:10px 0;}
+.adm-pick{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px 0 40px;text-align:left;font-size:14.5px;color:var(--muted);cursor:pointer;}
+.adm-pick__prev{margin-left:auto;font-size:20px;color:var(--primary-text);display:flex;}
+.adm-pick.has-icon{color:var(--text);}
+
+/* photos */
+.adm-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;}
+.adm-ph{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:1.5px solid var(--line);background:var(--bg);}
+.adm-ph.is-main{border-color:var(--primary-text);}
+.adm-ph img{width:100%;height:100%;object-fit:cover;}
+.adm-img-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:24px;pointer-events:none;}
+.adm-pv-main .adm-img-placeholder{font-size:40px;}
+.adm-pv-thumbs button{position:relative;}
+.adm-pv-thumbs .adm-img-placeholder{font-size:18px;}
+img.adm-managed-img{position:absolute;inset:0;visibility:hidden;}
+img.adm-managed-img.is-loaded{visibility:visible;}
+.adm-img-placeholder[hidden]{display:none;}
+.adm-ph__x,.adm-ph__star{position:absolute;top:5px;width:26px;height:26px;border-radius:50%;border:0;display:grid;place-items:center;font-size:11px;cursor:pointer;background:rgba(15,23,42,.62);color:#fff;}
+.adm-ph__x{right:5px;}
+.adm-ph__star{left:5px;}
+.adm-ph__star.is-on{background:#f5a300;}
+.adm-ph__badge,.adm-ph__new{position:absolute;bottom:34px;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:700;text-transform:uppercase;color:#fff;}
+.adm-ph__badge{left:5px;background:var(--primary);}
+.adm-ph__new{right:5px;background:rgba(31,146,84,.92);}
+.adm-ph__bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:4px 5px;background:linear-gradient(transparent,rgba(15,23,42,.7));}
+.adm-ph__bar button{width:26px;height:26px;border:0;border-radius:8px;background:rgba(15,23,42,.68);color:#fff;font-size:11px;cursor:pointer;display:grid;place-items:center;}
+.adm-ph__bar button:disabled{opacity:.5;}
+.adm-ph-add{aspect-ratio:1/1;border:2px dashed var(--line);border-radius:12px;background:transparent;color:var(--primary-text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;}
+.adm-ph-add i{font-size:20px;}
+.adm-ph-add:disabled{opacity:.4;}
+
+/* description blocks */
+.adm-blocks{display:flex;flex-direction:column;gap:10px;}
+.adm-blk{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);}
+.adm-blk__top{display:flex;align-items:center;gap:6px;}
+.adm-blk__type{flex:1;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--primary-text);}
+.adm-blk__top .btn{width:32px;height:32px;min-height:0;padding:0;}
+.adm-blk__top .btn:disabled{opacity:.35;}
+.adm-blk__top .row-action-btn.delete{width:30px;height:28px;border:1px solid var(--danger);border-radius:8px;color:var(--danger);}
+.adm-blk__row{display:flex;gap:8px;align-items:flex-start;}
+.adm-blk__row [data-bact="remove-icon"]{flex:0 0 28px;width:28px;height:44px;font-size:14px;}
+.adm-blk__row input,.adm-blk__row textarea{flex:1;min-width:0;min-height:44px;}
+.adm-blk__row textarea{min-height:96px;resize:vertical;overflow-y:auto;}
+.adm-blk--heading input{font-weight:700;font-size:15px;}
+.adm-iconpick{flex:0 0 auto;width:44px;height:44px;border-radius:var(--radius-sm);border:1.5px dashed var(--line);background:var(--surface);color:var(--primary-text);display:grid;place-items:center;font-size:20px;cursor:pointer;}
+.adm-iconpick.has-icon{border-style:solid;border-color:var(--primary-text);}
+.adm-empty-blocks{padding:12px;text-align:center;font-size:12px;color:var(--muted);border:1.5px dashed var(--line);border-radius:var(--radius-sm);}
+
+/* icon picker */
+.adm-pk .modal__body{min-height:min(440px,62vh);}
+.adm-pk-sel{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);font-size:12.5px;color:var(--muted);}
+.adm-pk-sel .adm-ico{font-size:24px;color:var(--primary-text);}
+.adm-pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;}
+.adm-pk-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 7px;border-radius:var(--radius-sm);border:1.5px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;min-width:0;}
+.adm-pk-btn .adm-ico{font-size:24px;}
+.adm-pk-btn span.n{max-width:100%;font-size:10.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.adm-pk-btn small{font-size:9.5px;color:var(--muted);}
+.adm-pk-btn:hover,.adm-pk-btn[aria-pressed="true"]{border-color:var(--primary-text);color:var(--primary-text);}
+.adm-pk-btn[aria-pressed="true"]{background:color-mix(in srgb,var(--primary-text) 10%,transparent);}
+
+/* crop + preview */
+#adminCropOverlay .cropper-view-box,#adminCropOverlay .cropper-face{border-radius:0;}
+.adm-crop-count{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted);}
+.adm-pv-name{margin:0;font-size:18px;line-height:1.25;font-weight:700;color:var(--text);overflow-wrap:anywhere;}
+.adm-pv-tags{display:flex;flex-wrap:wrap;gap:6px;}
+.adm-pv-short{margin:0;font-size:13.5px;line-height:1.55;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;}
+.adm-pv-desc{display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.55;color:var(--text);}
+.adm-pv-desc p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;}
+.adm-pv-desc h4{margin:6px 0 0;font-size:15px;font-weight:700;overflow-wrap:anywhere;}
+.adm-pv-li{display:flex;gap:10px;align-items:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;}
+.adm-pv-li>.adm-ico,.adm-pv-li>i{flex:0 0 18px;width:18px;height:14px;margin-top:4px;color:var(--text);font-size:14px;text-align:center;}
+.adm-pv-li>.adm-ico{-webkit-mask-size:14px 14px;mask-size:14px 14px;}
+.adm-pv-li>i.dot{font-size:6px;line-height:14px;}
+.adm-pv-off{padding:2px 8px;border-radius:8px;background:rgba(31,146,84,.13);color:var(--success);font-size:12px;font-weight:700;}
+
+/* search bar = the Users search bar; Add button is the same height */
+.adm-bar{padding:0;}
+/* long forms: the app's flex-column modal body must not squash its children */
+.adm-modal .modal__body>*{flex-shrink:0;}
+/* thin scrollbars, like the customer suggestions list */
+.adm-modal .modal__body,.adm-dd .date-dropdown,.adm-pk-grid,.adm-photos,.adm-modal textarea{scrollbar-width:thin;scrollbar-color:#9F9F9F transparent;}
+/* category icon inside dropdown items and the trigger */
+.adm-dd .date-dropdown__item{display:flex;align-items:center;gap:8px;}
+.adm-dd .date-dropdown__item .adm-ico,.adm-dd .date-filter-btn .adm-ico{font-size:15px;width:15px;height:15px;flex:0 0 auto;}
+.adm-dd .date-filter-btn{gap:8px;}
+/* preview: fixed-size picture, thumbnails wrap (no scrolling strip) */
+.adm-pv-thumbs{display:flex;flex-wrap:wrap;gap:8px;}
+.adm-pv-thumbs button{width:52px;height:52px;padding:0;border-radius:10px;overflow:hidden;border:2px solid transparent;background:var(--surface);cursor:pointer;}
+.adm-pv-thumbs button.is-on{border-color:var(--primary-text);}
+.adm-pv-thumbs img{width:100%;height:100%;object-fit:cover;}
+/* preview picture: square, centred, never cropped oddly */
+.adm-pv-main{position:relative;width:min(100%,340px);aspect-ratio:1/1;margin:0 auto;border-radius:var(--radius-sm);overflow:hidden;background:var(--surface);display:flex;align-items:center;justify-content:center;color:var(--primary-text);font-size:48px;}
+.adm-pv-main img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.adm-pv-thumbs{justify-content:center;}
+
+/* product card: whole card opens the preview */
+.adm-pcard{cursor:pointer;}
+.adm-pcard__img{flex:0 0 88px;width:88px;height:88px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);color:var(--primary-text);font-size:26px;}
+.adm-pcard__img img{width:100%;height:100%;object-fit:cover;display:block;}
+/* red X on the product search button (same red as History) */
+#btnAdmFilterToggle.is-clear{color:#ef4444;border-color:#ef4444;}
+#btnAdmFilterToggle.is-clear:hover{background:rgba(239,68,68,.08);}
+/* stock status: solid strip along the bottom of the picture */
+.adm-pcard__img{position:relative;}
+.adm-pcard.is-hidden .adm-pcard__body,.adm-pcard.is-hidden .adm-pcard__img img,.adm-pcard.is-hidden .adm-pcard__img .badge{opacity:.5;}
+.adm-pcard__hidden-icon{position:absolute;inset:0;z-index:2;text-shadow:0 1px 4px var(--surface);display:grid;place-items:center;color:var(--text);font-size:24px;pointer-events:none;}
+.adm-pcard .adm-pcard__img .badge{position:absolute;left:0;right:0;bottom:0;justify-content:center;padding:3px 2px;border-radius:0;letter-spacing:0;font-size:9.5px;white-space:nowrap;background:var(--surface);}
+.adm-pcard__body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
+.adm-pcard__tags .badge{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* warranty (preview only): shield beside the full text */
+.adm-pv-tags .badge--warranty{max-width:100%;gap:6px;text-transform:none;font-size:11.5px;overflow-wrap:anywhere;text-align:left;line-height:1.4;padding:5px 10px;border-radius:8px;}
+.adm-pv-tags .badge--warranty i{flex:none;font-size:12px;}
+
+.user-row:first-child{padding-top:4px;}
+
+</style>
+</head>
+<body>
+<div class="adm-root" id="admRoot" data-admin-root>
+
+  <div class="adm-top">
+    <button type="button" class="bills-filter-toggle adm-back hide" id="admBack" aria-label="Back to Admin" title="Back"><i class="fa-solid fa-arrow-left"></i></button>
+    <h2 class="adm-title hide" id="admUsersHeading">User Management</h2>
+    <div class="doc-switch hide" id="admTabs" data-doc="invoice" role="tablist" aria-label="Store">
+      <button type="button" class="active" data-section="products" role="tab" aria-selected="true"><i class="fa-solid fa-box"></i> Products</button>
+      <button type="button" data-section="categories" role="tab" aria-selected="false"><i class="fa-solid fa-layer-group"></i> Categories</button>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <section class="adm-home" id="adm-home">
+    <div class="adm-home__intro"><h2>Administration</h2><small>Manage your workspace</small></div>
+    <button type="button" class="card adm-home__card" data-section="users">
+      <span class="pdf-option__icon"><i class="fa-solid fa-users"></i></span>
+      <span class="adm-home__txt"><b>Users</b><small>Approvals, roles &amp; access</small></span>
+      <i class="fa-solid fa-arrow-right adm-home__ext" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="card adm-home__card" data-section="products">
+      <span class="pdf-option__icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+      <span class="adm-home__txt"><b>Store</b><small>Products &amp; categories</small></span>
+      <i class="fa-solid fa-arrow-right adm-home__ext" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="card adm-home__card hide" id="admVisit">
+      <span class="pdf-option__icon"><i class="fa-solid fa-store"></i></span>
+      <span class="adm-home__txt"><b>Visit Store</b><small>Open the public website</small></span>
+      <i class="fa-solid fa-arrow-up-right-from-square adm-home__ext"></i>
+    </button>
+  </section>
+
+  <!-- USERS -->
+  <section class="adm-section hide" id="adm-users">
+        <section class="admin-stats" aria-label="User account summary">
+      <article class="card admin-stat is-loading">
+        <div class="admin-stat__icon"><i class="fa-solid fa-users"></i></div>
+        <div class="admin-stat__values"><p class="admin-stat__value" id="adminTotalUsers">0</p><p class="admin-stat__label">All Users</p></div>
+      </article>
+      <article class="card admin-stat admin-stat--approved is-loading">
+        <div class="admin-stat__icon"><i class="fa-solid fa-check"></i></div>
+        <div class="admin-stat__values"><p class="admin-stat__value" id="adminApprovedUsers">0</p><p class="admin-stat__label">Approved</p></div>
+      </article>
+      <article class="card admin-stat admin-stat--pending is-loading">
+        <div class="admin-stat__icon"><i class="fa-solid fa-clock"></i></div>
+        <div class="admin-stat__values"><p class="admin-stat__value" id="adminPendingUsers">0</p><p class="admin-stat__label">Pending</p></div>
+      </article>
+      <article class="card admin-stat admin-stat--rejected is-loading">
+        <div class="admin-stat__icon"><i class="fa-solid fa-xmark"></i></div>
+        <div class="admin-stat__values"><p class="admin-stat__value" id="adminRejectedUsers">0</p><p class="admin-stat__label">Rejected</p></div>
+      </article>
+    </section>
+    <section class="card admin-panel">
+      <div class="admin-panel__header">
+        <h2 class="card__heading"><i class="fa-solid fa-user-clock"></i> Pending Approvals</h2>
+      </div>
+      <div id="pendingUsersLoading" class="admin-list-loading-skeleton hide" aria-hidden="true">
+        <div class="admin-skeleton-row"></div>
+        <div class="admin-skeleton-row"></div>
+        <div class="admin-skeleton-row"></div>
+      </div>
+      <div id="pendingUsersEmpty" class="empty-state admin-empty hide">
+        <div class="admin-empty__icon" aria-hidden="true">
+          <i class="fa-solid fa-user-check"></i>
+        </div>
+        <p>All caught up</p>
+        <span>No pending sign-ups right now.</span>
+      </div>
+      <div id="pendingUsersList" class="pending-users-list"></div>
+      <div class="bills-pagination hide" id="pendingUsersPagination">
+        <div class="bills-pagination__info" id="pendingUsersPaginationInfo"></div>
+        <div class="bills-pagination__controls" id="pendingUsersPaginationControls"></div>
+      </div>
+    </section>
+    <section class="card admin-panel">
+      <div class="admin-panel__header">
+        <h2 class="card__heading"><i class="fa-solid fa-users"></i> All Users</h2>
+      </div>
+      <div class="admin-users-toolbar">
+        <div class="bills-search-input-wrap field--icon">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" id="adminUserSearch" name="cf-txt-9i0j" placeholder="Search users..." autocomplete="nope" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly maxlength="80" aria-label="Search users">
+        </div>
+        <button class="bills-filter-toggle" id="btnAdminUserFilter" type="button" aria-label="Show all users" title="Show all users"><i class="fa-solid fa-filter"></i></button>
+      </div>
+      <div class="admin-user-filters hide" id="adminUserFilters">
+        <div class="admin-user-filter-wrap">
+          <button type="button" class="date-filter-btn" id="btnAdminRoleFilter"><span id="adminRoleFilterLabel">All Roles</span><i class="fa-solid fa-chevron-down caret"></i></button>
+          <div class="date-dropdown hide" id="adminRoleDropdown">
+            <button type="button" class="date-dropdown__item active" data-role="">All Roles</button>
+            <button type="button" class="date-dropdown__item" data-role="super_admin">Super Admin</button>
+            <button type="button" class="date-dropdown__item" data-role="admin">Admin</button>
+            <button type="button" class="date-dropdown__item" data-role="employee">Employee</button>
+          </div>
+        </div>
+        <div class="admin-user-filter-wrap">
+          <button type="button" class="date-filter-btn" id="btnAdminStatusFilter"><span id="adminStatusFilterLabel">All Status</span><i class="fa-solid fa-chevron-down caret"></i></button>
+          <div class="date-dropdown hide" id="adminStatusDropdown">
+            <button type="button" class="date-dropdown__item active" data-status="">All Status</button>
+            <button type="button" class="date-dropdown__item" data-status="approved">Approved</button>
+            <button type="button" class="date-dropdown__item" data-status="pending">Pending</button>
+            <button type="button" class="date-dropdown__item" data-status="rejected">Rejected</button>
+          </div>
+        </div>
+      </div>
+      <div id="allUsersLoading" class="admin-list-loading-skeleton hide" aria-hidden="true">
+        <div class="admin-skeleton-row"></div>
+        <div class="admin-skeleton-row"></div>
+        <div class="admin-skeleton-row"></div>
+      </div>
+      <div id="allUsersEmpty" class="empty-state admin-empty hide" style="margin-top:8px;">
+        <div class="admin-empty__icon" aria-hidden="true">
+          <i class="fa-solid fa-user-slash"></i>
+        </div>
+        <p>No users found</p>
+        <span>Try adjusting your filters or check back later.</span>
+      </div>
+      <div id="allUsersList" class="admin-user-list"></div>
+      <div class="bills-pagination hide" id="allUsersPagination">
+        <div class="bills-pagination__info" id="allUsersPaginationInfo"></div>
+        <div class="bills-pagination__controls" id="allUsersPaginationControls"></div>
+      </div>
+    </section>
+  </section>
+
+  <!-- PRODUCTS -->
+  <section class="adm-section hide" id="adm-products">
+    <div class="admin-users-toolbar adm-bar bills-search-bar">
+      <div class="bills-search-input-wrap field--icon">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input type="search" id="admSearch" placeholder="Search products..." autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" maxlength="80" aria-label="Search products">
+      </div>
+      <button type="button" class="bills-filter-toggle" id="btnAdmFilterToggle" aria-label="Show product filters" title="Show product filters"><i class="fa-solid fa-arrow-down-wide-short"></i></button>
+    </div>
+    <div class="adm-filters hide" id="admFilterRow">
+      <select id="admFCat" aria-label="Category"><option value="">All categories</option></select>
+      <select id="admFStock" aria-label="Stock"><option value="">All stock</option><option value="in">In stock</option><option value="qty">Available quantity</option><option value="out">Out of stock</option><option value="none">No stock status</option></select>
+      <select id="admFVis" aria-label="Visibility"><option value="">All visibility</option><option value="visible">Visible</option><option value="hidden">Hidden</option></select>
+      <select id="admFSort" aria-label="Sort"><option value="default">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="low">Price low–high</option><option value="high">Price high–low</option></select>
+    </div>
+    <button type="button" class="btn btn--primary" id="btnAdmAddProduct"><i class="fa-solid fa-plus"></i> Add product</button>
+    <div>
+    <div class="bills-card-list__items hide" id="admProdLoading" aria-hidden="true"><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div></div>
+    <div class="bills-card-list__items" id="admProdList"></div>
+    <div id="admProdState"></div>
+    <div class="bills-pagination hide" id="admProdPag" style="border-bottom: 1px solid var(--line);"><div class="bills-pagination__info" id="admProdPagInfo"></div><div class="bills-pagination__controls" id="admProdPagControls"></div></div>
+    </div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section class="adm-section hide" id="adm-categories">
+    <div class="admin-users-toolbar adm-bar">
+      <div class="bills-search-input-wrap field--icon">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input type="search" id="admCatSearch" placeholder="Search categories..." autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" maxlength="80" aria-label="Search categories">
+      </div>
+      <button type="button" class="btn btn--primary" id="btnAdmAddCategory" aria-label="Add"><i class="fa-solid fa-plus"></i> Add</button>
+    </div>
+    <div class="adm-grid hide" id="admCatLoading" aria-hidden="true"><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div></div>
+    <div class="adm-grid" id="admCatList"></div>
+    <div id="admCatState"></div>
+  </section>
+</div>
+
+<!-- ============ PORTAL OVERLAYS — built from the app's own modal pieces ============ -->
+
+<!-- Product editor -->
+<div class="modal-overlay hide" id="adminProductEditorOverlay" role="presentation" data-admin-portal>
+  <div class="modal adm-modal" role="dialog" aria-modal="true" aria-labelledby="admPTitle">
+    <div class="modal__header"><i class="fa-solid fa-box-open" aria-hidden="true"></i><h3 id="admPTitle">Add Product</h3><button type="button" class="corner-btn modal-x" id="btnAdmPCancel" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal__body" id="admPBody">
+
+      <div class="adm-label"><span>Photos</span><small id="admPhotoCount">0 / 10</small></div>
+      <div class="adm-photos" id="admPhotos"></div>
+      <input type="file" id="admPhotoInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      <input type="file" id="admPhotoReplaceInput" accept="image/jpeg,image/png,image/webp" hidden>
+
+      <div class="adm-label"><span>Details</span></div>
+      <div class="field field--icon"><i class="fa-solid fa-box" aria-hidden="true"></i><input type="text" id="admPName" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Product name *" aria-label="Product name"></div>
+      <div class="adm-err" id="admErrName"></div>
+      <div class="adm-inline">
+        <label class="adm-dd-slot"><select id="admPCat" aria-label="Category"><option value="">No category</option></select></label>
+        <button type="button" class="btn btn--outline" id="btnAdmPNewCat" aria-label="Add category" title="Add category"><i class="fa-solid fa-plus"></i></button>
+      </div>
+      <div class="field field--icon"><i class="fa-solid fa-align-left" aria-hidden="true"></i><input type="text" id="admPShort" maxlength="200" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Short description (optional)" aria-label="Short description"></div>
+
+      <div class="adm-label"><span>Description</span><small id="admBlkCount"></small></div>
+      <div class="adm-blocks" id="admBlocks"></div>
+      <div class="adm-dd adm-dd--menu" id="admAddBlockWrap">
+        <button type="button" class="btn btn--outline" id="btnAdmAddBlock" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-plus"></i> Add block</button>
+        <div class="date-dropdown hide" role="menu">
+          <button type="button" class="date-dropdown__item" data-addblock="text"><i class="fa-solid fa-align-left"></i> Text</button>
+          <button type="button" class="date-dropdown__item" data-addblock="textarea"><i class="fa-solid fa-align-justify"></i> Text area</button>
+          <button type="button" class="date-dropdown__item" data-addblock="heading"><i class="fa-solid fa-heading"></i> Heading</button>
+          <button type="button" class="date-dropdown__item" data-addblock="bullet"><i class="fa-solid fa-list-ul"></i> Bullet point</button>
+          <button type="button" class="date-dropdown__item" data-addblock="icon"><i class="fa-solid fa-icons"></i> Icon + text</button>
+        </div>
+      </div>
+
+      <div class="adm-label"><span>Pricing</span></div>
+      <label class="pdf-option">
+          <span class="pdf-option__icon"><i class="fa-solid fa-percent"></i></span>
+          <span class="pdf-option__copy"><span class="pdf-option__title">Discount</span><span class="pdf-option__description">Show a crossed-out original price</span></span>
+          <span class="pdf-option__switch"><input type="checkbox" id="admPDiscount"><span class="pdf-option__switch-track"></span></span>
+        </label>
+      <div class="field-group field-group--pair" id="admPricePair">
+        <div class="field field--icon"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i><input type="text" inputmode="decimal" id="admPPrice" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Price *" aria-label="Price"></div>
+        <div class="field field--icon hide" id="admSaleWrap"><i class="fa-solid fa-tag" aria-hidden="true"></i><input type="text" inputmode="decimal" id="admPSale" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Selling price *" aria-label="Selling price"></div>
+      </div>
+      <div class="adm-err" id="admErrPrice"></div><div class="adm-err" id="admErrSale"></div>
+      <p class="rem-hint hide" id="admOffHint"></p>
+
+      <div class="adm-label"><span>Stock</span></div>
+      <label class="pdf-option">
+          <span class="pdf-option__icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+          <span class="pdf-option__copy"><span class="pdf-option__title">Show stock status</span><span class="pdf-option__description">Turn off to hide stock on the product</span></span>
+          <span class="pdf-option__switch"><input type="checkbox" id="admStockOn" checked><span class="pdf-option__switch-track"></span></span>
+        </label>
+      <div class="adm-stock field-group" id="admStockWrap">
+        <div class="adm-inline"><label class="adm-dd-slot"><select id="admStockMode" aria-label="Stock status"><option value="in">In stock</option><option value="out">Out of stock</option><option value="qty">Available quantity</option></select></label></div>
+        <div class="hide" id="admQtyWrap">
+          <div class="field field--icon"><i class="fa-solid fa-hashtag" aria-hidden="true"></i><input type="text" inputmode="numeric" id="admPQty" maxlength="5" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Quantity available *" aria-label="Quantity available"></div>
+          <div class="adm-err" id="admErrQty"></div>
+        </div>
+      </div>
+
+      <div class="adm-label"><span>Display Priority</span></div>
+      <div class="field field--icon"><i class="fa-solid fa-arrow-up-wide-short" aria-hidden="true"></i><input type="text" inputmode="numeric" id="admPOrder" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" value="0" placeholder="e.g. 10 (higher first)" aria-label="Display priority"></div>
+      <div class="adm-err" id="admErrOrder"></div>
+
+      <div class="adm-label"><span>More</span></div>
+      <label class="pdf-option">
+          <span class="pdf-option__icon"><i class="fa-solid fa-shield-halved"></i></span>
+          <span class="pdf-option__copy"><span class="pdf-option__title">Warranty</span><span class="pdf-option__description">Add warranty details</span></span>
+          <span class="pdf-option__switch"><input type="checkbox" id="admPWarrantyOn"><span class="pdf-option__switch-track"></span></span>
+        </label>
+      <div class="hide" id="admWarrantyWrap">
+        <div class="field field--icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><input type="text" id="admPWarranty" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="e.g. 1 year warranty" aria-label="Warranty details"></div>
+        <div class="adm-err" id="admErrWarranty"></div>
+      </div>
+      <label class="pdf-option">
+          <span class="pdf-option__icon"><i class="fa-solid fa-eye"></i></span>
+          <span class="pdf-option__copy"><span class="pdf-option__title">Visible in store</span><span class="pdf-option__description">Show this product in the public catalogue</span></span>
+          <span class="pdf-option__switch"><input type="checkbox" id="admPVisible" checked><span class="pdf-option__switch-track"></span></span>
+        </label>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--outline" id="btnAdmPPreview"><i class="fa-regular fa-eye"></i> Preview</button>
+      <button type="button" class="btn btn--primary" id="btnAdmPSave"><i class="fa-solid fa-check"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Product preview -->
+<div class="modal-overlay hide" id="adminPreviewOverlay" role="presentation" data-admin-portal style="z-index:102;">
+  <div class="modal adm-modal" role="dialog" aria-modal="true" aria-labelledby="admPvTitle">
+    <div class="modal__header"><i class="fa-regular fa-eye" aria-hidden="true"></i><h3 id="admPvTitle">Preview</h3></div>
+    <div class="modal__body" id="admPvBody"></div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--ghost" id="btnAdmPvClose">Close</button>
+      <button type="button" class="btn btn--primary hide" id="btnAdmPvEdit"><i class="fa-solid fa-pen"></i> Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Category editor -->
+<div class="modal-overlay hide" id="adminCategoryEditorOverlay" role="presentation" data-admin-portal style="z-index:104;">
+  <div class="modal adm-modal" role="dialog" aria-modal="true" aria-labelledby="admCTitle">
+    <div class="modal__header"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><h3 id="admCTitle">Add Category</h3></div>
+    <div class="modal__body">
+      <div class="field field--icon"><i class="fa-solid fa-tag" aria-hidden="true"></i><input type="text" id="admCName" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Category name *" aria-label="Category name" maxlength="60"></div>
+      <div class="adm-err" id="admErrCName"></div>
+      <div class="adm-inline">
+        <button type="button" class="field field--icon adm-pick" id="btnAdmCIcon" aria-label="Choose icon">
+          <i class="fa-solid fa-icons" aria-hidden="true"></i><span id="admCIconName">Choose an icon (optional)</span><span class="adm-pick__prev" id="admCIconPrev"></span>
+        </button>
+        <button type="button" class="btn btn--ghost hide" id="btnAdmCIconClear" aria-label="Remove icon"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="field field--icon"><i class="fa-solid fa-arrow-up-wide-short" aria-hidden="true"></i><input type="text" inputmode="numeric" id="admCOrder" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" value="0" placeholder="Display priority (higher shows first)" aria-label="Display priority"></div>
+      <div class="adm-err" id="admErrCOrder"></div>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--ghost" id="btnAdmCCancel">Cancel</button>
+      <button type="button" class="btn btn--primary" id="btnAdmCSave"><i class="fa-solid fa-check"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Icon picker -->
+<div class="modal-overlay hide" id="adminIconPickerOverlay" role="presentation" data-admin-portal style="z-index:106;">
+  <div class="modal adm-modal adm-pk" role="dialog" aria-modal="true" aria-labelledby="admPkTitle">
+    <div class="modal__header"><i class="fa-solid fa-icons" aria-hidden="true"></i><h3 id="admPkTitle">Choose Icon</h3></div>
+    <div class="modal__body">
+      <div class="admin-users-toolbar adm-bar">
+        <div class="bills-search-input-wrap field--icon"><i class="fa-solid fa-magnifying-glass search-icon"></i><input type="search" id="admPkSearch" placeholder="Search icons, e.g. shirt, pizza, car" autocomplete="off" spellcheck="false" maxlength="40" aria-label="Search icons"></div>
+        <button type="button" class="btn btn--primary" id="btnAdmPkSearch" disabled>Search</button>
+      </div>
+      <div class="adm-pk-sel" id="admPkSel"></div>
+      <p class="rem-hint" id="admPkStatus" role="status">Search for an icon.</p>
+      <div class="adm-pk-grid" id="admPkGrid"></div>
+      <button type="button" class="btn btn--outline hide" id="btnAdmPkRetry"><i class="fa-solid fa-rotate-right"></i> Retry</button>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--ghost" id="btnAdmPkCancel">Cancel</button>
+            <button type="button" class="btn btn--primary" id="btnAdmPkApply" disabled>Use icon</button>
+    </div>
+  </div>
+</div>
+
+<!-- Square photo crop (the app's Cropper.js + crop styles) -->
+<div class="profile-avatar-crop-overlay" id="adminCropOverlay" hidden data-admin-portal>
+  <section class="profile-avatar-crop-modal" role="dialog" aria-modal="true" aria-labelledby="admCropTitle">
+    <header class="profile-avatar-crop-header">
+      <h3 id="admCropTitle"><i class="fa-solid fa-crop-simple"></i> Crop photo</h3>
+      <span class="adm-crop-count" id="admCropCount"></span>
+    </header>
+    <div class="profile-avatar-crop-body">
+      <div class="profile-avatar-crop-stage"><img id="admCropImage" alt="Photo to crop"></div>
+      <div class="profile-avatar-crop-tools" aria-label="Photo tools">
+        <button type="button" class="profile-avatar-crop-tool" id="btnAdmCropOut" title="Zoom out" aria-label="Zoom out"><i class="fa-solid fa-minus"></i></button>
+        <button type="button" class="profile-avatar-crop-tool" id="btnAdmCropIn" title="Zoom in" aria-label="Zoom in"><i class="fa-solid fa-plus"></i></button>
+        <button type="button" class="profile-avatar-crop-tool" id="btnAdmCropRotate" title="Rotate" aria-label="Rotate"><i class="fa-solid fa-rotate-right"></i></button>
+      </div>
+    </div>
+    <footer class="profile-avatar-crop-footer">
+      <button type="button" class="btn btn--ghost" id="btnAdmCropCancel">Cancel</button>
+      <button type="button" class="btn btn--ghost hide" id="btnAdmCropSkip">Skip</button>
+      <button type="button" class="btn btn--primary" id="btnAdmCropUse">Use photo</button>
+    </footer>
+  </section>
+</div>
+
+<!-- Confirm (same markup as the app's confirm dialogs) -->
+<div class="modal-overlay modal--confirm hide" id="adminConfirmOverlay" data-admin-portal>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="admCfTitle" aria-describedby="admCfLead admCfMsg admCfNoteText">
+    <div class="modal__header">
+      <div class="confirm-icon confirm-icon--danger" id="admCfIcon"><i class="fa-solid fa-trash-can"></i></div>
+      <h3 id="admCfTitle">Are you sure?</h3>
+    </div>
+    <div class="modal__body">
+      <p class="confirm-lead" id="admCfLead"></p>
+      <p class="confirm-target" id="admCfMsg"></p>
+      <div class="confirm-note confirm-note--warning" id="admCfNote"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span id="admCfNoteText"></span></div>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--ghost" id="btnAdmCfNo">Cancel</button>
+      <button type="button" class="btn btn--danger" id="btnAdmCfYes">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hide" id="userInfoModalOverlay" role="presentation" data-admin-portal>
+  <div class="modal user-info-modal" role="dialog" aria-modal="true" aria-labelledby="userInfoTitle">
+    <div class="modal__header"><h3 id="userInfoTitle"><i class="fa-solid fa-circle-user" aria-hidden="true"></i> User Info</h3></div>
+    <div class="modal__body">
+      <div class="user-info-profile">
+        <div class="user-info-avatar" id="userInfoAvatar" data-initial="?" aria-label="User avatar"></div>
+        <div class="user-info-name" id="userInfoName"></div>
+      </div>
+      <div class="user-info-details">
+        <div><span><i class="fa-solid fa-fingerprint" aria-hidden="true"></i> User ID</span><b id="userInfoId"></b></div>
+        <div><span><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email</span><b id="userInfoEmail"></b></div>
+        <div><span><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Profile Created</span><b id="userInfoCreated"></b></div>
+        <div><span><i class="fa-solid fa-clock" aria-hidden="true"></i> Last Sign-in</span><b id="userInfoLastSignIn"></b></div>
+        <div><span><i class="fa-solid fa-bolt" aria-hidden="true"></i> Last Activity</span><b id="userInfoLastActivity"></b></div>
+        <div class="user-info-split">
+          <div><span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Role</span><b id="userInfoRole"></b></div>
+          <div><span><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Status</span><b id="userInfoStatus"></b></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--primary" id="btnUserInfoDone"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   JAS TECH BILLING — ADMIN MODULE (loaded on demand by index.html)
+   Reuses the host's Supabase client, session, theme, toasts, loaders,
+   overlay helpers, pagination and Back-button handling.
+   Host contract: window.JasAdmin
+   ===================================================================== */
+(function () {
+'use strict';
+// Opened on its own (not inside the app)? Do nothing — the head script already sent the visitor away.
+if (typeof showToast !== 'function' || !document.getElementById('viewAdmin')) return;
+
+/* ---------------- constants & helpers ---------------- */
+const BUCKET = 'store-product-images';
+const MAX_PHOTOS = 10, PAGE_SIZE = 10, MAX_PX = 1280, SIGN_TTL = 3600;
+const MAX_BYTES = 5 * 1024 * 1024 - 65536;
+const MAX_PRICE = 9999999999.99, MAX_INT = 2147483647;
+const $ = id => document.getElementById(id);
+const qsa = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = v => escapeHtml(v);
+const sb = () => supabaseClient;
+const toast = (m, t, d) => showToast(m, t, d);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+const curSym = () => (typeof CONFIG !== 'undefined' && CONFIG?.invoice?.currencySymbol) || '₹';
+const nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+const money = n => curSym() + nf.format(Number(n));
+const isOpen = id => { const n = $(id); return !!n && !n.classList.contains('hide') && !n.classList.contains('closing'); };
+
+function autosize(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 360) + 'px'; }
+
+/* ---------------- state ---------------- */
+const S = {
+  section: 'home', gen: 0,
+  prod: { items: [], total: 0, page: 1, q: '', timer: null },
+  cats: null, catById: new Map(), catQ: '',
+  sign: new Map(), ed: null, ced: null, saving: false, csaving: false
+};
+
+/* =====================================================================
+   USERS (moved from index.html unchanged; element lookups use `ue`)
+   ===================================================================== */
+const USERS_PAGE_SIZE = 10;
+let usersPage = 1, usersTotalCount = 0, pendingPage = 1, pendingTotalCount = 0;
+let usersSearchDebounceTimer = null;
+let pendingUsersRequestSeq = 0, allUsersRequestSeq = 0;
+let usersFilterReset = null;
+const ue = {};
+function mountUserElements() {
+  const map = {
+    pendingUsersLoading: 'pendingUsersLoading', pendingUsersEmpty: 'pendingUsersEmpty', pendingUsersList: 'pendingUsersList',
+    pendingUsersPagination: 'pendingUsersPagination', pendingUsersPaginationInfo: 'pendingUsersPaginationInfo', pendingUsersPaginationControls: 'pendingUsersPaginationControls',
+    adminTotalUsers: 'adminTotalUsers', adminApprovedUsers: 'adminApprovedUsers', adminPendingUsers: 'adminPendingUsers', adminRejectedUsers: 'adminRejectedUsers',
+    adminUserSearch: 'adminUserSearch', btnAdminUserFilter: 'btnAdminUserFilter', adminUserFilters: 'adminUserFilters',
+    adminRoleFilter: 'btnAdminRoleFilter', adminStatusFilter: 'btnAdminStatusFilter', adminRoleDropdown: 'adminRoleDropdown', adminStatusDropdown: 'adminStatusDropdown',
+    adminRoleFilterLabel: 'adminRoleFilterLabel', adminStatusFilterLabel: 'adminStatusFilterLabel',
+    allUsersLoading: 'allUsersLoading', allUsersEmpty: 'allUsersEmpty', allUsersList: 'allUsersList',
+    allUsersPagination: 'allUsersPagination', allUsersPaginationInfo: 'allUsersPaginationInfo', allUsersPaginationControls: 'allUsersPaginationControls',
+    userInfoModalOverlay: 'userInfoModalOverlay', userInfoAvatar: 'userInfoAvatar', userInfoName: 'userInfoName', userInfoId: 'userInfoId',
+    userInfoEmail: 'userInfoEmail', userInfoCreated: 'userInfoCreated', userInfoLastSignIn: 'userInfoLastSignIn', userInfoLastActivity: 'userInfoLastActivity',
+    userInfoRole: 'userInfoRole', userInfoStatus: 'userInfoStatus', btnUserInfoDone: 'btnUserInfoDone'
+  };
+  Object.entries(map).forEach(([k, id]) => { ue[k] = $(id); });
+  ue.adminUserSearch?.addEventListener('focus', () => ue.adminUserSearch.removeAttribute('readonly'), { once: true });
+}
+
+function getUserAvatarLetter(user){
+  const source = String(user?.name || user?.email || '?').trim();
+  return (source.charAt(0) || '?').toUpperCase();
+}
+
+function getUserAvatarColor(user){
+  const colors = [
+    '#3F51B5', // indigo
+    '#AB47BC', // purple
+    '#0288D1', // blue
+    '#0097A7', // teal
+    '#388E3C', // green
+    '#D81B60', // pink
+    '#F57C00', // orange
+    '#795548', // brown
+    '#00897B', // dark teal
+    '#5E35B1'  // deep purple
+  ];
+  const key = String(user?.id || user?.email || user?.name || '?');
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
+  return colors[Math.abs(hash) % colors.length];
+}
+
+// One shared user-row renderer is used by both Pending Users and All Users.
+// Only request an avatar when profiles.avatar_updated_at is present.
+function renderUserRow(user, { isSelf = false, showActions = false } = {}){
+  const letter = getUserAvatarLetter(user);
+  const avatarColor = getUserAvatarColor(user);
+  const name = user?.name || user?.email || '';
+  const avatarUrl = user?.id ? getProfileAvatarUrl(user) : '';
+  const role = user?.role || '';
+  const status = user?.status || '';
+
+  return `
+    <div class="user-row" data-id="${escapeHtml(user.id || '')}" data-role="${escapeHtml(role)}" data-status="${escapeHtml(status)}">
+      <div class="user-row__info" data-initial="${escapeHtml(letter)}" style="--user-avatar-bg:${avatarColor};">
+        ${avatarUrl ? `<img class="user-row__avatar-img" src="${escapeHtml(avatarUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+        <b>${escapeHtml(name)} ${isSelf ? '<span style="color:var(--muted);font-weight:500;">(you)</span>' : ''}</b>
+        <span>${escapeHtml(user?.email || '')}</span>
+        <div class="admin-user-badges">
+          <span class="badge badge--${escapeHtml(role)}">${escapeHtml(role)}</span>
+          <span class="badge badge--${escapeHtml(status)}">${escapeHtml(status)}</span>
+        </div>
+      </div>
+      <div class="user-row__actions">
+        ${showActions ? `
+          <button class="btn btn--primary btn--sm" data-action="info" data-id="${escapeHtml(user.id || '')}" aria-label="User info"><i class="fa-solid fa-info"></i><span>User Info</span></button>
+          <button class="btn btn--success btn--sm" data-action="approve" data-id="${escapeHtml(user.id || '')}" aria-label="Approve user"><i class="fa-solid fa-check"></i><span>Approve</span></button>
+          <button class="btn btn--danger btn--sm" data-action="reject" data-id="${escapeHtml(user.id || '')}" aria-label="Reject user"><i class="fa-solid fa-xmark"></i><span>Reject</span></button>
+        ` : ((role.toLowerCase() !== 'super_admin' || isSelf) ? (isSelf ? `
+          <button type="button" class="kebab-btn user-info-trigger" data-user-info="${escapeHtml(user.id || '')}" aria-label="User info" title="User info"><i class="fa-solid fa-info"></i></button>
+        ` : `
+          <div class="user-actions-menu-wrap">
+            <button class="kebab-btn" data-id="${escapeHtml(user.id || '')}" data-role="${escapeHtml(role)}" data-status="${escapeHtml(status)}" data-name="${escapeHtml(name)}" aria-label="User actions"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+          </div>
+        `) : '')}
+      </div>
+    </div>
+  `;
+}
+
+async function loadPendingUsers(){
+  const requestId = ++pendingUsersRequestSeq;
+  ue.pendingUsersLoading.classList.remove('hide');
+  ue.pendingUsersEmpty.classList.add('hide');
+  ue.pendingUsersList.innerHTML = '';
+  const from = (pendingPage - 1) * USERS_PAGE_SIZE;
+  const { data, error, count } = await retryOn401(() => supabaseClient
+    .from('profiles')
+    .select('id,name,email,role,status', { count: 'exact' })
+    .eq('status', 'pending')
+    .order('created_at', { ascending: true })
+    .range(from, from + USERS_PAGE_SIZE - 1));
+  if (requestId !== pendingUsersRequestSeq) return;
+  ue.pendingUsersLoading.classList.add('hide');
+  if (error) {
+    console.error(error);
+    showToast('Could not load pending users.', 'error');
+    return;
+  }
+  // Last user on this page was approved/rejected -> step back one page.
+  if (!data.length && pendingPage > 1) {
+    pendingPage -= 1;
+    return loadPendingUsers();
+  }
+  pendingTotalCount = count || 0;
+  ue.pendingUsersEmpty.classList.toggle('hide', data.length > 0);
+  ue.pendingUsersList.innerHTML = data.map(u => renderUserRow(u, { showActions: true })).join('');
+  renderPagination(ue.pendingUsersPagination, ue.pendingUsersPaginationControls, ue.pendingUsersPaginationInfo, pendingPage, USERS_PAGE_SIZE, pendingTotalCount);
+}
+async function loadAllUsers(resetToFirstPage = false){
+  if (resetToFirstPage) usersPage = 1;
+  const requestId = ++allUsersRequestSeq;
+  const term = ue.adminUserSearch?.value.trim() || '';
+  const role = ue.adminRoleFilter?.dataset.value || '';
+  const status = ue.adminStatusFilter?.dataset.value || '';
+  ue.allUsersLoading.classList.remove('hide');
+  ue.allUsersEmpty.classList.add('hide');
+  ue.allUsersList.innerHTML = '';
+  const from = (usersPage - 1) * USERS_PAGE_SIZE;
+  const to = from + USERS_PAGE_SIZE - 1;
+  const runQuery = () => {
+    let query = supabaseClient
+      .from('profiles')
+      .select('id,name,email,role,status,avatar_updated_at', { count: 'exact' });
+    if (term) {
+      const safeTerm = sanitizeSearchTerm(term);
+      if (safeTerm) query = query.or(
+        `name.ilike.${safeTerm}%,name.ilike.% ${safeTerm}%,email.ilike.${safeTerm}%`
+      );
+    }
+    if (role) query = query.eq('role', role);
+    if (status) query = query.eq('status', status);
+    return query.order('created_at', { ascending: false }).range(from, to);
+  };
+  const { data, error, count } = await retryOn401(runQuery);
+  if (requestId !== allUsersRequestSeq) return;
+  ue.allUsersLoading.classList.add('hide');
+  if (error) {
+    console.error(error);
+    showToast('Could not load users.', 'error');
+    return;
+  }
+  if ((!data || data.length === 0) && usersPage > 1) {
+    usersPage -= 1;
+    return loadAllUsers();
+  }
+  usersTotalCount = count || 0;
+  const users = data || [];
+  ue.allUsersEmpty.classList.toggle('hide', users.length > 0);
+  renderAllUsers(users);
+  renderAllUsersPagination();
+}
+function renderAllUsers(users){
+  ue.allUsersList.innerHTML = users.map(u => renderUserRow(u, {
+    isSelf: u.id === currentProfile.id,
+    showActions: false
+  })).join('');
+}
+function reloadAllUsersFromFilters(){
+  clearTimeout(usersSearchDebounceTimer);
+  loadAllUsers(true);
+}
+
+async function loadAdminStats(){
+  document.querySelectorAll('#viewAdmin .admin-stat').forEach(card => card.classList.add('is-loading'));
+  const countUsers = status => () => {
+    const query = supabaseClient.from('profiles').select('*', { count: 'exact', head: true });
+    return status ? query.eq('status', status) : query;
+  };
+  try {
+    const results = await Promise.all([null, 'approved', 'pending', 'rejected'].map(s => retryOn401(countUsers(s))));
+    if (results.some(result => result.error)) {
+      const failed = results.find(result => result.error);
+      console.error('Could not load admin account stats.', failed?.status, failed?.error);
+      [ue.adminTotalUsers, ue.adminApprovedUsers, ue.adminPendingUsers, ue.adminRejectedUsers].forEach(node => { node.textContent = '–'; });
+      showToast('Could not load admin account statistics.', 'error');
+      return;
+    }
+    const [total, approved, pending, rejected] = results.map(result => result.count || 0);
+    ue.adminTotalUsers.textContent = String(total);
+    ue.adminApprovedUsers.textContent = String(approved);
+    ue.adminPendingUsers.textContent = String(pending);
+    ue.adminRejectedUsers.textContent = String(rejected);
+  } finally {
+    document.querySelectorAll('#viewAdmin .admin-stat').forEach(card => card.classList.remove('is-loading'));
+  }
+}
+function renderAllUsersPagination(){
+  renderPagination(ue.allUsersPagination, ue.allUsersPaginationControls, ue.allUsersPaginationInfo, usersPage, USERS_PAGE_SIZE, usersTotalCount);
+}
+function handleAllUsersPaginationClick(e){
+  handlePaginationClick(e, USERS_PAGE_SIZE, usersTotalCount, () => usersPage, p => usersPage = p, loadAllUsers);
+}
+// admin_update_profile_access() needs BOTH role and status (direct UPDATE on
+// those columns is revoked), so the one that is not changing is taken from the
+// row on screen, or read from the table if the row is not rendered.
+async function getCurrentAccess(userId){
+  const row = document.querySelector(`.user-row[data-id="${CSS.escape(String(userId))}"]`);
+  let role = row?.dataset.role || '';
+  let status = row?.dataset.status || '';
+  if (!role || !status) {
+    const { data, error } = await supabaseClient.from('profiles').select('role,status').eq('id', userId).single();
+    if (error) throw error;
+    role = data.role;
+    status = data.status;
+  }
+  return { role, status };
+}
+async function updateProfileAccess(userId, role, status){
+  const { error } = await supabaseClient.rpc('admin_update_profile_access', {
+    p_user_id: userId,
+    p_role: role,
+    p_status: status
+  });
+  if (error) throw error;
+}
+async function setUserStatus(userId, status){
+  const target = document.querySelector(`.user-row[data-id="${CSS.escape(String(userId))}"]`);
+  if (target?.dataset.role?.toLowerCase() === 'super_admin') {
+    showToast('Super Admin cannot be changed.', 'warning');
+    return;
+  }
+  showActionLoader(status === 'approved' ? 'Approving User…' : 'Rejecting User…');
+  try {
+    const { role } = await getCurrentAccess(userId);
+    await updateProfileAccess(userId, role, status);
+    hideActionLoader();
+    showToast(status === 'approved' ? 'User approved' : 'User rejected', 'success');
+    loadAdminStats();
+    loadPendingUsers();
+    loadAllUsers();
+  } catch (error) {
+    console.error(error);
+    hideActionLoader();
+    showToast('Action failed.', 'error');
+  } finally {
+    hideActionLoader();
+  }
+}
+async function setUserRole(userId, role){
+  const target = document.querySelector(`.user-row[data-id="${CSS.escape(String(userId))}"]`);
+  if (target?.dataset.role?.toLowerCase() === 'super_admin') {
+    showToast('Super Admin cannot be changed.', 'warning');
+    return;
+  }
+  showActionLoader(role === 'admin' ? 'Making Admin…' : 'Making Employee…');
+  try {
+    const { status } = await getCurrentAccess(userId);
+    await updateProfileAccess(userId, role, status);
+    hideActionLoader();
+    showToast('Role updated', 'success');
+    loadAllUsers();
+  } catch (error) {
+    console.error(error);
+    hideActionLoader();
+    showToast('Could not change role.', 'error');
+    loadAllUsers();
+  } finally {
+    hideActionLoader();
+  }
+}
+function handlePendingUsersClick(e){
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  if (btn.dataset.action === 'info') openUserInfo(id);
+  else if (btn.dataset.action === 'approve') setUserStatus(id, 'approved');
+  else if (btn.dataset.action === 'reject') setUserStatus(id, 'rejected');
+}
+
+let userInfoRequestSeq = 0;
+async function openUserInfo(userId, trigger){
+  const row = document.querySelector(`.user-row[data-id="${CSS.escape(String(userId))}"]`);
+  if (!row) return;
+  const targetIsSuperAdmin = (row.dataset.role || '').toLowerCase() === 'super_admin';
+  const viewerIsSuperAdmin = (currentProfile?.role || '').toLowerCase() === 'super_admin';
+  const viewerIsTarget = String(currentProfile?.id || '') === String(userId || '');
+  if (targetIsSuperAdmin && !(viewerIsSuperAdmin && viewerIsTarget)) return;
+  const info = row.querySelector('.user-row__info');
+  const avatarImage = info?.querySelector('.user-row__avatar-img');
+  const name = row.querySelector('.user-row__info b')?.childNodes[0]?.textContent?.trim() || '';
+  const email = info?.querySelector(':scope > span')?.textContent?.trim() || '';
+  const user = {
+    id: row.dataset.id,
+    name,
+    email,
+    role: row.dataset.role || '',
+    status: row.dataset.status || ''
+  };
+  ue.userInfoName.textContent = user.name || user.email || 'User';
+  ue.userInfoId.textContent = user.id;
+  ue.userInfoEmail.textContent = user.email || 'Not available';
+  ue.userInfoCreated.textContent = ue.userInfoLastSignIn.textContent = ue.userInfoLastActivity.textContent = 'Loading...';
+  ue.userInfoRole.className = `badge badge--${['super_admin','admin','employee'].includes(user.role.toLowerCase()) ? user.role.toLowerCase() : ''}`;
+  ue.userInfoRole.textContent = user.role || 'Not available';
+  ue.userInfoStatus.className = `badge badge--${['approved','pending','rejected'].includes(user.status.toLowerCase()) ? user.status.toLowerCase() : 'employee'}`;
+  ue.userInfoStatus.textContent = user.status || 'Not available';
+  ue.userInfoAvatar.style.setProperty('--user-avatar-bg', getComputedStyle(info).getPropertyValue('--user-avatar-bg').trim() || getUserAvatarColor(user));
+  ue.userInfoAvatar.dataset.initial = getUserAvatarLetter(user);
+  ue.userInfoAvatar.textContent = getUserAvatarLetter(user);
+  ue.userInfoAvatar.replaceChildren();
+  ue.userInfoAvatar.textContent = getUserAvatarLetter(user);
+  if (avatarImage?.getAttribute('src')) {
+    const image = document.createElement('img');
+    image.src = avatarImage.currentSrc || avatarImage.src;
+    image.alt = '';
+    image.referrerPolicy = 'no-referrer';
+    image.onerror = () => image.remove();
+    ue.userInfoAvatar.appendChild(image);
+  }
+  showOverlay(ue.userInfoModalOverlay);
+
+  // These three are loaded only when the modal opens, not with the user lists.
+  const requestId = ++userInfoRequestSeq;
+  const { data, error } = await retryOn401(() => supabaseClient
+    .from('profiles')
+    .select('created_at,last_sign_in_at,last_activity_at')
+    .eq('id', user.id)
+    .maybeSingle());
+  if (requestId !== userInfoRequestSeq) return;
+  if (error) console.error('Could not load user info:', error);
+  ue.userInfoCreated.textContent = formatDateTimeOrUnavailable(data?.created_at);
+  ue.userInfoLastSignIn.textContent = formatDateTimeOrUnavailable(data?.last_sign_in_at);
+  ue.userInfoLastActivity.textContent = formatDateTimeOrUnavailable(data?.last_activity_at);
+}
+function closeUserInfo(){ hideOverlay(ue.userInfoModalOverlay); }
+
+function handleAllUsersClick(e){
+  const infoButton = e.target.closest('.user-info-trigger');
+  if (infoButton) { openUserInfo(infoButton.dataset.userInfo); return; }
+  const kebab = e.target.closest('.kebab-btn');
+  if (!kebab) return;
+  // Super Admin accounts are immutable: nobody, including another Super Admin, can open actions for them.
+  if ((kebab.dataset.role || '').toLowerCase() === 'super_admin') return;
+  if (kebab.dataset.role === 'super_admin') return;
+  const wrap = kebab.closest('.user-actions-menu-wrap');
+  const existing = wrap.querySelector('.actions-popup');
+  closeAllActionMenus();
+  if (existing) return;
+  const userId = kebab.dataset.id;
+  const userRole = kebab.dataset.role;
+  const userStatus = kebab.dataset.status;
+  if (userRole === 'super_admin') return;
+  const newRole = userRole === 'admin' ? 'employee' : 'admin';
+  const statusItems = userStatus === 'approved'
+    ? `<button class="actions-popup__item danger" data-menu="status" data-id="${userId}" data-val="rejected">
+         <i class="fa-solid fa-user-xmark"></i> Revoke Access
+       </button>`
+    : userStatus === 'rejected'
+    ? `<button class="actions-popup__item success" data-menu="status" data-id="${userId}" data-val="approved">
+         <i class="fa-solid fa-user-check"></i> Approve
+       </button>`
+    : `<button class="actions-popup__item success" data-menu="status" data-id="${userId}" data-val="approved">
+         <i class="fa-solid fa-user-check"></i> Approve
+       </button>
+       <button class="actions-popup__item danger" data-menu="status" data-id="${userId}" data-val="rejected">
+         <i class="fa-solid fa-user-xmark"></i> Reject
+       </button>`;
+  const popup = document.createElement('div');
+  popup.className = 'actions-popup actions-popup-adminmenu';
+  popup.innerHTML = `
+    <button class="actions-popup__item" data-menu="info" data-id="${escapeHtml(userId)}">
+      <i class="fa-solid fa-circle-info"></i> User Info
+    </button>
+    <div class="actions-popup__sep"></div>
+    <button class="actions-popup__item" data-menu="role" data-id="${escapeHtml(userId)}" data-val="${newRole}">
+      <i class="fa-solid fa-user-gear"></i> Make ${newRole === 'admin' ? 'Admin' : 'Employee'}
+    </button>
+    <div class="actions-popup__sep"></div>
+    ${statusItems}
+  `;
+  wrap.appendChild(popup);
+  popup.addEventListener('click', e => {
+    const item = e.target.closest('[data-menu]');
+    if (!item) return;
+    closeAllActionMenus();
+    if (item.dataset.menu === 'info') openUserInfo(item.dataset.id);
+    else if (item.dataset.menu === 'role') setUserRole(item.dataset.id, item.dataset.val);
+    else if (item.dataset.menu === 'status') setUserStatus(item.dataset.id, item.dataset.val);
+  });
+}
+
+function bindUsers(){
+  ue.pendingUsersList.addEventListener('click', handlePendingUsersClick);
+  ue.allUsersList.addEventListener('click', handleAllUsersClick);
+  ue.btnUserInfoDone.addEventListener('click', closeUserInfo);
+  ue.allUsersPaginationControls.addEventListener('click', handleAllUsersPaginationClick);
+  ue.pendingUsersPaginationControls.addEventListener('click', e =>
+    handlePaginationClick(e, USERS_PAGE_SIZE, pendingTotalCount, () => pendingPage, p => pendingPage = p, loadPendingUsers));
+  let adminFiltersOpen = false;
+  function updateAdminUserSearchButton(){
+    if (!ue.adminUserSearch || !ue.btnAdminUserFilter) return;
+    const active = adminFiltersOpen || !!ue.adminUserSearch.value.trim() || !!ue.adminRoleFilter?.dataset.value || !!ue.adminStatusFilter?.dataset.value;
+    ue.btnAdminUserFilter.innerHTML = active ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-filter"></i>';
+    ue.btnAdminUserFilter.classList.toggle('is-clear', active);
+    ue.btnAdminUserFilter.setAttribute('aria-label', active ? 'Clear user filters' : 'Show user filters');
+    ue.btnAdminUserFilter.setAttribute('title', active ? 'Clear user filters' : 'Show user filters');
+  }
+  function closeAdminUserFilters(clearValues = true){
+    adminFiltersOpen = false;
+    ue.adminUserFilters?.classList.add('hide');
+    ue.adminRoleDropdown?.classList.add('hide');
+    ue.adminStatusDropdown?.classList.add('hide');
+    if (clearValues) {
+      ue.adminUserSearch.value = '';
+      ue.adminRoleFilter.dataset.value = '';
+      ue.adminStatusFilter.dataset.value = '';
+      ue.adminRoleFilter.classList.remove('active');
+      ue.adminStatusFilter.classList.remove('active');
+      ue.adminRoleFilterLabel.textContent = 'All Roles';
+      ue.adminStatusFilterLabel.textContent = 'All Status';
+      ue.adminRoleDropdown?.querySelectorAll('.date-dropdown__item').forEach(i => i.classList.toggle('active', !i.dataset.role));
+      ue.adminStatusDropdown?.querySelectorAll('.date-dropdown__item').forEach(i => i.classList.toggle('active', !i.dataset.status));
+    }
+    reloadAllUsersFromFilters();
+    updateAdminUserSearchButton();
+  }
+  function chooseAdminFilter(type, value, label){
+    const button = type === 'role' ? ue.adminRoleFilter : ue.adminStatusFilter;
+    const dropdown = type === 'role' ? ue.adminRoleDropdown : ue.adminStatusDropdown;
+    const labelEl = type === 'role' ? ue.adminRoleFilterLabel : ue.adminStatusFilterLabel;
+    const attr = type === 'role' ? 'role' : 'status';
+    button.dataset.value = value;
+    button.classList.toggle('active', value !== '');
+    labelEl.textContent = label;
+    dropdown.querySelectorAll('.date-dropdown__item').forEach(i => i.classList.toggle('active', (i.dataset[attr] || '') === value));
+    dropdown.classList.add('hide');
+    reloadAllUsersFromFilters();
+    updateAdminUserSearchButton();
+  }
+  ue.adminUserSearch.addEventListener('input', () => {
+    updateAdminUserSearchButton();
+    clearTimeout(usersSearchDebounceTimer);
+    usersSearchDebounceTimer = setTimeout(() => loadAllUsers(true), SEARCH_DEBOUNCE_MS);
+  });
+  ue.adminRoleFilter.addEventListener('click', e => {
+    e.stopPropagation();
+    ue.adminStatusDropdown.classList.add('hide');
+    ue.adminRoleDropdown.classList.toggle('hide');
+  });
+  ue.adminStatusFilter.addEventListener('click', e => {
+    e.stopPropagation();
+    ue.adminRoleDropdown.classList.add('hide');
+    ue.adminStatusDropdown.classList.toggle('hide');
+  });
+  ue.adminRoleDropdown.addEventListener('click', e => {
+    const item = e.target.closest('[data-role]');
+    if (!item) return;
+    chooseAdminFilter('role', item.dataset.role, item.textContent.trim());
+  });
+  ue.adminStatusDropdown.addEventListener('click', e => {
+    const item = e.target.closest('[data-status]');
+    if (!item) return;
+    chooseAdminFilter('status', item.dataset.status, item.textContent.trim());
+  });
+  ue.btnAdminUserFilter.addEventListener('click', () => {
+    if (adminFiltersOpen || ue.adminUserSearch.value.trim() || ue.adminRoleFilter.dataset.value || ue.adminStatusFilter.dataset.value) {
+      closeAdminUserFilters(true);
+      return;
+    }
+    adminFiltersOpen = true;
+    ue.adminUserFilters?.classList.remove('hide');
+    updateAdminUserSearchButton();
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.admin-user-filter-wrap')) {
+      ue.adminRoleDropdown?.classList.add('hide');
+      ue.adminStatusDropdown?.classList.add('hide');
+    }
+  });
+  updateAdminUserSearchButton();
+  usersFilterReset = () => closeAdminUserFilters(true);
+}
+
+
+/* =====================================================================
+   ICONS — Iconify (free). Search finds ids; one request per icon set
+   returns the SVG bodies, which are cached and painted with a CSS mask
+   (so they follow the theme colour). Three API hosts are tried in turn.
+   ===================================================================== */
+const ICON_HOSTS = ['https://api.iconify.design', 'https://api.simplesvg.com', 'https://api.unisvg.com'];
+const ICON_SETS = ['lucide', 'tabler'];           // single-colour sets only
+const ICON_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*:[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const iconOk = id => ICON_RE.test(id || '');
+const iconSearchable = id => iconOk(id) && ICON_SETS.includes(id.split(':')[0]);
+const iconData = new Map();           // id -> data URI
+const iconFail = new Set();
+async function iconJson(path, signal) {
+  for (const host of ICON_HOSTS) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const attempt = new AbortController();
+    const abort = () => attempt.abort();
+    signal?.addEventListener('abort', abort, { once: true });
+    const timer = setTimeout(abort, 6500);
+    try {
+      const res = await fetch(host + path, { signal: attempt.signal });
+      if (!res.ok) throw new Error('Icon API ' + res.status);
+      return await res.json();
+    } catch (e) { if (signal?.aborted) throw e; }
+    finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
+  }
+  throw new Error('Icon API unavailable');
+}
+function cacheIconSet(prefix, data, names) {
+  if (!data || typeof data.icons !== 'object' || !data.icons) throw new Error('Invalid icon set');
+  for (const name of names) {
+    let entry = data.icons[name];
+    const alias = data.aliases?.[name];
+    if (!entry && alias) { const parent = data.icons[alias.parent]; if (parent && !alias.rotate && !alias.hFlip && !alias.vFlip) entry = { ...parent, ...alias }; }
+    if (!entry || typeof entry.body !== 'string') { if (iconFail.size >= 500) iconFail.delete(iconFail.values().next().value); iconFail.add(prefix + ':' + name); continue; }
+    const w = Number(entry.width ?? data.width ?? 24), h = Number(entry.height ?? data.height ?? 24);
+    const l = Number(entry.left ?? data.left ?? 0), t = Number(entry.top ?? data.top ?? 0);
+    if (![w, h, l, t].every(Number.isFinite) || w <= 0 || h <= 0) continue;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="${l} ${t} ${w} ${h}" color="black">${entry.body}</svg>`;
+    const bytes = new TextEncoder().encode(svg);
+    let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+    if (iconData.size >= 500) iconData.delete(iconData.keys().next().value);
+    iconData.set(prefix + ':' + name, 'data:image/svg+xml;base64,' + btoa(bin));
+  }
+}
+async function ensureIcons(ids, signal) {
+  const groups = new Map();
+  [...new Set(ids)].filter(id => iconOk(id) && !iconData.has(id)).forEach(id => {
+    const [p, n] = id.split(':');
+    if (!groups.has(p)) groups.set(p, []);
+    groups.get(p).push(n);
+  });
+  await Promise.allSettled([...groups].map(async ([p, names]) => {
+    const data = await iconJson(`/${p}.json?icons=${encodeURIComponent(names.join(','))}`, signal);
+    cacheIconSet(p, data, names);
+  }));
+}
+function iconEl(id, cls = '') {
+  if (iconData.has(id)) return `<span class="adm-ico ${cls}" style="--i:url('${iconData.get(id)}')" role="img" aria-label="${esc(id.split(':')[1] || 'icon')}"></span>`;
+  if (!iconOk(id) || iconFail.has(id)) return `<i class="fa-solid fa-shapes ${cls}" aria-hidden="true"></i>`;
+  return `<span class="adm-ico adm-ico--wait ${cls}" data-need="${esc(id)}" aria-hidden="true"></span>`;
+}
+// Fill icons that were rendered before their data arrived.
+async function hydrateIcons(root) {
+  const nodes = qsa('[data-need]', root);
+  if (!nodes.length) return;
+  try { await ensureIcons(nodes.map(n => n.dataset.need)); } catch (e) { /* fallback below */ }
+  nodes.forEach(n => {
+    if (!n.isConnected) return;
+    const id = n.dataset.need;
+    if (iconData.has(id)) { n.outerHTML = iconEl(id); } else n.outerHTML = `<i class="fa-solid fa-shapes" aria-hidden="true"></i>`;
+  });
+}
+
+/* ---- icon picker (used by categories and description blocks) ---- */
+const PK = { cb: null, selected: '', seq: 0, ctrl: null, cache: new Map(), results: [] };
+function pkStatus(t) { $('admPkStatus').textContent = t; }
+function pkRenderSel() {
+  $('admPkSel').innerHTML = PK.selected ? `${iconEl(PK.selected)}<span>${esc(PK.selected)}</span>` : 'No icon selected';
+  hydrateIcons($('admPkSel'));
+  $('btnAdmPkApply').disabled = !PK.selected;
+  qsa('#admPkGrid .adm-pk-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.icon === PK.selected)));
+}
+function pkRenderGrid(ids) {
+  PK.results = [...new Set(ids.filter(iconSearchable))].slice(0, 50);
+  $('admPkGrid').innerHTML = PK.results.map(id => `<button type="button" class="adm-pk-btn" data-icon="${esc(id)}" title="${esc(id)}" aria-pressed="${id === PK.selected}">${iconEl(id)}<span class="n">${esc(id.split(':')[1])}</span><small>${esc(id.split(':')[0])}</small></button>`).join('');
+  $('admPkGrid').scrollTop = 0;
+}
+function pkStop() { PK.ctrl?.abort(); PK.ctrl = null; PK.seq++; }
+async function pkSearch() {
+  pkStop();
+  const seq = PK.seq, term = $('admPkSearch').value.trim().toLowerCase();
+  $('btnAdmPkRetry').classList.add('hide');
+  if (!term) { pkRenderGrid([]); pkStatus('Search for an icon.'); return; }
+  const cached = PK.cache.get(term);
+  if (cached && cached.every(id => iconData.has(id))) { pkRenderGrid(cached); pkStatus(cached.length ? `Results · ${cached.length}` : 'No matching icons'); return; }
+  const ctrl = PK.ctrl = new AbortController();
+  const live = () => seq === PK.seq && PK.cb && !ctrl.signal.aborted;
+  pkRenderGrid([]); pkStatus('Searching icons…');
+  try {
+    const data = await iconJson(`/search?query=${encodeURIComponent(term)}&limit=50&prefixes=${ICON_SETS.join(',')}`, ctrl.signal);
+    if (!Array.isArray(data.icons)) throw new Error('Bad response');
+    if (!live()) return;
+    const ids = [...new Set(data.icons.filter(iconSearchable))].slice(0, 50);
+    pkStatus('Loading icons…');
+    await ensureIcons(ids, ctrl.signal);
+    if (!live()) return;
+    const ready = ids.filter(id => iconData.has(id));
+    if (ready.length === ids.length) { if (PK.cache.size >= 40) PK.cache.delete(PK.cache.keys().next().value); PK.cache.set(term, ready); }
+    pkRenderGrid(ready);
+    pkStatus(!ids.length ? 'No matching icons' : ready.length === ids.length ? `Results · ${ready.length}` : `Loaded ${ready.length} of ${ids.length}. Tap Retry for the rest.`);
+    if (ready.length < ids.length) $('btnAdmPkRetry').classList.remove('hide');
+  } catch (e) {
+    if (!live()) return;
+    pkRenderGrid([]); pkStatus('Icon search is unavailable right now.');
+    $('btnAdmPkRetry').classList.remove('hide');
+  } finally { if (PK.ctrl === ctrl) PK.ctrl = null; }
+}
+function openIconPicker(current, cb) {
+  pkStop();
+  PK.cb = cb; PK.selected = iconOk(current) ? current : '';
+  $('admPkSearch').value = ''; $('btnAdmPkSearch').disabled = true;
+  $('btnAdmPkRetry').classList.add('hide');
+  pkRenderGrid([]); pkStatus('Search for an icon.'); pkRenderSel();
+  showOverlay($('adminIconPickerOverlay'));
+}
+function closePicker() { pkStop(); PK.cb = null; hideOverlay($('adminIconPickerOverlay')); }
+function pickerApply(value) { const cb = PK.cb; closePicker(); cb && cb(value); }
+
+/* =====================================================================
+   ADAPTIVE DROPDOWNS — the app's date-filter-btn / date-dropdown look,
+   built from a native <select> (which keeps the real value).
+   ===================================================================== */
+const DD_ICONS = { admFCat: 'layer-group', admFStock: 'boxes-stacked', admFVis: 'eye', admFSort: 'arrow-down-short-wide', admPCat: 'layer-group', admStockMode: 'boxes-stacked' };
+function closeDD(except) {
+  qsa('.adm-dd.is-open').forEach(w => {
+    if (w === except) return;
+    w.classList.remove('is-open', 'opens-up');
+    w.querySelector('.date-dropdown')?.classList.add('hide');
+    w.querySelector('button')?.setAttribute('aria-expanded', 'false');
+  });
+}
+function placeDD(wrap, menu, trigger) {
+  const r = trigger.getBoundingClientRect();
+  const body = wrap.closest('.modal__body');
+  const b = body ? body.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+  const below = b.bottom - r.bottom, above = r.top - b.top;
+  const up = below < Math.min(menu.scrollHeight + 8, 240) && above > below;
+  wrap.classList.toggle('opens-up', up);
+  menu.style.maxHeight = Math.max(80, Math.min(240, (up ? above : below) - 10)) + 'px';
+}
+function toggleDD(wrap) {
+  const menu = wrap.querySelector('.date-dropdown'), trigger = wrap.querySelector('button');
+  const open = menu.classList.contains('hide');
+  closeDD();
+  if (!open) return;
+  menu.classList.remove('hide'); wrap.classList.add('is-open');
+  placeDD(wrap, menu, trigger);
+  trigger.setAttribute('aria-expanded', 'true');
+}
+function syncDD(sel) {
+  const wrap = sel.closest('.adm-dd');
+  if (!wrap) return;
+  const trigger = wrap.querySelector('.date-filter-btn'), menu = wrap.querySelector('.date-dropdown');
+  const cur = sel.selectedOptions[0];
+  trigger.querySelector('.lbl').textContent = cur?.textContent || 'Select';
+  if (sel.id === 'admFCat' || sel.id === 'admPCat') {            // show the category's own icon
+    const lead = trigger.firstElementChild, ic = cur?.dataset.icon;
+    lead.outerHTML = ic ? iconEl(ic) : `<i class="fa-solid fa-${DD_ICONS[sel.id]}"></i>`;
+    hydrateIcons(trigger);
+  }
+  trigger.classList.toggle('active', sel.dataset.filter === '1' && sel.value !== '' && sel.value !== 'default');
+  menu.replaceChildren(...Array.from(sel.options, o => {
+    const it = document.createElement('button');
+    it.type = 'button';
+    it.className = 'date-dropdown__item' + (o.selected ? ' active' : '');
+    it.innerHTML = (o.dataset.icon ? iconEl(o.dataset.icon) : '') + `<span>${esc(o.textContent)}</span>`;
+    it.setAttribute('role', 'option');
+    it.addEventListener('click', () => {
+      sel.value = o.value; syncDD(sel); closeDD(); trigger.focus();
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    return it;
+  }));
+  hydrateIcons(menu);
+}
+function enhanceSelect(sel, isFilter) {
+  if (!sel || sel.closest('.adm-dd')) { syncDD(sel); return; }
+  if (isFilter) sel.dataset.filter = '1';
+  const wrap = document.createElement('div');
+  wrap.className = 'adm-dd';
+  sel.before(wrap); wrap.append(sel);
+  sel.classList.add('hide');
+  const trigger = document.createElement('button');
+  trigger.type = 'button'; trigger.className = 'date-filter-btn';
+  trigger.setAttribute('aria-haspopup', 'listbox'); trigger.setAttribute('aria-expanded', 'false');
+  trigger.setAttribute('aria-label', sel.getAttribute('aria-label') || 'Select');
+  trigger.innerHTML = `<i class="fa-solid fa-${DD_ICONS[sel.id] || 'list'}"></i><span class="lbl"></span><i class="fa-solid fa-chevron-down caret"></i>`;
+  const menu = document.createElement('div');
+  menu.className = 'date-dropdown hide'; menu.setAttribute('role', 'listbox');
+  wrap.append(trigger, menu);
+  trigger.addEventListener('click', e => { e.stopPropagation(); syncDD(sel); toggleDD(wrap); });
+  syncDD(sel);
+}
+
+/* =====================================================================
+   SIGNED URLS (private bucket) — reused for the page session
+   ===================================================================== */
+const urlOf = p => { const c = S.sign.get(p); return c && c.exp > Date.now() ? c.url : ''; };
+async function signPaths(paths) {
+  const need = [...new Set(paths.filter(Boolean))].filter(p => !urlOf(p));
+  if (!need.length) return;
+  const { data, error } = await sb().storage.from(BUCKET).createSignedUrls(need, SIGN_TTL);
+  if (error) throw error;
+  (data || []).forEach(d => { if (d.signedUrl && d.path) S.sign.set(d.path, { url: d.signedUrl, exp: Date.now() + (SIGN_TTL - 120) * 1000 }); });
+}
+const imagePlaceholder = () => '<span class="adm-img-placeholder" aria-hidden="true"><i class="fa-regular fa-image"></i></span>';
+function imageState(img, state) {
+  const placeholder = img.parentElement?.querySelector('.adm-img-placeholder');
+  img.classList.toggle('is-loaded', state === 'loaded');
+  if (!placeholder) return;
+  placeholder.hidden = state === 'loaded';
+  placeholder.firstElementChild.className = state === 'failed' ? 'fa-solid fa-image-slash' : 'fa-regular fa-image';
+}
+async function hydrateImages(root) {
+  const imgs = qsa('img.adm-managed-img:not([data-bound])', root);
+  if (!imgs.length) return;
+  imgs.forEach(img => {
+    img.dataset.bound = '1';
+    img.onload = () => imageState(img, 'loaded');
+    img.onerror = async () => {
+      if (img.dataset.path && !img.dataset.retried) {
+        img.dataset.retried = '1'; S.sign.delete(img.dataset.path);
+        try { await signPaths([img.dataset.path]); const u = urlOf(img.dataset.path); if (u) { img.src = u; return; } } catch (e) { console.warn('Could not refresh image URL', e); }
+      }
+      imageState(img, 'failed');
+    };
+    if (img.hasAttribute('src') && img.complete) {
+      if (img.naturalWidth) imageState(img, 'loaded'); else img.onerror();
+    }
+  });
+  const pending = imgs.filter(img => img.dataset.path && !img.hasAttribute('src'));
+  try { await signPaths(pending.map(i => i.dataset.path)); } catch (e) { console.warn('Could not sign image URLs', e); }
+  pending.forEach(img => { const u = urlOf(img.dataset.path); if (u) img.src = u; else imageState(img, 'failed'); });
+}
+
+/* =====================================================================
+   SECTIONS / NAVIGATION  (home · users · products · categories)
+   ===================================================================== */
+function showSection(next, { load = true } = {}) {
+  S.gen++; S.section = next;
+  clearTimeout(S.prod.timer);
+  closeDD(); closeAllActionMenus();
+  qsa('.adm-section, .adm-home').forEach(n => n.classList.add('hide'));
+  $(next === 'home' ? 'adm-home' : 'adm-' + next).classList.remove('hide');
+  const store = next === 'products' || next === 'categories';
+  document.querySelector('.adm-top').classList.toggle('hide', next === 'home');
+  $('admBack').classList.toggle('hide', next === 'home');
+  $('admUsersHeading').classList.toggle('hide', next !== 'users');
+  const tabs = $('admTabs');
+  tabs.classList.toggle('hide', !store);
+  tabs.dataset.doc = next === 'categories' ? 'quotation' : 'invoice';
+  tabs.querySelectorAll('button').forEach(b => { const on = b.dataset.section === next; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+  window.scrollTo({ top: 0 });
+  syncBackGuard();
+  if (!load) return;
+  if (next === 'users') { loadAdminStats(); loadPendingUsers(); loadAllUsers(); }
+  else if (next === 'products') loadProducts(true);
+  else if (next === 'categories') loadCategories();
+}
+function goBack() { if (S.section !== 'home') { showSection('home'); return true; } return false; }
+function storeUrl() {
+  const raw = (typeof CONFIG !== 'undefined' && CONFIG && typeof CONFIG.store_url === 'string') ? CONFIG.store_url.trim() : '';
+  if (!raw) return '';
+  try { const u = new URL(raw, location.href); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; }
+}
+
+/* =====================================================================
+   COMMON UI PIECES
+   ===================================================================== */
+const emptyHtml = (icon, title, text, btn) => `<div class="empty-state"><i class="fa-solid fa-${icon}"></i><p>${esc(title)}</p><span>${esc(text)}</span>${btn || ''}</div>`;
+function openMenu(btn, items, handler) {
+  const wrap = btn.closest('.user-actions-menu-wrap');
+  const existing = wrap.querySelector('.actions-popup');
+  closeAllActionMenus();
+  if (existing) return;
+  const pop = document.createElement('div');
+  pop.className = 'actions-popup actions-popup-previousmenu';
+  pop.innerHTML = items.map(it => it === '-' ? '<div class="actions-popup__sep"></div>' : `<button type="button" class="actions-popup__item ${it.cls || ''}" data-menu="${it.k}"><i class="fa-solid ${it.i}"></i> ${it.t}</button>`).join('');
+  wrap.appendChild(pop);
+  const r = pop.getBoundingClientRect();
+  // product cards keep the button at the bottom, so their menu opens upward (clear of the bottom tabs)
+  if (wrap.closest('.adm-pcard__foot') || r.bottom > innerHeight - 8) pop.classList.add('open-up');
+  pop.addEventListener('click', e => { const it = e.target.closest('[data-menu]'); if (!it) return; closeAllActionMenus(); handler(it.dataset.menu); });
+}
+const menuBtn = `<div class="bill-card__more user-actions-menu-wrap adm-card-menu"><button type="button" class="kebab-btn" data-a="menu" aria-label="Actions"><i class="fa-solid fa-ellipsis-vertical"></i></button></div>`;
+
+/* ---- confirm dialog (same look as the app's other confirms) ---- */
+let CF = null;
+function confirmDialog({ title, lead = '', message, note = '', noteTone = 'warning', yes = 'Delete', no = 'Cancel', tone = 'danger', icon, locked = false } = {}) {
+  return new Promise(resolve => {
+    if (CF) CF.resolve(false);
+    CF = { resolve, locked };
+    $('admCfTitle').textContent = title || 'Are you sure?';
+    $('admCfLead').textContent = lead;
+    $('admCfLead').classList.toggle('hide', !lead);
+    $('admCfMsg').textContent = message || '';
+    $('admCfMsg').className = 'confirm-target' + (message ? '' : ' hide');
+    $('admCfNote').className = 'confirm-note confirm-note--' + noteTone + (note ? '' : ' hide');
+    $('admCfNoteText').textContent = note;
+    $('admCfIcon').className = 'confirm-icon confirm-icon--' + tone;
+    $('admCfIcon').innerHTML = `<i class="fa-solid ${icon || (tone === 'danger' ? 'fa-trash-can' : 'fa-triangle-exclamation')}"></i>`;
+    $('btnAdmCfYes').textContent = yes;
+    $('btnAdmCfYes').className = 'btn ' + (tone === 'danger' ? 'btn--danger' : tone === 'warning' ? 'btn--warning' : 'btn--primary');
+    $('btnAdmCfNo').textContent = no;
+    showOverlay($('adminConfirmOverlay'));
+  });
+}
+function resolveConfirm(v) { const c = CF; if (!c) return; CF = null; hideOverlay($('adminConfirmOverlay')); c.resolve(v); }
+const discardAsk = () => confirmDialog({ title: 'Discard Changes', lead: 'Leave without saving your changes?', message: '', note: 'Your unsaved changes will be lost.', yes: 'Discard', no: 'Keep editing', tone: 'warning', locked: true });
+
+/* =====================================================================
+   CATEGORIES
+   ===================================================================== */
+async function getCategories(force) {
+  if (S.cats && !force) return S.cats;
+  const { data, error } = await retryOn401(() => sb().from('store_categories').select('id,name,icon,display_order,store_products(count)').range(0, 999));
+  if (error) throw error;
+  S.cats = (data || []).map(c => ({ id: c.id, name: c.name, icon: c.icon, display_order: c.display_order, count: c.store_products?.[0]?.count || 0 }))
+    .sort((a, b) => b.display_order - a.display_order || a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || (a.id < b.id ? -1 : 1));
+  S.catById = new Map(S.cats.map(c => [c.id, c]));
+  return S.cats;
+}
+async function loadCategories() {
+  const gen = S.gen;
+  $('admCatLoading').classList.remove('hide'); $('admCatList').innerHTML = ''; $('admCatState').innerHTML = '';
+  try { await getCategories(true); } catch (e) {
+    console.error('Could not load categories', e);
+    if (gen !== S.gen) return;
+    $('admCatLoading').classList.add('hide');
+    $('admCatState').innerHTML = emptyHtml('triangle-exclamation', 'Unable to load categories', 'Check your connection and try again.', '<button type="button" class="btn btn--primary" data-retry="cats">Retry</button>');
+    return;
+  }
+  if (gen !== S.gen) return;
+  $('admCatLoading').classList.add('hide');
+  renderCategories();
+}
+function renderCategories() {
+  const q = sanitizeSearchTerm(S.catQ.trim()).toLowerCase();
+  const list = (S.cats || []).filter(c => {
+    const name = c.name.toLowerCase();
+    return !q || name.startsWith(q) || name.includes(` ${q}`);
+  });
+  $('admCatList').innerHTML = list.map(c => `
+    <article class="bill-card adm-ccard" data-id="${esc(c.id)}">
+      <span class="adm-ccard__ico">${c.icon?.name ? iconEl(c.icon.name) : '<i class="fa-solid fa-tag"></i>'}</span>
+      <span class="adm-ccard__txt"><b>${esc(c.name)}</b><small>${c.count} product${c.count === 1 ? '' : 's'} · Priority ${c.display_order}</small></span>
+      ${menuBtn}
+    </article>`).join('');
+  hydrateIcons($('admCatList'));
+  $('admCatState').innerHTML = list.length ? '' : (S.cats?.length
+    ? emptyHtml('magnifying-glass', 'No matching categories', 'Try a different search.')
+    : emptyHtml('layer-group', 'No categories yet', 'Add a category to organise your products.', '<button type="button" class="btn btn--primary" data-add="cat"><i class="fa-solid fa-plus"></i> Add category</button>'));
+}
+/* category editor */
+const catSnap = () => JSON.stringify([$('admCName').value, S.ced?.icon || '', $('admCOrder').value]);
+const isCatDirty = () => !!S.ced && catSnap() !== S.ced.snap;
+function renderCatIcon() {
+  const ic = S.ced?.icon || '';
+  $('btnAdmCIcon').classList.toggle('has-icon', !!ic);
+  $('admCIconName').textContent = ic ? ic.split(':')[1].replace(/-/g, ' ') : 'Choose an icon (optional)';
+  $('admCIconPrev').innerHTML = ic ? iconEl(ic) : '';
+  $('btnAdmCIconClear').classList.toggle('hide', !ic);
+  hydrateIcons($('admCIconPrev'));
+}
+function openCategoryEditor(id, onSaved) {
+  if (S.ced) return;
+  const row = id ? (S.cats || []).find(c => c.id === id) : null;
+  S.ced = { id: row?.id || null, icon: row?.icon?.name || '', onSaved: onSaved || null, snap: '' };
+  $('admCTitle').textContent = row ? 'Edit Category' : 'Add Category';
+  $('admCName').value = row?.name || '';
+  $('admCOrder').value = String(row?.display_order ?? 0);
+  ['admErrCName', 'admErrCOrder'].forEach(i => { $(i).textContent = ''; });
+  [$('admCName'), $('admCOrder')].forEach(i => i.classList.remove('input-error'));
+  renderCatIcon();
+  S.ced.snap = catSnap();
+  showOverlay($('adminCategoryEditorOverlay'));
+  if (!row) setTimeout(() => $('admCName').focus(), 150);
+}
+function closeCatEditorNow() { S.ced = null; hideOverlay($('adminCategoryEditorOverlay')); }
+async function requestCloseCatEditor() {
+  if (!S.ced || S.csaving) return;
+  if (isCatDirty() && !(await discardAsk())) return;
+  closeCatEditorNow();
+}
+async function saveCategory() {
+  const ced = S.ced;
+  if (S.csaving || !ced) return;
+  const name = $('admCName').value.trim().replace(/\s+/g, ' ');
+  const oRaw = $('admCOrder').value.trim(), order = oRaw === '' ? 0 : Number(oRaw);
+  let bad = false;
+  ['admErrCName', 'admErrCOrder'].forEach(i => { $(i).textContent = ''; });
+  [$('admCName'), $('admCOrder')].forEach(i => i.classList.remove('input-error'));
+  if (!name) { $('admErrCName').textContent = 'Category name is required.'; $('admCName').classList.add('input-error'); bad = true; }
+  if (!/^\d{0,10}$/.test(oRaw) || order > MAX_INT) { $('admErrCOrder').textContent = 'Enter a whole number from 0 upwards.'; $('admCOrder').classList.add('input-error'); bad = true; }
+  if (bad) return;
+  const payload = { name, icon: ced.icon ? { name: ced.icon } : null, display_order: order };
+  S.csaving = true; showActionLoader('Saving category…');
+  try {
+    const q = ced.id ? sb().from('store_categories').update(payload).eq('id', ced.id).select('id,name,icon,display_order')
+      : sb().from('store_categories').insert(payload).select('id,name,icon,display_order');
+    const { data, error } = await q;
+    if (error) throw error;
+    if (!data || data.length !== 1) throw new Error('No row saved');
+    await getCategories(true).catch(() => {});
+    closeCatEditorNow();
+    toast(ced.id ? 'Category updated' : 'Category added', 'success');
+    if (S.section === 'categories') renderCategories();
+    fillCategoryFilter();
+    ced.onSaved && ced.onSaved(data[0]);
+  } catch (err) {
+    console.error('Save category failed', err);
+    if (err?.code === '23505') { $('admErrCName').textContent = 'A category with this name already exists.'; $('admCName').classList.add('input-error'); }
+    else toast('Could not save the category. Please try again.', 'error');
+  } finally { S.csaving = false; hideActionLoader(); }
+}
+async function deleteCategory(id) {
+  const c = (S.cats || []).find(x => x.id === id);
+  if (!c) return;
+  const ok = await confirmDialog({
+    title: 'Delete Category',
+    lead: 'Delete this category permanently?',
+    message: c.name,
+    note: c.count ? ` ${c.count} product${c.count === 1 ? ' will' : 's will'} become uncategorised, not deleted.`.trim() : 'This cannot be undone.'
+  });
+  if (!ok) return;
+  showActionLoader('Deleting category…');
+  try {
+    const { data, error } = await sb().from('store_categories').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!data || !data.length) throw new Error('Nothing deleted');
+    await getCategories(true).catch(() => {});
+    hideActionLoader(); toast('Category deleted', 'success');
+    renderCategories(); fillCategoryFilter();
+  } catch (err) { console.error('Delete category failed', err); hideActionLoader(); toast('Could not delete the category.', 'error'); }
+}
+
+/* =====================================================================
+   PRODUCT FILTER TOGGLE — same behaviour as the History search button
+   ===================================================================== */
+function updateProdToggle() {
+  const btn = $('btnAdmFilterToggle'), row = $('admFilterRow');
+  if (!btn || !row) return;
+  const active = !row.classList.contains('hide') || !!$('admSearch').value.trim()
+    || !!($('admFCat').value || $('admFStock').value || $('admFVis').value) || $('admFSort').value !== 'default';
+  btn.innerHTML = `<i class="fa-solid fa-${active ? 'xmark' : 'arrow-down-wide-short'}"></i>`;
+  btn.classList.toggle('active', active);
+  btn.classList.toggle('is-clear', active);
+  const label = active ? 'Clear product search and filters' : 'Show product filters';
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+}
+function clearProdFilters() {
+  clearTimeout(S.prod.timer);
+  closeDD();
+  $('admSearch').value = ''; S.prod.q = '';
+  [['admFCat', ''], ['admFStock', ''], ['admFVis', ''], ['admFSort', 'default']].forEach(([i, v]) => { const n = $(i); n.value = v; syncDD(n); });
+  $('admFilterRow').classList.add('hide');
+  updateProdToggle();
+}
+function toggleProdFilters() {
+  if ($('btnAdmFilterToggle').classList.contains('is-clear')) { clearProdFilters(); loadProducts(true); return; }
+  $('admFilterRow').classList.remove('hide');
+  updateProdToggle();
+}
+
+/* =====================================================================
+   PRODUCTS — cards, filters, pagination
+   ===================================================================== */
+function stockBadge(n) {
+  if (n == null) return '';
+  if (n === 0) return '<span class="badge badge--rejected">Out of stock</span>';
+  if (n < 0) return '<span class="badge badge--approved">In stock</span>';
+  return n <= 5 ? `<span class="badge badge--pending">Only ${n} left</span>` : `<span class="badge badge--approved">${n} in stock</span>`;
+}
+const pctOff = (price, sale) => Math.max(1, Math.round((1 - Number(sale) / Number(price)) * 100));
+const priceHtml = p => p.sale_price != null ? `<b>${money(p.sale_price)}</b><s>${money(p.price)}</s><span class="badge badge--approved">${pctOff(p.price, p.sale_price)}% off</span>` : `<b>${money(p.price)}</b>`;
+function fillCategoryFilter() {
+  const sel = $('admFCat');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">All categories</option><option value="none">Uncategorised</option>' + (S.cats || []).map(c => `<option value="${esc(c.id)}"${c.icon?.name ? ` data-icon="${esc(c.icon.name)}"` : ''}>${esc(c.name)}</option>`).join('');
+  sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
+  syncDD(sel);
+}
+const SORTS = { default: [['display_order', false], ['created_at', false]], new: [['created_at', false]], old: [['created_at', true]], low: [['price', true]], high: [['price', false]] };
+async function loadProducts(reset) {
+  const gen = ++S.gen, P = S.prod;
+  if (reset) P.page = 1;
+  closeAllActionMenus();
+  $('admProdLoading').classList.remove('hide'); $('admProdList').innerHTML = ''; $('admProdState').innerHTML = ''; $('admProdPag').classList.add('hide');
+  try {
+    await getCategories().catch(() => null); fillCategoryFilter();
+    const run = () => {
+      let q = sb().from('store_products').select('id,category_id,name,short_description,images,price,sale_price,stock_status,warranty,is_visible,display_order,created_at', { count: 'exact' });
+      for (const [k, asc] of SORTS[$('admFSort').value] || SORTS.default) q = q.order(k, { ascending: asc });
+      q = q.order('id', { ascending: false });
+      const term = sanitizeSearchTerm(P.q);
+      if (term) q = q.or(`name.ilike.${term}%,name.ilike.% ${term}%`);
+      const cat = $('admFCat').value;
+      if (cat === 'none') q = q.is('category_id', null); else if (cat) q = q.eq('category_id', cat);
+      const vis = $('admFVis').value; if (vis) q = q.eq('is_visible', vis === 'visible');
+      const st = $('admFStock').value;
+      if (st === 'out') q = q.eq('stock_status', 0); else if (st === 'in') q = q.neq('stock_status', 0); else if (st === 'qty') q = q.gt('stock_status', 0); else if (st === 'none') q = q.is('stock_status', null);
+      return q.range((P.page - 1) * PAGE_SIZE, P.page * PAGE_SIZE - 1);
+    };
+    const res = await retryOn401(run);
+    if (gen !== S.gen) return;
+    if (res.error) throw res.error;
+    P.total = res.count ?? 0; P.items = res.data || [];
+    const last = Math.max(1, Math.ceil(P.total / PAGE_SIZE));
+    if (P.page > last) { P.page = last; return loadProducts(); }
+    $('admProdLoading').classList.add('hide');
+    renderProducts();
+  } catch (err) {
+    console.error('Could not load products', err);
+    if (gen !== S.gen) return;
+    $('admProdLoading').classList.add('hide');
+    $('admProdState').innerHTML = emptyHtml('triangle-exclamation', 'Unable to load products', 'Check your connection and try again.', '<button type="button" class="btn btn--primary" data-retry="prods">Retry</button>');
+  }
+}
+function productCard(p) {
+  const cat = S.catById.get(p.category_id), main = p.images?.[0];
+  const img = imagePlaceholder() + (main ? `<img class="adm-managed-img" data-path="${esc(main)}" alt="" loading="lazy" decoding="async">` : '');
+  const tags = (cat ? `<span class="badge badge--cat">${cat.icon?.name ? iconEl(cat.icon.name) : ''}<span class="adm-cat-label">${esc(cat.name)}</span></span>` : '');
+  return `<article class="bill-card adm-pcard${p.is_visible ? '' : ' is-hidden'}" data-id="${esc(p.id)}">
+    <div class="adm-pcard__top">
+      <div class="adm-pcard__img">${img}${p.is_visible ? '' : '<span class="adm-pcard__hidden-icon" role="img" aria-label="Hidden product"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i></span>'}${stockBadge(p.stock_status)}</div>
+      <div class="adm-pcard__body">
+        <b class="adm-pcard__name">${esc(p.name)}</b>
+        ${p.short_description ? `<p class="adm-pcard__sub">${esc(p.short_description)}</p>` : ''}
+        ${tags ? `<div class="adm-pcard__tags">${tags}</div>` : ''}
+      </div>
+    </div>
+    <div class="adm-pcard__foot"><div class="adm-price">${priceHtml(p)}</div>${menuBtn}</div>
+  </article>`;
+}
+function renderProducts() {
+  const P = S.prod, list = $('admProdList');
+  list.innerHTML = P.items.map(productCard).join('');
+  hydrateImages(list); hydrateIcons(list);
+  const filtered = !!(P.q || $('admFCat').value || $('admFStock').value || $('admFVis').value);
+  $('admProdState').innerHTML = P.items.length ? '' : emptyHtml(filtered ? 'filter-circle-xmark' : 'box-open', filtered ? 'No products found' : 'No products yet',
+    filtered ? 'Try changing your search or filters.' : 'Add your first product to show it in the store.', filtered ? '' : '<button type="button" class="btn btn--primary" data-add="prod"><i class="fa-solid fa-plus"></i> Add product</button>');
+  renderPagination($('admProdPag'), $('admProdPagControls'), $('admProdPagInfo'), P.page, PAGE_SIZE, P.total);
+}
+async function toggleVisibility(id) {
+  const p = S.prod.items.find(x => x.id === id); if (!p) return;
+  const next = !p.is_visible;
+  showActionLoader(next ? 'Showing product…' : 'Hiding product…');
+  try {
+    const { data, error } = await sb().from('store_products').update({ is_visible: next }).eq('id', id).select('id');
+    if (error) throw error;
+    if (!data || data.length !== 1) throw new Error('Not updated');
+    hideActionLoader(); toast(next ? 'Product is now visible' : 'Product hidden', 'success');
+    loadProducts();
+  } catch (err) { console.error(err); hideActionLoader(); toast('Could not change visibility.', 'error'); }
+}
+async function fetchFullProduct(id) {
+  const { data, error } = await retryOn401(() => sb().from('store_products').select('*').eq('id', id).maybeSingle());
+  if (error) throw error;
+  if (!data) throw new Error('Product not found');
+  return data;
+}
+async function deleteProduct(id) {
+  const p = S.prod.items.find(x => x.id === id); if (!p) return;
+  const ok = await confirmDialog({ title: 'Delete Product', lead: 'Delete this product permanently?', message: p.name, note: 'Product photos will also be removed. This can’t be undone.', noteTone: 'warning' });
+  if (!ok) return;
+  showActionLoader('Deleting product…');
+  const paths = new Set(p.images || []);
+  try { const { data: files } = await sb().storage.from(BUCKET).list(id, { limit: 1000 }); (files || []).forEach(f => { if (f?.name) paths.add(`${id}/${f.name}`); }); } catch (e) { /* best effort */ }
+  try {
+    const { data, error } = await sb().from('store_products').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!data || !data.length) throw new Error('Nothing deleted');
+  } catch (err) { console.error(err); hideActionLoader(); toast('Could not delete the product.', 'error'); return; }
+  let failed = false;
+  if (paths.size) {
+    showActionLoader('Removing photos…');
+    const arr = [...paths];
+    const { data, error } = await sb().storage.from(BUCKET).remove(arr);
+    if (error || (data?.length || 0) < arr.length) { failed = true; console.warn('Photo cleanup incomplete', error, data); }
+  }
+  hideActionLoader();
+  if (failed) toast('Product deleted, but some photos could not be removed.', 'warning', 6000); else toast('Product deleted', 'success');
+  getCategories(true).catch(() => {});
+  loadProducts();
+}
+
+/* =====================================================================
+   IMAGE PIPELINE — square crop (the app's Cropper.js) → WebP
+   ===================================================================== */
+let CR = null;
+function cropFile(file, { index = 1, total = 1 } = {}) {
+  return new Promise(resolve => {
+    if (!window.Cropper) { toast('Image crop tool could not load. Check your internet connection.', 'error', 6000); resolve({ action: 'cancel' }); return; }
+    if (CR) finishCrop({ action: 'cancel' });
+    const img = $('admCropImage');
+    CR = { resolve, cropper: null, url: URL.createObjectURL(file), busy: false };
+    $('admCropCount').textContent = total > 1 ? `Photo ${index} of ${total}` : '';
+    $('btnAdmCropSkip').classList.toggle('hide', !(total > 1 && index < total));
+    $('btnAdmCropUse').disabled = true;
+    $('adminCropOverlay').hidden = false;
+    syncPopOpenState();
+    img.onload = () => {
+      if (!CR) return;
+      CR.cropper = new Cropper(img, { aspectRatio: 1, viewMode: 1, dragMode: 'move', autoCropArea: 0.92, responsive: true, restore: false, guides: true, center: true, highlight: false, cropBoxMovable: true, cropBoxResizable: true, toggleDragModeOnDblclick: false, background: false, minCropBoxWidth: 80, minCropBoxHeight: 80 });
+      $('btnAdmCropUse').disabled = false;
+    };
+    img.onerror = () => { toast('Could not open this image. Choose another one.', 'error'); finishCrop({ action: 'skip' }); };
+    img.src = CR.url;
+  });
+}
+function finishCrop(result) {
+  const c = CR; if (!c) return; CR = null;
+  try { c.cropper && c.cropper.destroy(); } catch (e) { /* ignore */ }
+  const img = $('admCropImage'); img.onload = img.onerror = null; img.removeAttribute('src');
+  URL.revokeObjectURL(c.url);
+  $('adminCropOverlay').hidden = true;
+  
+  syncPopOpenState();
+  c.resolve(result);
+}
+async function isWebp(blob) {
+  try { const b = new Uint8Array(await blob.slice(0, 12).arrayBuffer()); const s = String.fromCharCode(...b); return s.startsWith('RIFF') && s.slice(8, 12) === 'WEBP'; } catch (e) { return false; }
+}
+async function canvasToWebp(canvas) {
+  let quality = 0.85, cv = canvas, scale = 1;
+  for (let i = 0; i < 10; i++) {
+    const blob = await new Promise(r => cv.toBlob(r, 'image/webp', quality));
+    if (!blob || blob.type !== 'image/webp' || !(await isWebp(blob))) throw new Error('WEBP_UNSUPPORTED');
+    if (blob.size <= MAX_BYTES) return blob;
+    if (quality > 0.55) quality = Math.max(0.5, quality - 0.12);
+    else { scale *= 0.85; const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(canvas.width * scale)); c.height = Math.max(1, Math.round(canvas.height * scale)); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); cv = c; }
+  }
+  throw new Error('TOO_LARGE');
+}
+async function useCrop() {
+  if (!CR || CR.busy || !CR.cropper) return;
+  CR.busy = true; showActionLoader('Processing photo…');
+  try {
+    const canvas = CR.cropper.getCroppedCanvas({ maxWidth: MAX_PX, maxHeight: MAX_PX, imageSmoothingEnabled: true, imageSmoothingQuality: 'high', fillColor: '#ffffff' });
+    if (!canvas) throw new Error('NO_CANVAS');
+    const blob = await canvasToWebp(canvas);
+    hideActionLoader();
+    finishCrop({ action: 'use', blob });
+  } catch (err) {
+    hideActionLoader();
+    console.error('Crop failed', err);
+    if (CR) { CR.busy = false; }
+    toast(err.message === 'WEBP_UNSUPPORTED' ? 'This browser cannot create WebP images. Please update it.' : err.message === 'TOO_LARGE' ? 'This photo is too large to compress under 5 MB.' : 'Could not process this photo.', 'error', 5000);
+  }
+}
+
+/* =====================================================================
+   PRODUCT EDITOR
+   ===================================================================== */
+const BLOCK_TYPES = { text: ['align-left', 'Text', 'Enter text…'], textarea: ['align-justify', 'Text area', 'Write multiple lines…'], heading: ['heading', 'Heading', 'Heading…'], bullet: ['list-ul', 'Bullet point', 'Bullet point…'], icon: ['icons', 'Icon + text', 'Text next to the icon…'] };
+const normBlock = b => ({ k: uid(), type: b?.type === 'text' && /[\r\n]/.test(String(b?.text ?? '')) ? 'textarea' : BLOCK_TYPES[b?.type] ? b.type : 'text', text: String(b?.text ?? ''), icon: iconOk(b?.icon) ? b.icon : '' });
+function fillCatSelect(selected) {
+  const sel = $('admPCat');
+  sel.innerHTML = '<option value="">No category</option>' + (S.cats || []).map(c => `<option value="${esc(c.id)}"${c.icon?.name ? ` data-icon="${esc(c.icon.name)}"` : ''}>${esc(c.name)}</option>`).join('');
+  sel.value = selected && S.catById.has(selected) ? selected : '';
+  enhanceSelect(sel); syncDD(sel);
+}
+function readForm() {
+  const ed = S.ed;
+  return {
+    name: $('admPName').value, cat: $('admPCat').value, short: $('admPShort').value,
+    disc: $('admPDiscount').checked, price: $('admPPrice').value, sale: $('admPSale').value,
+    stockOn: $('admStockOn').checked, stock: $('admStockMode').value, qty: $('admPQty').value,
+    warrOn: $('admPWarrantyOn').checked, warr: $('admPWarranty').value, vis: $('admPVisible').checked, order: $('admPOrder').value,
+    blocks: ed ? ed.blocks.map(b => [b.type, b.text, b.type === 'icon' ? b.icon : '']) : [], photos: ed ? ed.photos.map(p => p.key) : []
+  };
+}
+const isEditorDirty = () => !!S.ed && JSON.stringify(readForm()) !== S.ed.snap;
+function updateForm() {
+  const v = readForm();
+  $('admSaleWrap').classList.toggle('hide', !v.disc);
+  $('admPricePair').classList.toggle('field-group--pair', v.disc);
+  $('admPPrice').placeholder = v.disc ? 'Original price *' : 'Price *';
+  const price = parseMoney(v.price), sale = parseMoney(v.sale);
+  const show = v.disc && price > 0 && sale > 0 && sale < price;
+  $('admOffHint').classList.toggle('hide', !show);
+  if (show) $('admOffHint').textContent = `${pctOff(price, sale)}% off`;
+  $('admStockWrap').classList.toggle('hide', !v.stockOn);
+  $('admQtyWrap').classList.toggle('hide', !(v.stockOn && v.stock === 'qty'));
+  $('admWarrantyWrap').classList.toggle('hide', !v.warrOn);
+}
+function clearErrors() {
+  qsa('#adminProductEditorOverlay .adm-err').forEach(e => { e.textContent = ''; });
+  qsa('#adminProductEditorOverlay .input-error').forEach(e => e.classList.remove('input-error'));
+}
+async function openProductEditor(id) {
+  if (S.ed) return;
+  let row = null;
+  showActionLoader(id ? 'Loading product…' : 'Opening…');
+  try { await getCategories().catch(() => {}); if (id) row = await fetchFullProduct(id); }
+  catch (err) { console.error(err); hideActionLoader(); toast('Could not load the product. Please try again.', 'error'); return; }
+  hideActionLoader();
+  const ed = S.ed = {
+    mode: row ? 'edit' : 'create', id: row ? row.id : uid(), orig: row, snap: '', replaceKey: null,
+    blocks: (Array.isArray(row?.description) ? row.description : []).map(normBlock),
+    photos: (row?.images || []).map(p => ({ key: uid(), kind: 'existing', path: p, url: urlOf(p) }))
+  };
+  $('admPTitle').textContent = row ? 'Edit Product' : 'Add Product';
+  $('btnAdmPSave').innerHTML = `<i class="fa-solid fa-check"></i> ${row ? 'Save changes' : 'Save'}`;
+  $('admPName').value = row?.name || '';
+  fillCatSelect(row?.category_id || '');
+  $('admPShort').value = row?.short_description || '';
+  const disc = !!row && row.sale_price != null;
+  $('admPDiscount').checked = disc;
+  $('admPPrice').value = row ? Number(row.price).toFixed(2) : '';
+  $('admPSale').value = disc ? Number(row.sale_price).toFixed(2) : '';
+  $('admStockOn').checked = !row || row.stock_status != null;
+  $('admStockMode').value = row && row.stock_status != null ? (row.stock_status === 0 ? 'out' : row.stock_status < 0 ? 'in' : 'qty') : 'in';
+  enhanceSelect($('admStockMode')); syncDD($('admStockMode'));
+  $('admPQty').value = row && row.stock_status > 0 ? String(row.stock_status) : '';
+  $('admPWarrantyOn').checked = !!(row && row.warranty);
+  $('admPWarranty').value = row?.warranty || '';
+  $('admPVisible').checked = row ? !!row.is_visible : true;
+  $('admPOrder').value = String(row?.display_order ?? 0);
+  clearErrors(); updateForm(); renderBlocks(); renderPhotos();
+  ed.snap = JSON.stringify(readForm());
+  showOverlay($('adminProductEditorOverlay'));
+  $('admPBody').scrollTop = 0;
+  if (!row) setTimeout(() => $('admPName').focus(), 150);
+
+}
+function disposePhotos(ed) { (ed?.photos || []).forEach(p => { if (p.kind === 'new' && p.url) URL.revokeObjectURL(p.url); }); }
+function closeEditorNow() { closeDD(); disposePhotos(S.ed); S.ed = null; hideOverlay($('adminProductEditorOverlay')); }
+async function requestCloseEditor() {
+  if (!S.ed || S.saving) return;
+  if (isEditorDirty() && !(await discardAsk())) return;
+  closeEditorNow();
+}
+
+/* ---- photos ---- */
+function renderPhotos() {
+  const ed = S.ed; if (!ed) return;
+  const ph = ed.photos, last = ph.length - 1;
+  $('admPhotoCount').textContent = `${ph.length} / ${MAX_PHOTOS}`;
+  $('admPhotos').innerHTML = ph.map((p, i) => `
+    <div class="adm-ph${i === 0 ? ' is-main' : ''}" data-k="${p.key}">
+      ${imagePlaceholder()}${p.url ? `<img class="adm-managed-img" src="${esc(p.url)}" alt="Photo ${i + 1}" draggable="false">` : p.path ? `<img class="adm-managed-img" data-path="${esc(p.path)}" alt="Photo ${i + 1}" draggable="false">` : ''}
+      <button type="button" class="adm-ph__star${i === 0 ? ' is-on' : ''}" data-pact="main" ${i === 0 ? 'disabled' : ''} aria-label="${i === 0 ? 'Main photo' : 'Make main photo'}"><i class="fa-solid fa-star"></i></button>
+      <button type="button" class="adm-ph__x" data-pact="remove" aria-label="Remove photo"><i class="fa-solid fa-xmark"></i></button>
+      ${i === 0 ? '<span class="adm-ph__badge">Main</span>' : ''}${p.kind === 'new' ? '<span class="adm-ph__new">New</span>' : ''}
+      <div class="adm-ph__bar">
+        <button type="button" data-pact="left" ${i === 0 ? 'disabled' : ''} aria-label="Move left"><i class="fa-solid fa-chevron-left"></i></button>
+        <button type="button" data-pact="edit" aria-label="${p.kind === 'new' ? 'Re-crop' : 'Replace'}" title="${p.kind === 'new' ? 'Re-crop' : 'Replace'}"><i class="fa-solid ${p.kind === 'new' ? 'fa-crop-simple' : 'fa-arrows-rotate'}"></i></button>
+        <button type="button" data-pact="right" ${i === last ? 'disabled' : ''} aria-label="Move right"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+    </div>`).join('') + (ph.length < MAX_PHOTOS ? '<button type="button" class="adm-ph-add" data-pact="add"><i class="fa-solid fa-camera"></i>Add photo</button>' : '');
+  hydrateImages($('admPhotos'));
+}
+function onPhotoAction(e) {
+  const btn = e.target.closest('[data-pact]'), ed = S.ed;
+  if (!btn || !ed || S.saving) return;
+  const act = btn.dataset.pact;
+  if (act === 'add') { $('admPhotoInput').value = ''; $('admPhotoInput').click(); return; }
+  const i = ed.photos.findIndex(p => p.key === btn.closest('.adm-ph')?.dataset.k);
+  if (i < 0) return;
+  const p = ed.photos[i], swap = j => { if (j >= 0 && j < ed.photos.length) [ed.photos[i], ed.photos[j]] = [ed.photos[j], ed.photos[i]]; };
+  if (act === 'main' && i > 0) { ed.photos.splice(i, 1); ed.photos.unshift(p); }
+  else if (act === 'left') swap(i - 1);
+  else if (act === 'right') swap(i + 1);
+  else if (act === 'remove') { if (p.kind === 'new' && p.url) URL.revokeObjectURL(p.url); ed.photos.splice(i, 1); }
+  else if (act === 'edit') {
+    if (p.kind === 'new' && p.src) { recropPhoto(p); return; }
+    ed.replaceKey = p.key; $('admPhotoReplaceInput').value = ''; $('admPhotoReplaceInput').click(); return;
+  }
+  renderPhotos();
+}
+function pickableFiles(list) {
+  const ok = [], bad = [];
+  Array.from(list || []).forEach(f => (['image/jpeg', 'image/png', 'image/webp'].includes(f.type) && f.size <= 40 * 1024 * 1024 ? ok : bad).push(f));
+  if (bad.length) toast(`${bad.length} file${bad.length === 1 ? ' was' : 's were'} skipped. Use JPG, PNG or WebP images up to 40 MB.`, 'warning', 4500);
+  return ok;
+}
+async function addPhotos(fileList) {
+  const ed = S.ed; if (!ed) return;
+  let files = pickableFiles(fileList); if (!files.length) return;
+  const room = MAX_PHOTOS - ed.photos.length;
+  if (room <= 0) { toast(`You can add up to ${MAX_PHOTOS} photos.`, 'warning'); return; }
+  if (files.length > room) { toast(`Only ${room} more photo${room === 1 ? '' : 's'} can be added. Extra files were ignored.`, 'warning', 4500); files = files.slice(0, room); }
+  for (let i = 0; i < files.length; i++) {
+    const res = await cropFile(files[i], { index: i + 1, total: files.length });
+    if (S.ed !== ed || res.action === 'cancel') break;
+    if (res.action !== 'use') continue;
+    ed.photos.push({ key: uid(), kind: 'new', blob: res.blob, url: URL.createObjectURL(res.blob), src: files[i] });
+    renderPhotos();
+  }
+}
+async function recropPhoto(p) {
+  const ed = S.ed, res = await cropFile(p.src);
+  if (S.ed !== ed || res.action !== 'use') return;
+  if (p.url) URL.revokeObjectURL(p.url);
+  p.blob = res.blob; p.url = URL.createObjectURL(res.blob); renderPhotos();
+}
+async function replacePhoto(file) {
+  const ed = S.ed, p = ed?.photos.find(x => x.key === ed.replaceKey);
+  if (ed) ed.replaceKey = null;
+  if (!p) return;
+  const files = pickableFiles([file]); if (!files.length) return;
+  const res = await cropFile(files[0]);
+  if (S.ed !== ed || res.action !== 'use') return;
+  if (p.kind === 'new' && p.url) URL.revokeObjectURL(p.url);
+  Object.assign(p, { kind: 'new', path: null, blob: res.blob, url: URL.createObjectURL(res.blob), src: files[0] });
+  renderPhotos();
+}
+
+/* ---- description blocks ---- */
+function renderBlocks(focusKey) {
+  const ed = S.ed; if (!ed) return;
+  const box = $('admBlocks'), n = ed.blocks.length, last = n - 1;
+  $('admBlkCount').textContent = n ? `${n} block${n === 1 ? '' : 's'}` : '';
+  if (!n) { box.innerHTML = ''; return; }
+  box.innerHTML = ed.blocks.map((b, i) => `
+    <div class="adm-blk adm-blk--${b.type}" data-k="${b.k}">
+      <div class="adm-blk__top">
+        <span class="adm-blk__type"><i class="fa-solid fa-${BLOCK_TYPES[b.type][0]}"></i> ${BLOCK_TYPES[b.type][1]}</span>
+        <button type="button" class="btn btn--ghost btn--sm" data-bact="up" ${i === 0 ? 'disabled' : ''} aria-label="Move up"><i class="fa-solid fa-arrow-up"></i></button>
+        <button type="button" class="btn btn--ghost btn--sm" data-bact="down" ${i === last ? 'disabled' : ''} aria-label="Move down"><i class="fa-solid fa-arrow-down"></i></button>
+        <button type="button" class="row-action-btn delete" data-bact="del" aria-label="Delete block"><i class="fa-solid fa-trash-can"></i></button>
+      </div>
+      <div class="adm-blk__row field">
+        ${b.type === 'icon' ? `<button type="button" class="adm-iconpick${b.icon ? ' has-icon' : ''}" data-bact="icon" aria-label="Choose icon">${b.icon ? iconEl(b.icon) : '<i class="fa-solid fa-plus"></i>'}</button>${b.icon ? '<button type="button" class="row-action-btn delete" data-bact="remove-icon" aria-label="Remove icon"><i class="fa-solid fa-xmark"></i></button>' : ''}` : ''}
+        ${(b.type === 'textarea' || /[\r\n]/.test(b.text)) ? `<textarea rows="3" data-btext placeholder="${BLOCK_TYPES[b.type][2]}" aria-label="${BLOCK_TYPES[b.type][1]}">${esc(b.text)}</textarea>` : `<input type="text" data-btext placeholder="${BLOCK_TYPES[b.type][2]}" aria-label="${BLOCK_TYPES[b.type][1]}" value="${esc(b.text)}">`}
+      </div>
+    </div>`).join('');
+  qsa('textarea', box).forEach(autosize);
+  hydrateIcons(box);
+  if (focusKey) box.querySelector(`.adm-blk[data-k="${focusKey}"] [data-btext]`)?.focus();
+}
+function onBlockClick(e) {
+  const ed = S.ed; if (!ed || S.saving) return;
+  const el = e.target.closest('.adm-blk'), a = e.target.closest('[data-bact]');
+  if (!el || !a) return;
+  const i = ed.blocks.findIndex(b => b.k === el.dataset.k); if (i < 0) return;
+  const b = ed.blocks[i], act = a.dataset.bact;
+  if (act === 'up' && i > 0) { [ed.blocks[i - 1], ed.blocks[i]] = [ed.blocks[i], ed.blocks[i - 1]]; renderBlocks(); }
+  else if (act === 'down' && i < ed.blocks.length - 1) { [ed.blocks[i + 1], ed.blocks[i]] = [ed.blocks[i], ed.blocks[i + 1]]; renderBlocks(); }
+  else if (act === 'del') { ed.blocks.splice(i, 1); renderBlocks(); }
+  else if (act === 'remove-icon') { b.icon = ''; renderBlocks(); }
+  else if (act === 'icon') openIconPicker(b.icon, id => { if (S.ed === ed) { b.icon = id || ''; renderBlocks(); } });
+}
+const descriptionJson = blocks => blocks.filter(b => b.text.trim()).map(b => { const o = { type: b.type === 'textarea' ? 'text' : b.type }; if (b.type === 'icon' && b.icon) o.icon = b.icon; o.text = b.text.trim(); return o; });
+
+/* ---- validation + save ---- */
+const parseMoney = s => { const t = String(s).trim().replace(/,/g, ''); return /^\d+(\.\d{1,2})?$/.test(t) ? Number(t) : NaN; };
+function validateEditor() {
+  const v = readForm(), errs = {};
+  const name = v.name.trim();
+  if (!name) errs.Name = 'Product name is required.';
+  const price = parseMoney(v.price);
+  if (!(price > 0 && price <= MAX_PRICE)) errs.Price = 'Enter a valid price above 0 (up to 2 decimals).';
+  let sale = null;
+  if (v.disc) {
+    sale = parseMoney(v.sale);
+    if (!(sale > 0 && sale <= MAX_PRICE)) errs.Sale = 'Enter a valid selling price above 0.';
+    else if (!errs.Price && !(sale < price)) errs.Sale = 'Selling price must be lower than the original price.';
+  }
+  let stock = null;
+  if (v.stockOn) {
+    if (v.stock === 'out') stock = 0; else if (v.stock === 'in') stock = -1;
+    else { const q = v.qty.trim(); if (!/^\d{1,5}$/.test(q) || Number(q) < 1 || Number(q) > 99999) errs.Qty = 'Enter a whole number from 1 to 99,999.'; else stock = Number(q); }
+  }
+  if (v.warrOn && !v.warr.trim()) errs.Warranty = 'Enter the warranty details, or turn Warranty off.';
+  const oRaw = v.order.trim(), order = oRaw === '' ? 0 : Number(oRaw);
+  if (!/^\d{0,10}$/.test(oRaw) || order > MAX_INT) errs.Order = 'Enter a whole number from 0 upwards.';
+  return { errs, row: { category_id: v.cat || null, name, short_description: v.short.trim(), description: descriptionJson(S.ed.blocks), price, sale_price: v.disc ? sale : null, stock_status: stock, warranty: v.warrOn ? v.warr.trim() : null, is_visible: v.vis, display_order: order } };
+}
+const ERR_FIELD = { Name: 'admPName', Price: 'admPPrice', Sale: 'admPSale', Qty: 'admPQty', Warranty: 'admPWarranty', Order: 'admPOrder' };
+function showErrors(errs) {
+  clearErrors();
+  let first = null;
+  Object.keys(errs).forEach(k => { const i = $(ERR_FIELD[k]); i.classList.add('input-error'); if (!first) first = i; });
+  if (first) { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => first.focus({ preventScroll: true }), 250); }
+}
+async function removeFromStorage(paths) {
+  if (!paths.length) return true;
+  const { data, error } = await sb().storage.from(BUCKET).remove(paths);
+  return !error && (data?.length || 0) >= paths.length;
+}
+// After a failed save: see what really reached the database, then delete only files nothing references.
+async function recoverAfterFailure(id, uploaded, isNew) {
+  const res = { rowSaved: false, unverified: false };
+  if (!uploaded.length && !isNew) return res;
+  const { data, error } = await sb().from('store_products').select('id,images').eq('id', id).maybeSingle();
+  if (error) { res.unverified = uploaded.length > 0; return res; }
+  const ref = new Set(data?.images || []);
+  res.rowSaved = isNew ? !!data : uploaded.length > 0 && uploaded.every(p => ref.has(p));
+  const unused = uploaded.filter(p => !ref.has(p));
+  if (unused.length) await removeFromStorage(unused);
+  return res;
+}
+async function saveProduct() {
+  const ed = S.ed; if (S.saving || !ed) return;
+  const { errs, row } = validateEditor();
+  if (Object.keys(errs).length) {
+    showErrors(errs);
+    // Red border only on the fields; the toast says why (empty field first, otherwise the first rule broken).
+    const empty = Object.keys(errs).some(k => !$(ERR_FIELD[k]).value.trim());
+    toast(empty ? 'Please fill the required fields.' : Object.values(errs)[0], 'error');
+    return;
+  }
+  clearErrors();
+  S.saving = true; 
+  const isNew = ed.mode === 'create', id = ed.id, uploaded = [];
+  let finalPaths = [], failure = null;
+  try {
+    const fresh = ed.photos.filter(p => p.kind === 'new'), byKey = new Map();
+    let n = 0;
+    for (const p of fresh) {
+      showActionLoader(`Uploading photos (${++n}/${fresh.length})…`);
+      const path = `${id}/${uid()}.webp`;
+      const { error } = await sb().storage.from(BUCKET).upload(path, p.blob, { contentType: 'image/webp', upsert: false, cacheControl: '31536000' });
+      if (error) throw error;
+      uploaded.push(path); byKey.set(p.key, path);
+    }
+    finalPaths = ed.photos.map(p => p.kind === 'new' ? byKey.get(p.key) : p.path);
+    row.images = finalPaths;
+    showActionLoader('Saving product…');
+    if (isNew) { const { error } = await sb().from('store_products').insert({ id, ...row }); if (error) throw error; }
+    else { const { data, error } = await sb().from('store_products').update(row).eq('id', id).select('id'); if (error) throw error; if (!data || data.length !== 1) throw new Error('The product was not updated'); }
+  } catch (err) { failure = err; console.error('Save product failed', err); }
+  if (failure) {
+    showActionLoader('Checking what was saved…');
+    let rec = { rowSaved: false, unverified: false };
+    try { rec = await recoverAfterFailure(id, uploaded, isNew); } catch (e) { rec.unverified = uploaded.length > 0; }
+    if (!rec.rowSaved) {
+      hideActionLoader(); S.saving = false; 
+      toast(rec.unverified ? 'Could not save, and uploaded photos could not be checked. Your entries are kept — try again.' : 'Could not save the product. Your entries are kept — please try again.', 'error', 5500);
+      return;
+    }
+  }
+  let cleanupFailed = false;
+  if (!isNew) {
+    const removed = (ed.orig?.images || []).filter(p => !finalPaths.includes(p));
+    if (removed.length) { showActionLoader('Cleaning up old photos…'); cleanupFailed = !(await removeFromStorage(removed)); }
+  }
+  S.saving = false; hideActionLoader(); 
+  closeEditorNow();
+  if (cleanupFailed) toast('Saved, but some old photos could not be removed from storage.', 'warning', 6000);
+  else toast(isNew ? 'Product added' : 'Product updated', 'success');
+  getCategories(true).catch(() => {});
+  if (S.section === 'products') loadProducts(isNew);
+}
+
+/* =====================================================================
+   PREVIEW
+   ===================================================================== */
+function blocksHtml(blocks) {
+  return (blocks || []).filter(b => String(b.text || '').trim()).map(b => {
+    const t = esc(b.text);
+    if (b.type === 'heading') return `<h4>${t}</h4>`;
+    if (b.type === 'bullet') return `<div class="adm-pv-li"><i class="fa-solid fa-circle dot"></i><span>${t}</span></div>`;
+    if (b.type === 'icon' && b.icon) return `<div class="adm-pv-li">${iconEl(b.icon)}<span>${t}</span></div>`;
+    return `<p>${t}</p>`;
+  }).join('');
+}
+let PV = { imgs: [], id: null };
+function previewHtml(d) {
+  const price = d.sale != null ? `<b>${money(d.sale)}</b><s>${money(d.price)}</s><span class="adm-pv-off">${pctOff(d.price, d.sale)}% off</span>` : `<b>${d.price > 0 ? money(d.price) : '—'}</b>`;
+  const first = d.imgs[0], src = m => m.path ? `data-path="${esc(m.path)}"` : `src="${esc(m.url)}"`;
+  return `
+    <div class="adm-pv-main" id="admPvMain">${imagePlaceholder()}${first ? `<img class="adm-managed-img" ${src(first)} alt="">` : ''}</div>
+    ${d.imgs.length > 1 ? `<div class="adm-pv-thumbs">${d.imgs.map((m, i) => `<button type="button" data-pv="${i}" class="${i === 0 ? 'is-on' : ''}" aria-label="Photo ${i + 1}">${imagePlaceholder()}<img class="adm-managed-img" ${src(m)} alt=""></button>`).join('')}</div>` : ''}
+    <h2 class="adm-pv-name">${esc(d.name || 'Untitled product')}</h2>
+    ${d.short ? `<p class="adm-pv-short">${esc(d.short)}</p>` : ''}
+    <div class="adm-price" style="font-size:1.2em">${price}</div>
+    <div class="adm-pv-tags">${d.catName ? `<span class="badge badge--cat">${d.catIcon ? iconEl(d.catIcon) : ''}<span class="adm-cat-label">${esc(d.catName)}</span></span>` : ''}${stockBadge(d.stock)}${d.warranty ? `<span class="badge badge--approved badge--warranty"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(d.warranty)}</span></span>` : ''}${d.visible ? '' : '<span class="badge badge--employee"><i class="fa-solid fa-eye-slash"></i> Hidden</span>'}</div>
+    ${(d.blocks || []).some(b => String(b.text || '').trim()) ? `<div class="adm-pv-desc">${blocksHtml(d.blocks)}</div>` : ''}`;
+}
+async function showPreview(d, id) {
+  PV = { imgs: d.imgs, id: id || null };
+  $('admPvBody').innerHTML = previewHtml(d);
+  $('btnAdmPvEdit').classList.toggle('hide', !id);
+  showOverlay($('adminPreviewOverlay'));
+  $('admPvBody').scrollTop = 0;
+  hydrateIcons($('admPvBody'));
+  await hydrateImages($('admPvBody'));
+}
+async function previewSaved(id) {
+  showActionLoader('Loading preview…');
+  try {
+    const r = await fetchFullProduct(id); hideActionLoader();
+    const cat = S.catById.get(r.category_id);
+    showPreview({ name: r.name, price: Number(r.price), sale: r.sale_price != null ? Number(r.sale_price) : null, stock: r.stock_status, warranty: r.warranty, short: r.short_description, blocks: Array.isArray(r.description) ? r.description : [], visible: r.is_visible, catName: cat?.name || '', catIcon: cat?.icon?.name, imgs: (r.images || []).map(p => ({ path: p })) }, id);
+  } catch (err) { console.error(err); hideActionLoader(); toast('Could not load the preview.', 'error'); }
+}
+function previewFromEditor() {
+  const ed = S.ed; if (!ed) return;
+  const v = readForm(), price = parseMoney(v.price), sale = v.disc ? parseMoney(v.sale) : null;
+  showPreview({
+    name: v.name.trim(), price, sale: v.disc && sale > 0 && sale < price ? sale : null,
+    stock: !v.stockOn ? null : v.stock === 'out' ? 0 : v.stock === 'qty' ? (Number(v.qty) > 0 ? Number(v.qty) : -1) : -1,
+    warranty: v.warrOn ? v.warr.trim() : '', short: v.short.trim(), blocks: ed.blocks, visible: v.vis,
+    catName: v.cat ? ($('admPCat').selectedOptions[0]?.text || '') : '', catIcon: S.catById.get(v.cat)?.icon?.name, imgs: ed.photos.map(p => p.url ? { url: p.url } : { path: p.path })
+  }, null);
+}
+
+/* =====================================================================
+   HOST CONTRACT (window.JasAdmin)
+   ===================================================================== */
+function getLayers() {
+  const out = [], add = (id, close, locked) => { if (isOpen(id)) out.push([$(id), close, locked]); };
+  add('userInfoModalOverlay', closeUserInfo);
+  add('adminProductEditorOverlay', requestCloseEditor, () => S.saving && 'silent');
+  add('adminPreviewOverlay', () => hideOverlay($('adminPreviewOverlay')));
+  add('adminCategoryEditorOverlay', requestCloseCatEditor, () => S.csaving && 'silent');
+  add('adminIconPickerOverlay', closePicker);
+  add('adminConfirmOverlay', () => resolveConfirm(false), () => !!CF?.locked);
+  const crop = $('adminCropOverlay');
+  if (crop && !crop.hidden) out.push([crop, () => finishCrop({ action: 'cancel' }), () => CR?.busy && 'silent']);
+  return out;
+}
+function closeAllNow() {
+  if (CF) resolveConfirm(false);
+  if (CR) finishCrop({ action: 'cancel' });
+  pkStop(); PK.cb = null; closeDD();
+  ['adminIconPickerOverlay', 'adminPreviewOverlay', 'adminCategoryEditorOverlay', 'adminProductEditorOverlay', 'userInfoModalOverlay'].forEach(id => { const n = $(id); if (n && !n.classList.contains('hide')) hideOverlay(n); });
+  disposePhotos(S.ed); S.ed = null; S.ced = null;
+}
+function guardLeave(proceed) {
+  if (CF?.locked) { dismissLayer([$('adminConfirmOverlay'), null, () => true]); return true; }
+  if (S.saving || S.csaving) { toast('Please wait until saving finishes.', 'warning'); return true; }
+  if (!getLayers().length) return false;
+  if (isEditorDirty() || isCatDirty()) { discardAsk().then(ok => { if (ok) { closeAllNow(); proceed(); } }); return true; }
+  closeAllNow(); return false;
+}
+function reset() {
+  S.gen++; pendingUsersRequestSeq++; allUsersRequestSeq++; userInfoRequestSeq++;
+  clearTimeout(S.prod.timer); clearTimeout(usersSearchDebounceTimer);
+  closeAllNow(); S.saving = false; S.csaving = false;
+  S.prod = { items: [], total: 0, page: 1, q: '', timer: null }; S.cats = null; S.catById = new Map(); S.catQ = ''; S.sign.clear(); PK.cache.clear();
+  ['admSearch', 'admCatSearch'].forEach(i => { const n = $(i); if (n) n.value = ''; });
+  if ($('admFilterRow')) clearProdFilters();
+  ['admProdList', 'admCatList', 'pendingUsersList', 'allUsersList'].forEach(i => { const n = $(i); if (n) n.innerHTML = ''; });
+  usersPage = 1; pendingPage = 1; usersTotalCount = 0; pendingTotalCount = 0;
+  try { usersFilterReset && usersFilterReset(); } catch (e) { /* ignore */ }
+  qsa('#viewAdmin .admin-stat').forEach(c => c.classList.add('is-loading'));
+  showSection('home', { load: false });
+}
+
+let mounted = false;
+function bindUi() {
+  const on = (id, ev, fn) => { const n = $(id); n && n.addEventListener(ev, fn); };
+  // navigation
+  on('admBack', 'click', goBack);
+  $('admRoot').addEventListener('click', e => {
+    const s = e.target.closest('[data-section]');
+    if (s) { if (s.dataset.section !== S.section) showSection(s.dataset.section); return; }
+    const r = e.target.closest('[data-retry]'); if (r) { r.dataset.retry === 'cats' ? loadCategories() : loadProducts(); return; }
+    const a = e.target.closest('[data-add]'); if (a) { a.dataset.add === 'cat' ? openCategoryEditor() : openProductEditor(); }
+  });
+  on('admVisit', 'click', () => { const u = storeUrl(); if (u) window.open(u, '_blank', 'noopener,noreferrer'); });
+  document.addEventListener('click', e => { if (!e.target.closest('.adm-dd')) closeDD(); if (!e.target.closest('.user-actions-menu-wrap')) closeAllActionMenus(); });
+
+  // products
+  on('btnAdmAddProduct', 'click', () => openProductEditor());
+  on('btnAdmFilterToggle', 'click', toggleProdFilters);
+  on('admSearch', 'input', e => { updateProdToggle(); clearTimeout(S.prod.timer); S.prod.timer = setTimeout(() => { S.prod.q = e.target.value.trim(); loadProducts(true); }, SEARCH_DEBOUNCE_MS); });
+  ['admFCat', 'admFStock', 'admFVis', 'admFSort'].forEach(i => { enhanceSelect($(i), i !== 'admFSort'); on(i, 'change', () => { updateProdToggle(); loadProducts(true); }); });
+  on('admProdPag', 'click', e => handlePaginationClick(e, PAGE_SIZE, S.prod.total, () => S.prod.page, p => { S.prod.page = p; }, () => { loadProducts(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+  on('admProdList', 'click', e => {
+    const card = e.target.closest('.adm-pcard'); if (!card) return;
+    const id = card.dataset.id, a = e.target.closest('[data-a="menu"]');
+    if (!a) { previewSaved(id); return; }
+    const p = S.prod.items.find(x => x.id === id);
+    openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, { k: 'toggle', i: p?.is_visible ? 'fa-eye-slash' : 'fa-eye', t: p?.is_visible ? 'Hide' : 'Show' }, '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }],
+      k => { if (k === 'edit') openProductEditor(id); else if (k === 'toggle') toggleVisibility(id); else deleteProduct(id); });
+  });
+
+  // categories
+  on('btnAdmAddCategory', 'click', () => openCategoryEditor());
+  on('admCatSearch', 'input', e => { S.catQ = e.target.value; renderCategories(); });
+  on('admCatList', 'click', e => {
+    const card = e.target.closest('.adm-ccard'); if (!card) return;
+    const id = card.dataset.id, a = e.target.closest('[data-a="menu"]');
+    if (a) openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }], k => { if (k === 'edit') openCategoryEditor(id); else deleteCategory(id); });
+    else openCategoryEditor(id);
+  });
+  on('btnAdmCCancel', 'click', requestCloseCatEditor);
+  on('btnAdmCSave', 'click', saveCategory);
+  on('btnAdmCIcon', 'click', () => { const c = S.ced; if (c) openIconPicker(c.icon, id => { if (S.ced === c) { c.icon = id || ''; renderCatIcon(); } }); });
+  on('btnAdmCIconClear', 'click', () => { if (S.ced) { S.ced.icon = ''; renderCatIcon(); } });
+  on('admCOrder', 'input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
+  ['admCName', 'admCOrder'].forEach(i => on(i, 'input', e => { e.target.classList.remove('input-error'); $(i === 'admCName' ? 'admErrCName' : 'admErrCOrder').textContent = ''; }));
+  ['admPName', 'admPShort', 'admCName'].forEach(i => on(i, 'blur', e => applyTitleCaseToField(e.target)));
+  on('admCName', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyTitleCaseToField(e.target); saveCategory(); } });
+
+  // product editor
+  on('btnAdmPCancel', 'click', requestCloseEditor);
+  on('btnAdmPSave', 'click', saveProduct);
+  on('btnAdmPPreview', 'click', previewFromEditor);
+  on('admPhotos', 'click', onPhotoAction);
+  on('admPhotoInput', 'change', e => { const f = e.target.files; if (f && f.length) addPhotos(f); });
+  on('admPhotoReplaceInput', 'change', e => { const f = e.target.files && e.target.files[0]; if (f) replacePhoto(f); });
+  on('admBlocks', 'click', onBlockClick);
+  on('admBlocks', 'input', e => {
+    const ta = e.target.closest('[data-btext]'); if (!ta || !S.ed) return;
+    const b = S.ed.blocks.find(x => x.k === ta.closest('.adm-blk').dataset.k); if (b) b.text = ta.value;
+    if (ta.tagName === 'TEXTAREA') autosize(ta);
+  });
+  on('btnAdmAddBlock', 'click', e => { e.stopPropagation(); toggleDD($('admAddBlockWrap')); });
+  on('admAddBlockWrap', 'click', e => {
+    const t = e.target.closest('[data-addblock]'); if (!t || !S.ed || S.saving) return;
+    closeDD();
+    const b = normBlock({ type: t.dataset.addblock, text: '' });
+    S.ed.blocks.push(b); renderBlocks(b.k);
+  });
+  on('btnAdmPNewCat', 'click', () => { const ed = S.ed; if (!ed) return; openCategoryEditor(null, saved => { if (S.ed === ed) fillCatSelect(saved.id); }); });
+  ['admPDiscount', 'admStockOn', 'admStockMode', 'admPWarrantyOn'].forEach(i => on(i, 'change', updateForm));
+  ['admPPrice', 'admPSale'].forEach(i => on(i, 'input', e => { e.target.value = e.target.value.replace(/[^\d.,]/g, ''); e.target.classList.remove('input-error'); $(i === 'admPPrice' ? 'admErrPrice' : 'admErrSale').textContent = ''; updateForm(); }));
+  ['admPQty', 'admPOrder'].forEach(i => on(i, 'input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, i === 'admPQty' ? 5 : 10); e.target.classList.remove('input-error'); $(i === 'admPQty' ? 'admErrQty' : 'admErrOrder').textContent = ''; }));
+  on('admPName', 'input', e => { e.target.classList.remove('input-error'); $('admErrName').textContent = ''; });
+  on('admPWarranty', 'input', e => { e.target.classList.remove('input-error'); $('admErrWarranty').textContent = ''; });
+
+  // preview
+  on('btnAdmPvClose', 'click', () => hideOverlay($('adminPreviewOverlay')));
+  on('btnAdmPvEdit', 'click', () => { const id = PV.id; hideOverlay($('adminPreviewOverlay')); if (id) openProductEditor(id); });
+  on('admPvBody', 'click', e => {
+    const t = e.target.closest('[data-pv]'); if (!t) return;
+    const m = PV.imgs[Number(t.dataset.pv)]; if (!m) return;
+    qsa('.adm-pv-thumbs button').forEach(b => b.classList.toggle('is-on', b === t));
+    const main = $('admPvMain');
+    main.innerHTML = imagePlaceholder() + `<img class="adm-managed-img" ${m.url ? `src="${esc(m.url)}"` : `data-path="${esc(m.path)}"`} alt="">`;
+    hydrateImages(main);
+  });
+
+  // icon picker
+  on('btnAdmPkCancel', 'click', closePicker);
+  on('btnAdmPkApply', 'click', () => { if (PK.selected) pickerApply(PK.selected); });
+  on('btnAdmPkSearch', 'click', pkSearch);
+  on('btnAdmPkRetry', 'click', pkSearch);
+  on('admPkSearch', 'input', () => { $('btnAdmPkSearch').disabled = !$('admPkSearch').value.trim(); });
+  on('admPkSearch', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if ($('admPkSearch').value.trim()) pkSearch(); } });
+  on('admPkGrid', 'click', e => { const b = e.target.closest('.adm-pk-btn'); if (!b) return; PK.selected = b.dataset.icon; pkRenderSel(); });
+
+  // crop + confirm
+  on('btnAdmCropIn', 'click', () => CR?.cropper?.zoom(0.1));
+  on('btnAdmCropOut', 'click', () => CR?.cropper?.zoom(-0.1));
+  on('btnAdmCropRotate', 'click', () => CR?.cropper?.rotate(90));
+  on('btnAdmCropUse', 'click', useCrop);
+  on('btnAdmCropSkip', 'click', () => finishCrop({ action: 'skip' }));
+  on('btnAdmCropCancel', 'click', () => finishCrop({ action: 'cancel' }));
+  on('btnAdmCfYes', 'click', () => resolveConfirm(true));
+  on('btnAdmCfNo', 'click', () => resolveConfirm(false));
+}
+
+async function mount() {
+  if (mounted) return;
+  mounted = true;
+  mountUserElements(); bindUsers(); bindUi();
+  $('admVisit').classList.toggle('hide', !storeUrl());
+  showSection('home');
+}
+function onShow() { $('admVisit').classList.toggle('hide', !storeUrl()); }
+
+window.JasAdmin = { mount, onShow, reset, getLayers, goBack, guardLeave };
+})();
+
+</script>
+</body>
+</html>

@@ -214,13 +214,15 @@ i.fa-solid,i.fa-regular {width: auto;}
 .app-shell{
   flex:1;
   width:100%;
-  max-width:760px;
+  max-width:1060px;
   margin:0 auto;
   padding:20px 16px 24px;
   display:flex;
   flex-direction:column;
   gap:16px;
 }
+#viewNewBill{max-width:760px;}
+
 .card{background:var(--surface);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow-sm);border:1px solid var(--line);transition: background 0.15s ease, border-color 0.15s ease;}
 .card__heading{
   margin:0 0 14px;
@@ -250,7 +252,7 @@ i.fa-solid,i.fa-regular {width: auto;}
 }
 .field textarea{resize:vertical;min-height:64px;line-height:1.5;}
 .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--primary-text);box-shadow:0 0 0 3px var(--focus-ring);}
-.field input.input-error, .field textarea.input-error{border-color: var(--danger);box-shadow: 0 0 0 3px rgba(214, 69, 69, 0.14);}
+.field input.input-error,.field textarea.input-error{border-color: var(--danger);box-shadow: 0 0 0 3px rgba(214, 69, 69, 0.14);}
 .field--password{position:relative;}
 .field--password input{padding-right:42px;}
 .pw-toggle-btn{
@@ -284,15 +286,16 @@ i.fa-solid,i.fa-regular {width: auto;}
   align-items:center;
   justify-content:center;
   gap:8px;
-  transition:transform .08s ease,background .15s ease,box-shadow .15s ease;
+  transition:scale .12s ease,background .15s ease,box-shadow .15s ease;
 }
-.btn:active{transform:scale(.97);}
+button:not(:disabled):active{scale:.97;}
+button{transition:scale .12s ease;}
+@media(prefers-reduced-motion:reduce){button{scale:none!important;}}
 .btn:disabled{opacity:.6;cursor:not-allowed;}
 .btn--primary{
   background:var(--primary);
   color:#FFFFFF;
   box-shadow:var(--shadow-sm);
-  min-height:50px;
   border-radius:13px;
   font-size:13.5px;
   letter-spacing:.1px;
@@ -310,41 +313,17 @@ i.fa-solid,i.fa-regular {width: auto;}
 body.dark-theme .btn--outline:hover,
 body.dark-theme .btn--ghost:hover{background: #1A202C;}
 .action-bar-grid{display: grid;grid-template-columns: 1fr 1fr;gap: 12px;margin-top: 8px;}
-.btn--download, .btn--preview, .btn--reset{font-size:14.5px;padding: 12px 16px;min-height:48px;}
+.btn--download, .btn--preview, .btn--reset{font-size:14.5px;}
 .btn--reset{grid-column: 1 / -1;color: var(--danger);}
 .btn--reset:hover{background: rgba(214, 69, 69, 0.1) !important;}
 
 @media(max-width:640px){.date-custom-wrap{width:100%;} 
 .bills-search-bar{gap:8px;}
-.bills-filter-toggle{width:40px;height:40px;flex-basis:40px;}
-.btn--download,.btn--preview{font-size:13.5px;padding:9px 14px;}
-.btn--reset{padding:9px 14px;font-size:13.5px;}
+.btn--download,.btn--preview{font-size:13.5px;}
+.btn--reset{font-size:13.5px;}
 .modal__footer .btn{padding:9px 12px;font-size:13px;}
-.auth-form .btn--primary{min-height:50px;}
-.btn--primary,.btn--google{min-height:52px;}
 
-}/* ---------- Badges ---------- */
-.badge{
-  display:inline-flex;
-  align-items:center;
-  padding:4px 8px;
-  border-radius:20px;
-  font-size:10px;
-  font-weight:700;
-  text-transform:uppercase;
-  letter-spacing:.3px;
 }
-.badge--admin{background:rgba(20,230,240,.14);color:#0CC0DB;}
-body:not(.dark-theme) .badge--admin{color:#0A8CA0;}   /* only the text is a little darker on white, for readability */
-.badge--super_admin{background:rgba(168,85,247,.16);color:#a855f7;}
-.badge--employee{background:rgba(107,114,128,.14);color:var(--muted);}
-.badge--pending{background:rgba(232,137,0,.13);color:#E88900;}
-.badge--approved{background:rgba(31,146,84,.12);color:var(--success);}
-.badge--rejected{background:rgba(214,69,69,.12);color:var(--danger);}
-body.dark-theme .badge--employee{background:rgba(107, 114, 128, 0.2);color:var(--muted);}
-body.dark-theme .badge--pending{background:rgba(255,176,32,.13);color:#ffb120de;}
-body.dark-theme .badge--approved{background:rgba(48,209,120,.14);color:var(--success);}
-body.dark-theme .badge--rejected{background:rgba(255,69,58,.14);color:var(--danger);}
 /* ---------- Summary / empty state ---------- */
 .summary-grid,.bd-list{display:flex;flex-direction:column;gap:10px;}
 .summary-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--muted);}
@@ -514,8 +493,6 @@ body.dark-theme .prod-stat--amt{background:rgba(23,105,255,.14);}
   overflow:hidden;
   animation:fadeIn .15s ease;
 }
-.actions-popup-adminmenu{position:absolute;right:0;top:calc(100% + 6px)}
-.admin-user-list .user-row:last-child .actions-popup-adminmenu{top:auto;bottom:calc(100% + 6px);z-index:99999;}
 .actions-popup-previousmenu{position:absolute;z-index:9999;}
 .actions-popup__item{
   display:flex;
@@ -626,25 +603,12 @@ body.dark-theme .date-picker__panel{background:var(--surface);border-color:var(-
 }
 .date-picker__days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
 .date-picker__months{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:2px 0;}
-.date-picker__month-btn{
-  border:none;
-  background:none;
-  padding:12px 4px;
-  border-radius:8px;
-  font-size:13px;
-  font-weight:600;
-  color:var(--text);
-  cursor:pointer;
-}
+.date-picker__month-btn,.date-picker__day{border:0;background:none;color:var(--text);cursor:pointer;border-radius:999px;}
+.date-picker__month-btn{padding:12px 4px;font-size:13px;font-weight:600;}
 .date-picker__day{
-  border:none;
-  background:none;
   width:100%;
   aspect-ratio:1;
-  border-radius:8px;
   font-size:14px;
-  color:var(--text);
-  cursor:pointer;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -654,7 +618,7 @@ body.dark-theme .date-picker__panel{background:var(--surface);border-color:var(-
 body.dark-theme .date-picker__nav:hover,body.dark-theme .date-picker__title:hover,body.dark-theme .date-picker__month-btn:hover,body.dark-theme .date-picker__day:hover:not(:disabled){background:rgba(1,37,135,.28);}
 .date-picker__month-btn.today:not(.selected),.date-picker__day.today:not(.selected){color:var(--primary-text);font-weight:800;box-shadow:inset 0 0 0 1.5px var(--primary-text);}
 .date-picker__month-btn.selected,.date-picker__day.selected{background:var(--primary);color:#FFFFFF;}
-.date-picker__day.selected:hover{background:var(--primary);color:#FFFFFF;}
+.date-picker__month-btn.selected:hover,.date-picker__day.selected:hover{background:var(--primary);color:#FFFFFF;}
 .date-picker__day.outside{color:var(--muted);opacity:.4;}
 .date-picker__day:disabled{cursor:not-allowed;}
 .date-picker__footer{
@@ -828,6 +792,7 @@ body.dark-theme .toast-card--error{background:#2B1514;border-color:#D64545AA;}
   box-shadow: var(--shadow-sm);
 }
 .modal__header{display:flex;align-items:center;justify-content:center;padding:20px 20px 12px;text-align:center;gap:8px;color:var(--primary-text);}
+.modal__header:has(> .corner-btn:not(.modal-x)){padding-inline:48px;}
 .modal__header h3 {margin:0;font-size:16px;text-align:center;}
 .modal--confirm .modal__header{flex-direction:column;padding: 28px 20px 8px;gap:12px;}
 .modal--confirm .modal__header .confirm-icon{margin:0;}
@@ -835,10 +800,9 @@ body.dark-theme .toast-card--error{background:#2B1514;border-color:#D64545AA;}
 .modal__body{padding:6px 20px;display:flex;flex-direction:column;gap:12px;}
 .modal--confirm .modal__body{gap:6px;padding:12px 20px;}
 .modal__footer{display:flex;gap:8px;padding:12px 20px 20px;}
-.modal__footer .btn{flex:1;min-height:40px;}
+.modal__footer .btn{flex:1;}
 .bd-row{display:flex;flex-direction:column;padding:10px 0;border-top:1px solid var(--line);}
-.bd-row:first-child,.user-row:first-child{border-top:none;}
-.user-row:first-child{padding-top:4px;}
+.bd-row:first-child{border-top:none;}
 .bd-row__header{display:flex;align-items:center;gap:10px;color:var(--primary-text);font-size:14px;font-weight:700;}
 .bd-row__icon{
   width:20px;
@@ -901,24 +865,6 @@ body.dark-theme .confirm-icon--info{background:rgba(1,37,135,.4);}
 @media(prefers-reduced-motion:reduce){.confirm-icon.confirm-icon,.confirm-icon.confirm-icon i{animation:none!important;}}
 .modal--confirm p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5;}
 .modal--confirm .confirm-target{color:var(--primary-text);font-weight:700;overflow-wrap:anywhere;word-break:break-word;}
-/* ---------- Admin user info modal ---------- */
-.user-info-modal{max-width:430px; max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;}
-.user-info-modal .modal__body{padding:0 20px;}
-.user-info-modal .modal__footer{padding:0 12px 12px;}
-.user-info-profile{display:flex;align-items:center;flex-direction:column;gap:8px;}
-.user-info-avatar{position:relative;width:76px;height:76px;flex:0 0 76px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--user-avatar-bg,#3F51B5);color:#fff;font-size:34px;font-weight:500;}
-.user-info-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;}
-.user-info-name{font-size:16px;font-weight:700;text-align:center;overflow-wrap:anywhere;}
-.user-info-details{display:flex;flex-direction:column;gap:0;}
-.user-info-details>div{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:10px 0;border-top:1px solid var(--line);font-size:13px;min-width:0;}
-.user-info-details span{color:var(--primary-text);font-size:12px;font-weight:700;flex:none;}
-.user-info-modal #userInfoTitle{display:flex;align-items:center;gap:8px;color:var(--primary-text);}
-.user-info-modal #userInfoTitle>i{color:var(--primary-text);}
-.user-info-details span i{width:15px;margin-right:5px;text-align:center;}
-.user-info-details b.badge{align-self:flex-start;text-align:left;overflow-wrap:anywhere;word-break:break-word;}
-.user-info-details>.user-info-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-.user-info-split>div{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;}
-.user-info-trigger{font-size:11px;}
 /* ---------- Confirm modal building blocks: chip, note, checklist ---------- */
 .confirm-note{font-weight:500; display:flex;align-items:flex-start;gap:6px;margin-top:6px;width:100%;padding:10px 12px;border:1px solid color-mix(in srgb, var(--primary-text) 26%, transparent);border-radius:var(--radius-sm);background:color-mix(in srgb, var(--primary) 10%, transparent);color:var(--primary-text);font-size:12px;line-height:1.5;text-align:left;}
 body.dark-theme .confirm-note{background: rgba(1, 37, 135, .35);}
@@ -1062,7 +1008,6 @@ body.dark-theme #invoiceQrCanvas{filter: invert(1);}
   transition:background .15s ease,transform .08s ease;
 }
 .app-bar__icon-btn:hover{background:rgba(255,255,255,.24);}
-.app-bar__icon-btn:active,.auth-theme-toggle:active{transform:scale(.92);}
 /* ---------- User menu trigger ---------- */
 .user-menu-wrap{position:relative;}
 .app-bar__user{
@@ -1079,7 +1024,6 @@ body.dark-theme #invoiceQrCanvas{filter: invert(1);}
   transition:background .15s ease,transform .08s ease;
 }
 .app-bar__user:hover{background:rgba(255,255,255,.24);}
-.app-bar__user:active{transform:scale(.97);}
 .app-bar__user i{opacity:.85;}
 .app-bar__user .app-bar__trigger-avatar{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;}
 .app-bar__user .app-bar__trigger-fallback{position:relative;overflow:hidden;flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);font-size:17px;}
@@ -1129,9 +1073,7 @@ html.pop-open,body.pop-open{overflow:hidden!important;}
   transition:transform .25s ease,background .3s ease;
 }
 .drawer.open{transform:translateX(0);}
-.corner-btn{position:absolute;top:12px;right:12px;z-index:2;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(15,23,42,.07);border-radius:10px;background:rgba(127,127,127,.16);color:var(--text);font-size:15px;cursor:pointer;transition:background .2s,color .2s;}
-.corner-btn:hover{background:rgba(127,127,127,.26);color:var(--primary-text);}
-.corner-btn:active{transform:scale(.92);}
+.corner-btn{position:absolute;top:12px;right:12px;z-index:2;width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;transition:scale .12s ease;}
 /* --av / --av-top size the avatar and place its camera badge, so one media query can shrink both. */
 .drawer__profile{
   --av:calc(75px + var(--g) * .127 + var(--g2) * .1);        /* 56px .. 84px */
@@ -1193,7 +1135,6 @@ html.pop-open,body.pop-open{overflow:hidden!important;}
   line-height: 1;
   cursor: pointer;
 }
-.drawer__user-avatar-edit:active{transform:scale(.92);}
 .profile-avatar-modal{max-width:390px;}
 .profile-avatar-modal .modal__header{justify-content:space-between;text-align:left;padding:18px 20px 12px;}
 .profile-avatar-modal .modal__header h3{font-size:17px;color:var(--text);}
@@ -1202,7 +1143,7 @@ html.pop-open,body.pop-open{overflow:hidden!important;}
 .profile-avatar-preview img{display:block;width:100%;height:100%;object-fit:cover;z-index:2;}
 .profile-avatar-modal__hint{margin:0;color:var(--muted);font-size:12.5px;text-align:center;line-height:1.5;}
 .profile-avatar-modal .modal__footer{border-top:1px solid var(--line);padding-top:14px;gap:10px;}
-.profile-avatar-modal .modal__footer .btn{flex:1;min-width:0;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap;}
+.profile-avatar-modal .modal__footer .btn{flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap;}
 .profile-avatar-modal .modal__footer .btn--ghost.btn--danger{background:transparent!important;color:var(--danger)!important;border:1.5px solid var(--danger)!important;}
 .profile-avatar-modal .modal__footer .btn--ghost.btn--danger:hover{background:rgba(220,38,38,.08)!important;}
 .profile-avatar-modal .modal__footer .btn[hidden]{display:none!important;}
@@ -1318,7 +1259,6 @@ body.dark-theme .drawer__item--red{--acc:239,68,68;--fg:#FF5C6C;}
 .drawer__footer-sub{font-size:12px;color:var(--muted);margin-top: 6px}
 .theme-options{gap:10px;}
 .theme-option{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;text-align:left;cursor:pointer;color:var(--text);background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius-sm);transition:border-color .15s ease,background .15s ease,transform .08s ease;}
-.theme-option:active{transform:scale(.98);}
 .theme-option__icon{width:38px;height:38px;flex:0 0 38px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--primary-text);border:1px solid var(--line);font-size:16px;}
 .theme-option__text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
 .theme-option__text b{font-size:14px;font-weight:700;}
@@ -1449,8 +1389,7 @@ body.dark-theme .theme-option.active{background:color-mix(in srgb,var(--primary)
 }
 .offline-screen h2{margin:70px 0 10px;font-size:27px;line-height:1.15;font-weight:750;color:var(--text);letter-spacing:-.45px;}
 .offline-screen p{margin:0 0 20px;max-width:350px;color:var(--muted);font-size:15px;line-height:1.55;}
-.offline-screen .btn{width:min(100%,300px);min-height:54px;border-radius:14px;font-size:15px;}
-.offline-screen .btn i{font-size:17px;}
+.offline-screen .btn{width:min(100%,300px);}
 .offline-screen__divider{
   width:min(100%,300px);
   display:flex;
@@ -1503,7 +1442,7 @@ body.dark-theme .offline-screen__icon-wrap{--ring-color:#1769FF;}
 .offline-screen__logo{font-size:44px;}
 .offline-screen h2{font-size:24px;margin-top:60px;}
 .offline-screen p{font-size:14px;margin-bottom:18px;}
-.offline-screen .btn{min-height:50px;}
+
 .offline-screen__divider{margin:20px 0 16px;}
 .offline-screen__help{padding:14px;gap:13px;}
 .offline-screen__help-icon{width:52px;height:52px;flex-basis:52px;}
@@ -1587,35 +1526,6 @@ body:has(.auth-shell:not(.hide)){overflow:hidden;}
 .auth-card-heading{text-align:center;}
 .auth-card-heading h2{margin:0 0 5px;font-size:22px;line-height:1.15;font-weight:760;letter-spacing:-.35px;color:var(--text);}
 .auth-card-heading p{font-size:12.5px;line-height:1.55;color:var(--muted);}
-/* ---------- Icon-prefixed auth inputs ---------- */
-.auth-field{position:relative;}
-.auth-field__icon{
-  position:absolute;
-  left:15px;
-  top:50%;
-  transform:translateY(-50%);
-  color:var(--muted);
-  font-size:14px;
-  pointer-events:none;
-}
-.auth-field input{
-  width:100%;
-  padding:14px 44px 14px 42px;
-  border-radius:13px;
-  border:1px solid var(--line);
-  background:var(--surface);
-  color:var(--text);
-  font-size:14px;
-  outline:none;
-  transition:border-color .15s ease,box-shadow .15s ease,background .15s ease;
-  min-height:52px;
-  box-shadow:var(--shadow-sm);
-}
-.auth-field input::placeholder{color:var(--muted);}
-.auth-field input:focus{border-color:var(--primary-text);box-shadow:0 0 0 3px var(--focus-ring);background:var(--surface);}
-.auth-field input.input-error{border-color:var(--danger);box-shadow:0 0 0 3px rgba(214,69,69,.14);}
-.auth-field.has-toggle input{padding-right:42px;}
-.auth-field .pw-toggle-btn{top:50%;transform:translateY(-50%);}
 /* ---------- Links row ---------- */
 .auth-row-between{display:flex;align-items:center;justify-content:end;gap:10px;margin-top:1px;margin-bottom:2px;}
 .auth-checkbox-line{
@@ -1658,7 +1568,6 @@ body:has(.auth-shell:not(.hide)){overflow:hidden;}
   background:var(--surface);
   color:var(--text);
   border:1.5px solid var(--line);
-  min-height:50px;
   border-radius:13px;
   border-color:var(--line);
   box-shadow:var(--shadow-sm);
@@ -1789,7 +1698,7 @@ body.dark-theme .verify-info strong{color:#F3F4F6;}
 .pending-actions{display:flex;gap:10px;justify-content:center;}
 @keyframes pendingRefreshSpin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
 #btnPendingRefresh i.is-spinning{animation:pendingRefreshSpin .8s linear infinite;}
-.pending-actions .btn{flex:1;min-height:52px;}
+.pending-actions .btn{flex:1;}
 .pending-actions .btn i{font-size:16px;}
 /* ---------- Forgot-password hero ---------- */
 .auth-hero-icon{
@@ -1842,7 +1751,7 @@ body.dark-theme .auth-hero-icon__ring--two{border:1px solid rgba(23, 105, 255, .
 }
 .auth-form{gap:11px;}
 .auth-card-heading h2{font-size:21px;}
-.auth-field input{min-height:54px;font-size:14px;}
+
 
 }
 @media (max-width:380px){.auth-card{padding-left:18px;padding-right:18px;}
@@ -2299,7 +2208,7 @@ body.dark-theme .date-dropdown__item.active{background:rgba(1,37,135,.20);}
   .date-filter-wrap-new,.sort-filter-wrap{flex:1 1 100%;}
 }
 /* ---------- Bill cards ---------- */
-#viewPreviousBills{max-width:1060px;}
+
 #viewPreviousBills > .card{padding:0;background:transparent;border:none;box-shadow:none;}
 .bills-card-list__items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
 .bill-card{
@@ -2323,6 +2232,7 @@ body.dark-theme .date-dropdown__item.active{background:rgba(1,37,135,.20);}
   overflow-wrap:anywhere;
 }
 .bill-card__more.user-actions-menu-wrap{position:absolute;right:12px;top:8px;z-index:20;}
+.bill-card__more.user-actions-menu-wrap:has(> .actions-popup){z-index:51;}
 .bill-card__more .kebab-btn{border-color:transparent;width:32px;height:32px;}
 .bill-card__more .actions-popup-previousmenu{position:absolute;right:0;top:calc(100% + 6px);left:auto;z-index:50;}
 .bill-card__more .actions-popup-previousmenu.open-up{top:auto;bottom:calc(100% + 6px);}
@@ -2362,7 +2272,7 @@ body.dark-theme .date-dropdown__item.active{background:rgba(1,37,135,.20);}
 .bill-card__total{font-size:15px;font-weight:750;color:var(--primary-text);white-space:nowrap;}
 body.dark-theme .bill-card,body.dark-theme .bill-card__print{background:var(--surface);}
 
-@media(max-width:760px){#viewPreviousBills{max-width:760px;}
+@media(max-width:760px){
 .bills-card-list__items{grid-template-columns:1fr;gap:12px;}
 .bill-card{padding:14px 15px 12px;}
 .bill-card__invoice{font-size:14px;}
@@ -2436,255 +2346,16 @@ body.dark-theme .bill-card--skeleton::before{background:#151515;box-shadow:0 40p
 .bill-card--skeleton{min-height:128px;}
 
 }/* ==========================================================
-   ADMIN — stats dashboard, user management panel
+   ADMIN host (the Admin UI itself lives in admin.html)
    ========================================================== */
-/* ---------- Dashboard stats ---------- */
+/* ---------- Admin module host (the module itself lives in admin.html) ---------- */
 .admin-shell{gap:14px;padding-top:16px;}
-.admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
-.admin-stat{
-  min-height:108px;
-  padding:8px;
-  position:relative;
-  overflow:hidden;
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-  border-radius:16px;
-  color:var(--primary-text);
-}
-.admin-stat::after{
-  content:"";
-  position:absolute;
-  right:-14px;
-  bottom:-18px;
-  width:68px;
-  height:68px;
-  border-radius:50%;
-  background:currentColor;
-  opacity:.1;
-}
-.admin-stat__icon{
-  width:32px;
-  height:32px;
-  border-radius:11px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:14px;
-  background:rgba(1,37,135,.1);
-  color:var(--primary-text);
-}
-.admin-stat__values{text-align: center;}
-.admin-stat__value{margin:8px 0 0;font-size:clamp(18px,5vw,23px);line-height:1;font-weight:700;color:var(--primary-text);letter-spacing:-.2px;}
-.admin-stat__label{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.admin-stat--approved{color:var(--success);}
-.admin-stat--approved .admin-stat__icon{color:var(--success);background:rgba(31,146,84,.12);}
-.admin-stat--approved .admin-stat__value{color:var(--success);}
-.admin-stat--pending{color:var(--warning);}
-.admin-stat--pending .admin-stat__icon{color:#E88900;background:rgba(232,137,0,.13);}
-.admin-stat--pending .admin-stat__value{color:#E88900;}
-.admin-stat--rejected{color:var(--danger);}
-.admin-stat--rejected .admin-stat__icon{color:var(--danger);background:rgba(214,69,69,.12);}
-.admin-stat--rejected .admin-stat__value{color:var(--danger);}
-body.dark-theme .admin-stat__icon{background:rgba(23,105,255,.18);color:#5B9CFF;}
-body.dark-theme .admin-stat__value{color:#5B9CFF;}
-body.dark-theme .admin-stat--approved .admin-stat__icon{background:rgba(48,209,120,.16);color:#30D158;}
-body.dark-theme .admin-stat--approved .admin-stat__value{color:#30D158;}
-body.dark-theme .admin-stat--pending .admin-stat__icon{background:rgba(255,176,32,.18);color:#FFB020;}
-body.dark-theme .admin-stat--pending .admin-stat__value{color:#FFB020;}
-body.dark-theme .admin-stat--rejected .admin-stat__icon{background:rgba(255,69,58,.18);color:#FF6259;}
-body.dark-theme .admin-stat--rejected .admin-stat__value{color:#FF6259;}
-
-@media(max-width:640px){.admin-stat__icon{width:28px;height:28px;font-size:12px;}
-
-}/* ---------- Panel header ---------- */
-.admin-panel{padding:0;overflow:visible;}
-.admin-panel__header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px 12px;}
-.admin-panel__header .card__heading{margin:0;}
-#viewAdmin .admin-panel .card__heading i{
-  width:28px;
-  height:28px;
-  border-radius:9px;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  flex:0 0 28px;
-  background:rgba(1,37,135,.08);
-  color:var(--primary-text);
-  font-size:13px;
-  box-shadow:var(--shadow-sm);
-}
-body.dark-theme #viewAdmin .admin-panel .card__heading i{background:rgba(23,105,255,.18);}
-/* ---------- Empty state ---------- */
-.admin-empty{
-  margin:0 18px 18px;
-  min-height:128px;
-  box-sizing:border-box;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  text-align:center;
-  border:1.5px dashed var(--line);
-  border-radius:14px;
-  background:rgba(23,105,255,.04);
-}
-.admin-empty__icon{
-  position:relative;
-  width:48px;
-  height:48px;
-  margin:0 0 10px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-}
-.admin-empty__icon::before{content:"";position:absolute;inset:0;border-radius:14px;background:rgba(1,37,135,.08);}
-.admin-empty__icon > i{position:relative;z-index:1;margin:0;font-size:20px;color:var(--primary-text);}
-.admin-empty p{margin:0 0 4px;font-size:15px;font-weight:700;color:var(--text);}
-.admin-empty span{display:block;max-width:520px;margin:0 auto;font-size:12px;line-height:1.45;color:var(--muted);}
-body.dark-theme .admin-empty__icon::before{background:rgba(23,105,255,.14);}
-/* ---------- User search toolbar ---------- */
-.admin-users-toolbar{display:flex;align-items:center;gap:10px;padding:0 18px 10px;}
-.admin-users-toolbar .bills-search-input-wrap{flex:1;}
-.admin-users-toolbar .bills-search-input-wrap input::-webkit-search-cancel-button,.admin-users-toolbar .bills-search-input-wrap input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none;}
-.admin-filter-btn{
-  width:40px;
-  height:40px;
-  border:1.5px solid var(--line);
-  border-radius:var(--radius-sm);
-  background:var(--surface);
-  color:var(--muted);
-  cursor:pointer;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-}
-.admin-user-filters{display:flex;gap:10px;padding:0 18px 10px;}
-.admin-user-filter-wrap{position:relative;flex:1;min-width:0;}
-.admin-user-filter-wrap .date-dropdown{top:calc(100% + 6px);}
-.admin-user-filter-wrap .date-dropdown__item{padding:10px 14px;}
-.admin-user-filters select{
-  appearance:none;
-  -webkit-appearance:none;
-  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
-  background-position:calc(100% - 15px) 16px,calc(100% - 11px) 16px;
-  background-size:4px 4px,4px 4px;
-  background-repeat:no-repeat;
-}
-.admin-filter-btn:hover{color:var(--primary-text);border-color:var(--primary-text);}
-/* ---------- User rows ---------- */
-.user-row{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:14px 0;
-  border-top:1px solid var(--line);
-  gap:12px;
-  flex-wrap:nowrap;
-  min-height:82px;
-}
-.admin-user-list .user-row,.pending-users-list .user-row{margin:0;}
-.user-row__actions{display:flex;gap:8px;align-items:center;flex-shrink:0;}
-.admin-user-list,.pending-users-list{padding:0 12px;}
-.user-row__info{
-  padding-left:60px;
-  position:relative;
-  gap:4px;
-  min-width:0;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-}
-.user-row__info::before{
-  content:attr(data-initial);
-  position:absolute;
-  left:0;
-  top:50%;
-  transform:translateY(-50%);
-  width:46px;
-  height:46px;
-  border-radius:50%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:var(--user-avatar-bg,#3F51B5);
-  color:#fff;
-  font-size:24px;
-  font-weight:450;
-  text-transform:uppercase;
-}
-.user-row__avatar-img{
-  position:absolute;left:0;top:50%;transform:translateY(-50%);
-  width:46px;height:46px;border-radius:50%;object-fit:cover;
-  z-index:1;
-}
-.user-row__avatar-img[hidden]{display:none!important;}
-.user-row__info b{font-size:14px;line-height:1.25;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.user-row__info > span{font-size:12px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.admin-user-list .user-row__actions{align-self:center;display:flex;align-items:center;flex:0 0 auto;}
-.pending-users-list .user-row{flex-direction:column;align-items:stretch;gap:8px;}
-.pending-users-list .user-row__actions{width:100%;display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);margin-top:6px;}
-.pending-users-list .user-row__actions .btn{flex:0 0 auto;padding:8px 12px;}
-.pending-users-list .user-row__actions .btn--primary{min-height:0;}
-.pending-users-list .user-row__actions .btn--primary i{font-size:9px;}
-.admin-panel .bills-pagination{margin:0;padding:8px 14px;}
-/* ---------- Loading skeleton ---------- */
-.admin-stat.is-loading .admin-stat__icon{background:#EEF0F3 !important;color:transparent !important;box-shadow:none;animation:jasSkeletonPulse 1s ease-in-out infinite;}
-.admin-stat.is-loading .admin-stat__icon i{visibility:hidden;}
-.admin-stat.is-loading .admin-stat__value{
-  width:58px;
-  height:22px;
-  margin:8px auto 7px;
-  border-radius:6px;
-  font-size:0;
-  color:transparent !important;
-  background:#EEF0F3 !important;
-  animation:jasSkeletonPulse 1s ease-in-out infinite;
-}
-.admin-stat.is-loading .admin-stat__label{
-  width:62px;
-  height:10px;
-  margin:0 auto;
-  border-radius:5px;
-  font-size:0;
-  color:transparent;
-  background:#EEF0F3 !important;
-  animation:jasSkeletonPulse 1s ease-in-out infinite;
-}
-body.dark-theme .admin-stat.is-loading .admin-stat__icon,
-body.dark-theme .admin-stat.is-loading .admin-stat__value,
-body.dark-theme .admin-stat.is-loading .admin-stat__label{background:#151515 !important;border:1px solid #202020;}
-.admin-list-loading-skeleton{padding:0 18px;}
-.admin-skeleton-row{min-height:82px;padding:14px 0;border-top:1px solid var(--line);position:relative;}
-.admin-skeleton-row:first-child{border-top:0;}
-.admin-skeleton-row::before{
-  content:"";
-  position:absolute;
-  left:0;
-  top:50%;
-  transform:translateY(-50%);
-  width:46px;
-  height:46px;
-  border-radius:13px;
-  background:#EEF0F3;
-  animation:jasSkeletonPulse 1.25s ease-in-out infinite;
-}
-.admin-skeleton-row::after{
-  content:"";
-  position:absolute;
-  left:62px;
-  right:60px;
-  top:27px;
-  height:10px;
-  border-radius:6px;
-  background:#EEF0F3;
-  animation:jasSkeletonPulse 1.25s ease-in-out infinite;
-  box-shadow:0 20px 0 -1px #EEF0F3;
-}
-body.dark-theme .admin-skeleton-row::before{background:#151515;}
-body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 0 -1px #151515;}
-#btnAdminUserFilter.is-clear,#btnBillsFilterToggle.is-clear{color:#ef4444;border-color:#ef4444;}
-#btnAdminUserFilter.is-clear:hover,#btnBillsFilterToggle.is-clear:hover{background:rgba(239,68,68,.08);}
+.adm-host{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;font-size:14px;color:var(--muted);pointer-events:none;}
+.adm-host>button{pointer-events:auto;}
+.adm-host>i{font-size:30px;color:var(--primary-text);}
+.adm-host>i.fa-triangle-exclamation{color:var(--warning);}
+#btnBillsFilterToggle.is-clear{color:#ef4444;border-color:#ef4444;}
+#btnBillsFilterToggle.is-clear:hover{background:rgba(239,68,68,.08);}
 .date-custom-wrap,.date-picker,.date-picker__input{min-width:0;box-sizing:border-box;}
 .date-custom-wrap .date-picker,.date-custom-wrap .date-picker__input{width:100%;}
 
@@ -2705,14 +2376,14 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
 .profile-avatar-crop-header,.profile-avatar-crop-footer{flex:0 0 auto;}
 .profile-avatar-crop-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;}
 .profile-avatar-crop-footer{display:flex;gap:10px;padding:12px 18px 16px;border-top:1px solid var(--line);}
-.profile-avatar-crop-footer .btn{flex:1;min-height:42px;}
+.profile-avatar-crop-footer .btn{flex:1;}
 body.dark-theme .profile-avatar-crop-modal{background:var(--surface);}
 @media(max-width:480px){.profile-avatar-crop-overlay{padding:12px;}.profile-avatar-crop-modal{border-radius:14px;}.profile-avatar-crop-stage{height:46vh;min-height:200px;margin:12px 12px 6px;}.profile-avatar-crop-header{padding:15px 16px;}.profile-avatar-crop-help{padding:12px 16px 0;}.profile-avatar-crop-footer{padding:12px 12px 14px;}.profile-avatar-crop-modal{max-height:calc(100dvh - 24px);}}
 
 /* =========================================================
    REMINDERS TAB
    ========================================================= */
-#viewReminders{max-width:1060px;}
+
 #viewReminders > .card{padding:0;background:transparent;border:none;box-shadow:none;}
 .rem-page{display:flex;flex-direction:column;gap:16px;}
 .rem-device{padding:0;overflow:hidden;}
@@ -2735,13 +2406,12 @@ body.dark-theme .rem-device__icon--off{background:rgba(107,114,128,.2);}
   .rem-device__sub-sep{display:none;}
 }
 .rem-device__action{padding:0 16px 16px;}
-.rem-device__action .btn{width:100%;min-height:46px;}
+.rem-device__action .btn{width:100%;}
 .rem-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
 .rem-head__title{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:750;color:var(--primary-text);}
 .rem-count{font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;background:rgba(1,37,135,.08);color:var(--primary-text);}
 body.dark-theme .rem-count{background:rgba(1,37,135,.28);}
 .rem-count.full{background:rgba(214,69,69,.12);color:var(--danger);}
-.rem-head .btn{min-height:44px;padding:9px 18px;}
 .rem-group{display:flex;flex-direction:column;gap:10px;}
 .rem-group__title{display:flex;align-items:center;gap:8px;margin:4px 2px 0;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
 .rem-group__title b{font-weight:700;padding:1px 8px;border-radius:20px;background:var(--line);color:var(--text);font-size:11px;}
@@ -2755,7 +2425,7 @@ body.dark-theme .rem-count{background:rgba(1,37,135,.28);}
 .rem-card__meta .due{color:var(--warning);}
 .rem-card__meta .overdue{color:var(--danger);}
 .rem-card__actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1.5px solid var(--line);margin-top:auto;}
-.rem-card__actions .btn{flex:1 1 84px;min-width:0;min-height:40px;padding:8px 10px;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+.rem-card__actions .btn{flex:1 1 84px;min-width:0;padding:9px 10px;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
 .rem-card__actions .btn[data-rem-action="done"],.rem-card__actions .btn[data-rem-action="finish"],.rem-card__actions .btn[data-rem-action="resume"],.rem-card__actions .btn[data-rem-action="delete"]{flex:1 1 100px;}
 .rem-card__actions .btn--danger-ghost{color:var(--danger);border-color:color-mix(in srgb, var(--danger) 45%, var(--line));}
 .btn--warning{background:var(--warning);color:#FFFFFF;}
@@ -2771,7 +2441,6 @@ body.dark-theme .rem-count{background:rgba(1,37,135,.28);}
 .rem-card__actions .btn[data-rem-action="done"]{position:relative;overflow:hidden;isolation:isolate;animation:remCompletePulse 2.2s ease-out infinite;}
 .rem-card__actions .btn[data-rem-action="done"]::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;z-index:-1;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.42),transparent);transform:translateX(-130%);animation:remCompleteSweep 2.2s ease-in-out infinite;}
 .rem-card__actions .btn[data-rem-action="done"] i{display:inline-block;animation:remCompleteTick 2.2s ease-in-out infinite;}
-.rem-card__actions .btn[data-rem-action="done"]:active{transform:scale(.95);}
 @keyframes remCompletePulse{
   0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--success) 55%,transparent);}
   70%{box-shadow:0 0 0 10px transparent;}
@@ -2800,7 +2469,7 @@ body.dark-theme .rem-badge--active{background:rgba(23,105,255,.18);color:#5B9CFF
 body.dark-theme .rem-badge--paused{background:rgba(255,69,58,.14);}
 body.dark-theme .rem-badge--completed{background:rgba(48,209,120,.14);}
 .rem-repeat .date-dropdown{position:static;margin-top:6px;box-shadow:none;}
-.rem-repeat .date-filter-btn{flex:none;min-height:46px;}
+.rem-repeat .date-filter-btn{flex:none;}
 .rem-repeat .date-filter-btn > span{flex:1 1 auto;text-align:left;}
 .rem-custom{display:none;}
 .rem-custom.show{display:block;}
@@ -2891,12 +2560,12 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
 /* Tab switch: the new page slides in from the side its tab sits on (all screen sizes). */
 @keyframes viewInNext{from{opacity:0;transform:translateX(30px);}to{opacity:1;transform:none;}}
 @keyframes viewInPrev{from{opacity:0;transform:translateX(-30px);}to{opacity:1;transform:none;}}
-.app-shell.view-enter-next > .card,.app-shell.view-enter-next > .admin-stats{animation:viewInNext .34s cubic-bezier(.22,.61,.36,1) both;}
-.app-shell.view-enter-prev > .card,.app-shell.view-enter-prev > .admin-stats{animation:viewInPrev .34s cubic-bezier(.22,.61,.36,1) both;}
+.app-shell.view-enter-next > .card,.app-shell.view-enter-next > .adm-root{animation:viewInNext .34s cubic-bezier(.22,.61,.36,1) both;}
+.app-shell.view-enter-prev > .card,.app-shell.view-enter-prev > .adm-root{animation:viewInPrev .34s cubic-bezier(.22,.61,.36,1) both;}
 #appScreen{overflow-x:clip;}
 @media(prefers-reduced-motion:reduce){
   .nav-tab.has-alert .nav-dot,.nav-tab.has-alert .nav-tab__icon > i,.nav-tab.pop .nav-tab__icon > i{animation:none!important;}
-  .app-shell.view-enter-next > .card,.app-shell.view-enter-prev > .card,.app-shell.view-enter-next > .admin-stats,.app-shell.view-enter-prev > .admin-stats{animation:none!important;}
+  .app-shell.view-enter-next > .card,.app-shell.view-enter-prev > .card,.app-shell.view-enter-next > .adm-root,.app-shell.view-enter-prev > .adm-root{animation:none!important;}
 }
 /* ---------- Mobile: popups open as bottom sheets (desktop stays centered) ---------- */
 @media(max-width:480px){
@@ -2948,9 +2617,35 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
   .profile-avatar-crop-overlay:not([hidden]){animation:backdropIn .45s ease both;}
   .profile-avatar-crop-overlay:not([hidden]) .profile-avatar-crop-modal{animation:modalSlideIn .45s cubic-bezier(.16,1,.3,1) both,modalFadeIn .22s ease-out both;}
 }
+/* ---------- One button height everywhere (small .btn--sm and icon buttons stay compact) ---------- */
+:root{--btn-h:44px;}
+.btn:not(.btn--sm),.date-filter-btn{min-height:var(--btn-h);}
+.bills-filter-toggle{width:var(--btn-h);height:var(--btn-h);flex-basis:var(--btn-h);}
+.bills-search-input-wrap{display:flex;min-height:var(--btn-h);}
+/* ---------- Modal with a close cross: title on the left, cross on the right ---------- */
+.modal__header > .corner-btn.modal-x{position:static;margin-left:auto;flex:none;}
+.modal__header > .preview-zoom + .corner-btn.modal-x{margin-left:6px;}
+.modal-overlay .modal__header:has(> .modal-x){justify-content:flex-start;text-align:left;padding-left:20px;padding-right:12px;}
+.modal--preview .modal__header h3{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+#adminPreviewOverlay .modal__footer:not(:has(button:not(.hide))){display:none;}
+/* ---------- Rounded controls (same soft shape as the active bottom tab); also styles the Admin module ---------- */
+.btn,.page-btn,.kebab-btn,.bills-filter-toggle,.date-filter-btn,
+.field input,.field select,.field--icon,.date-picker__input,
+#viewNewBill .date-picker__input,#viewNewBill #btnAddProduct{border-radius:999px;}
+/* tall boxes and menus: rounded, but not a full pill */
+.field textarea,.field--icon:has(textarea),.date-dropdown,.actions-popup{border-radius:18px;}
+.field--icon > i{width:36px;}
+.field--icon input,.field--icon textarea{padding-left:46px;}
+#viewNewBill .customer-fields{border-radius:24px;}
+#viewNewBill .customer-fields .field:first-child{border-radius:22.5px 22.5px 0 0;}
+#viewNewBill .customer-fields .field:last-child{border-radius:0 0 22.5px 22.5px;}
+#viewNewBill .customer-fields .field:first-child > i{border-radius:22.5px 0 0 0;}
+#viewNewBill .customer-fields .field:last-child > i{border-radius:0 0 0 22.5px;}
+#viewNewBill .customer-fields .field--icon input,#viewNewBill .customer-fields .field--icon textarea{padding-left:46px;}
+.customer-suggestions{border-radius:0 0 18px 18px;}
 </style>
-<link rel="stylesheet" href="./invoice-engine.css?v=9">
-<script src="./invoice-engine.js?v=10"></script>
+<link rel="stylesheet" href="./invoice-engine.css">
+<script src="./invoice-engine.js"></script>
 </head>
 <body>
 <!-- ================= OFFLINE UI ================= -->
@@ -3020,13 +2715,13 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
         <h2>Welcome Back</h2>
         <p>Login to your account</p>
       </div>
-      <div class="auth-field">
-        <i class="fa-regular fa-envelope auth-field__icon"></i>
+      <div class="field field--icon auth-field">
+        <i class="fa-regular fa-envelope"></i>
         <label for="loginEmail" class="visually-hidden">Email</label>
         <input type="email" id="loginEmail" autocomplete="email" maxlength="100" placeholder="Email">
       </div>
-      <div class="auth-field has-toggle">
-        <i class="fa-solid fa-lock auth-field__icon"></i>
+      <div class="field field--icon field--password auth-field">
+        <i class="fa-solid fa-lock"></i>
         <label for="loginPassword" class="visually-hidden">Password</label>
         <input type="password" id="loginPassword" autocomplete="current-password" maxlength="64" placeholder="Password">
         <button type="button" class="pw-toggle-btn" data-target="loginPassword" aria-label="Show password">
@@ -3053,26 +2748,26 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
         <h2>Create Account</h2>
         <p>Register to get started</p>
       </div>
-      <div class="auth-field">
-        <i class="fa-regular fa-user auth-field__icon"></i>
+      <div class="field field--icon auth-field">
+        <i class="fa-regular fa-user"></i>
         <label for="regName" class="visually-hidden">Full Name</label>
         <input type="text" id="regName" autocomplete="name" maxlength="60" placeholder="Full Name">
       </div>
-      <div class="auth-field">
-        <i class="fa-regular fa-envelope auth-field__icon"></i>
+      <div class="field field--icon auth-field">
+        <i class="fa-regular fa-envelope"></i>
         <label for="regEmail" class="visually-hidden">Email</label>
         <input type="email" id="regEmail" autocomplete="email" maxlength="100" placeholder="Email">
       </div>
-      <div class="auth-field has-toggle">
-        <i class="fa-solid fa-lock auth-field__icon"></i>
+      <div class="field field--icon field--password auth-field">
+        <i class="fa-solid fa-lock"></i>
         <label for="regPassword" class="visually-hidden">Password</label>
         <input type="password" id="regPassword" autocomplete="new-password" placeholder="Password" maxlength="64">
         <button type="button" class="pw-toggle-btn" data-target="regPassword" aria-label="Show password">
           <i class="fa-regular fa-eye"></i>
         </button>
       </div>
-      <div class="auth-field has-toggle">
-        <i class="fa-solid fa-lock auth-field__icon"></i>
+      <div class="field field--icon field--password auth-field">
+        <i class="fa-solid fa-lock"></i>
         <label for="regConfirmPassword" class="visually-hidden">Confirm Password</label>
         <input type="password" id="regConfirmPassword" autocomplete="new-password" maxlength="64" placeholder="Confirm Password">
         <button type="button" class="pw-toggle-btn" data-target="regConfirmPassword" aria-label="Show password">
@@ -3101,8 +2796,8 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
         <h2>Forgot Password</h2>
         <p>Enter your email to receive reset link</p>
       </div>
-      <div class="auth-field">
-        <i class="fa-regular fa-envelope auth-field__icon"></i>
+      <div class="field field--icon auth-field">
+        <i class="fa-regular fa-envelope"></i>
         <label for="forgotEmail" class="visually-hidden">Email</label>
         <input type="email" id="forgotEmail" autocomplete="email" maxlength="100" placeholder="Email">
       </div>
@@ -3203,16 +2898,16 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       <p>Create new password</p>
     </div>
     <div class="auth-form" id="resetPasswordForm">
-      <div class="auth-field has-toggle">
-        <i class="fa-solid fa-lock auth-field__icon"></i>
+      <div class="field field--icon field--password auth-field">
+        <i class="fa-solid fa-lock"></i>
         <label for="resetNewPassword" class="visually-hidden">New Password</label>
         <input type="password" id="resetNewPassword" autocomplete="new-password" placeholder="New Password" maxlength="64">
         <button type="button" class="pw-toggle-btn" data-target="resetNewPassword" aria-label="Show password">
           <i class="fa-regular fa-eye"></i>
         </button>
       </div>
-      <div class="auth-field has-toggle">
-        <i class="fa-solid fa-lock auth-field__icon"></i>
+      <div class="field field--icon field--password auth-field">
+        <i class="fa-solid fa-lock"></i>
         <label for="resetConfirmPassword" class="visually-hidden">Confirm Password</label>
         <input type="password" id="resetConfirmPassword" autocomplete="new-password" maxlength="64" placeholder="Confirm Password">
         <button type="button" class="pw-toggle-btn" data-target="resetConfirmPassword" aria-label="Show password">
@@ -3543,121 +3238,8 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
   </main>
   <!-- ========== VIEW: ADMIN ========== -->
   <main class="app-shell admin-shell hide" id="viewAdmin">
-    <section class="admin-stats" aria-label="User account summary">
-      <article class="card admin-stat is-loading">
-        <div class="admin-stat__icon"><i class="fa-solid fa-users"></i></div>
-        <div class="admin-stat__values"><p class="admin-stat__value" id="adminTotalUsers">0</p><p class="admin-stat__label">All Users</p></div>
-      </article>
-      <article class="card admin-stat admin-stat--approved is-loading">
-        <div class="admin-stat__icon"><i class="fa-solid fa-check"></i></div>
-        <div class="admin-stat__values"><p class="admin-stat__value" id="adminApprovedUsers">0</p><p class="admin-stat__label">Approved</p></div>
-      </article>
-      <article class="card admin-stat admin-stat--pending is-loading">
-        <div class="admin-stat__icon"><i class="fa-solid fa-clock"></i></div>
-        <div class="admin-stat__values"><p class="admin-stat__value" id="adminPendingUsers">0</p><p class="admin-stat__label">Pending</p></div>
-      </article>
-      <article class="card admin-stat admin-stat--rejected is-loading">
-        <div class="admin-stat__icon"><i class="fa-solid fa-xmark"></i></div>
-        <div class="admin-stat__values"><p class="admin-stat__value" id="adminRejectedUsers">0</p><p class="admin-stat__label">Rejected</p></div>
-      </article>
-    </section>
-    <section class="card admin-panel">
-      <div class="admin-panel__header">
-        <h2 class="card__heading"><i class="fa-solid fa-user-clock"></i> Pending Approvals</h2>
-      </div>
-      <div id="pendingUsersLoading" class="admin-list-loading-skeleton hide" aria-hidden="true">
-        <div class="admin-skeleton-row"></div>
-        <div class="admin-skeleton-row"></div>
-        <div class="admin-skeleton-row"></div>
-      </div>
-      <div id="pendingUsersEmpty" class="empty-state admin-empty hide">
-        <div class="admin-empty__icon" aria-hidden="true">
-          <i class="fa-solid fa-user-check"></i>
-        </div>
-        <p>All caught up</p>
-        <span>No pending sign-ups right now.</span>
-      </div>
-      <div id="pendingUsersList" class="pending-users-list"></div>
-      <div class="bills-pagination hide" id="pendingUsersPagination">
-        <div class="bills-pagination__info" id="pendingUsersPaginationInfo"></div>
-        <div class="bills-pagination__controls" id="pendingUsersPaginationControls"></div>
-      </div>
-    </section>
-    <section class="card admin-panel">
-      <div class="admin-panel__header">
-        <h2 class="card__heading"><i class="fa-solid fa-users"></i> All Users</h2>
-      </div>
-      <div class="admin-users-toolbar">
-        <div class="bills-search-input-wrap field--icon">
-          <i class="fa-solid fa-magnifying-glass search-icon"></i>
-          <input type="text" id="adminUserSearch" name="cf-txt-9i0j" placeholder="Search users..." autocomplete="nope" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly maxlength="80" aria-label="Search users">
-        </div>
-        <button class="admin-filter-btn" id="btnAdminUserFilter" type="button" aria-label="Show all users" title="Show all users"><i class="fa-solid fa-filter"></i></button>
-      </div>
-      <div class="admin-user-filters hide" id="adminUserFilters">
-        <div class="admin-user-filter-wrap">
-          <button type="button" class="date-filter-btn" id="btnAdminRoleFilter"><span id="adminRoleFilterLabel">All Roles</span><i class="fa-solid fa-chevron-down caret"></i></button>
-          <div class="date-dropdown hide" id="adminRoleDropdown">
-            <button type="button" class="date-dropdown__item active" data-role="">All Roles</button>
-            <button type="button" class="date-dropdown__item" data-role="super_admin">Super Admin</button>
-            <button type="button" class="date-dropdown__item" data-role="admin">Admin</button>
-            <button type="button" class="date-dropdown__item" data-role="employee">Employee</button>
-          </div>
-        </div>
-        <div class="admin-user-filter-wrap">
-          <button type="button" class="date-filter-btn" id="btnAdminStatusFilter"><span id="adminStatusFilterLabel">All Status</span><i class="fa-solid fa-chevron-down caret"></i></button>
-          <div class="date-dropdown hide" id="adminStatusDropdown">
-            <button type="button" class="date-dropdown__item active" data-status="">All Status</button>
-            <button type="button" class="date-dropdown__item" data-status="approved">Approved</button>
-            <button type="button" class="date-dropdown__item" data-status="pending">Pending</button>
-            <button type="button" class="date-dropdown__item" data-status="rejected">Rejected</button>
-          </div>
-        </div>
-      </div>
-      <div id="allUsersLoading" class="admin-list-loading-skeleton hide" aria-hidden="true">
-        <div class="admin-skeleton-row"></div>
-        <div class="admin-skeleton-row"></div>
-        <div class="admin-skeleton-row"></div>
-      </div>
-      <div id="allUsersEmpty" class="empty-state admin-empty hide" style="margin-top:8px;">
-        <div class="admin-empty__icon" aria-hidden="true">
-          <i class="fa-solid fa-user-slash"></i>
-        </div>
-        <p>No users found</p>
-        <span>Try adjusting your filters or check back later.</span>
-      </div>
-      <div id="allUsersList" class="admin-user-list"></div>
-      <div class="bills-pagination hide" id="allUsersPagination">
-        <div class="bills-pagination__info" id="allUsersPaginationInfo"></div>
-        <div class="bills-pagination__controls" id="allUsersPaginationControls"></div>
-      </div>
-    </section>
+    <div class="adm-host" id="adminHost" role="status"></div>
   </main>
-</div>
-<div class="modal-overlay hide" id="userInfoModalOverlay" role="presentation">
-  <div class="modal user-info-modal" role="dialog" aria-modal="true" aria-labelledby="userInfoTitle">
-    <div class="modal__header"><h3 id="userInfoTitle"><i class="fa-solid fa-circle-user" aria-hidden="true"></i> User Info</h3></div>
-    <div class="modal__body">
-      <div class="user-info-profile">
-        <div class="user-info-avatar" id="userInfoAvatar" data-initial="?" aria-label="User avatar"></div>
-        <div class="user-info-name" id="userInfoName"></div>
-      </div>
-      <div class="user-info-details">
-        <div><span><i class="fa-solid fa-fingerprint" aria-hidden="true"></i> User ID</span><b id="userInfoId"></b></div>
-        <div><span><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email</span><b id="userInfoEmail"></b></div>
-        <div><span><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Profile Created</span><b id="userInfoCreated"></b></div>
-        <div><span><i class="fa-solid fa-clock" aria-hidden="true"></i> Last Sign-in</span><b id="userInfoLastSignIn"></b></div>
-        <div><span><i class="fa-solid fa-bolt" aria-hidden="true"></i> Last Activity</span><b id="userInfoLastActivity"></b></div>
-        <div class="user-info-split">
-          <div><span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Role</span><b id="userInfoRole"></b></div>
-          <div><span><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Status</span><b id="userInfoStatus"></b></div>
-        </div>
-      </div>
-    </div>
-    <div class="modal__footer">
-      <button type="button" class="btn btn--primary" id="btnUserInfoDone"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Close</button>
-    </div>
-  </div>
 </div>
 <div class="modal-overlay hide" id="productModalOverlay">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -3846,7 +3428,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       <div id="previewZoomStage"><div id="previewScaleContainer"></div></div>
     </div>
     <div class="modal__footer">
-      <button class="btn btn--ghost" id="btnClosePreviewModal">Close</button>
+      <button type="button" class="btn btn--ghost" id="btnClosePreviewModal">Cancel</button>
       <button class="btn btn--primary" id="btnDownloadFromPreview"><i class="fa-solid fa-file-pdf"></i>Generate</button>
     </div>
   </div>
@@ -3962,7 +3544,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
   <div class="modal profile-avatar-modal" role="dialog" aria-modal="true" aria-labelledby="profileAvatarModalTitle">
     <div class="modal__header">
       <h3 id="profileAvatarModalTitle">Profile photo</h3>
-      <button type="button" class="corner-btn" id="btnCloseProfileAvatarModal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      <button type="button" class="corner-btn modal-x" id="btnCloseProfileAvatarModal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="modal__body profile-avatar-modal__body">
       <div class="profile-avatar-preview user-avatar" id="profileAvatarModalPreview"><i class="fa-solid fa-user"></i></div>
@@ -4178,6 +3760,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       </section>
     </div>
     <div class="modal__footer">
+      <button type="button" class="btn btn--ghost" onclick="closeTermsModal()">Close</button>
       <button class="btn btn--primary" id="btnAgreeTerms" type="button"><i class="fa-solid fa-check"></i> I Agree</button>
     </div>
   </div>
@@ -4431,7 +4014,6 @@ let loadedBillForPrint = null;
 let isPreviousBillMode = false; // when re-printing a saved bill
 let draftBillSnapshot = null; // backup of the in-progress New Bill draft while previewing a previous bill
 const BILLS_PAGE_SIZE = 10;
-const USERS_PAGE_SIZE = 10;
 const TOAST_DURATION_MS = 2500;
 const AUTH_TOAST_DURATION_MS = 5000;
 const MAX_VISIBLE_TOASTS = 3;
@@ -4440,11 +4022,6 @@ const MAX_BILL_TOTAL = 9999999999.99; // matches bills.total numeric(12,2) in sc
 let _openDatePickerClose = null;
 let billsPage = 1;
 let billsTotalCount = 0;
-let usersPage = 1;
-let usersTotalCount = 0;
-let pendingPage = 1;
-let pendingTotalCount = 0;
-let usersSearchDebounceTimer = null;
 let billsSearchDebounceTimer = null;
 let billsSortCol = 'created_at';
 let billsSortDir = 'desc';
@@ -4456,9 +4033,6 @@ let billsCustomDateTo = '';
 // pagination) and discard its own now-stale results instead of overwriting
 // the newer ones if it happens to resolve later.
 let billsRequestSeq = 0;
-// Same stale-response guard as billsRequestSeq, for the two admin lists.
-let pendingUsersRequestSeq = 0;
-let allUsersRequestSeq = 0;
 let invoiceDatePicker = null;
 let billDateFilterPicker = null;
 let billDateFilterToPicker = null;
@@ -4720,49 +4294,13 @@ function cacheElements(){
   el.changePwConfirm = document.getElementById('changePwConfirm');
   el.btnCancelChangePw = document.getElementById('btnCancelChangePw');
   el.btnConfirmChangePw = document.getElementById('btnConfirmChangePw');
-  el.pendingUsersLoading = document.getElementById('pendingUsersLoading');
-  el.pendingUsersEmpty = document.getElementById('pendingUsersEmpty');
-  el.pendingUsersList = document.getElementById('pendingUsersList');
-  el.pendingUsersPagination = document.getElementById('pendingUsersPagination');
-  el.pendingUsersPaginationInfo = document.getElementById('pendingUsersPaginationInfo');
-  el.pendingUsersPaginationControls = document.getElementById('pendingUsersPaginationControls');
-  el.adminTotalUsers = document.getElementById('adminTotalUsers');
-  el.adminApprovedUsers = document.getElementById('adminApprovedUsers');
-  el.adminPendingUsers = document.getElementById('adminPendingUsers');
-  el.adminRejectedUsers = document.getElementById('adminRejectedUsers');
-  el.adminUserSearch = document.getElementById('adminUserSearch');
   // Prevent Chrome autofill from injecting saved email/contact values into search fields.
   // The fields are readonly until the user intentionally focuses them.
-  [el.billSearchInput, el.adminUserSearch].forEach(input => {
+  [el.billSearchInput].forEach(input => {
     if (!input) return;
     input.addEventListener('focus', () => input.removeAttribute('readonly'), { once: true });
   });
-  el.btnAdminUserFilter = document.getElementById('btnAdminUserFilter');
-  el.adminUserFilters = document.getElementById('adminUserFilters');
-  el.adminRoleFilter = document.getElementById('btnAdminRoleFilter');
-  el.adminStatusFilter = document.getElementById('btnAdminStatusFilter');
-  el.adminRoleDropdown = document.getElementById('adminRoleDropdown');
-  el.adminStatusDropdown = document.getElementById('adminStatusDropdown');
-  el.adminRoleFilterLabel = document.getElementById('adminRoleFilterLabel');
-  el.adminStatusFilterLabel = document.getElementById('adminStatusFilterLabel');
-  el.allUsersLoading = document.getElementById('allUsersLoading');
-  el.allUsersEmpty = document.getElementById('allUsersEmpty');
-  el.allUsersList = document.getElementById('allUsersList');
-  el.userInfoModalOverlay = document.getElementById('userInfoModalOverlay');
   el.termsModalOverlay = document.getElementById('termsModalOverlay');
-  el.userInfoAvatar = document.getElementById('userInfoAvatar');
-  el.userInfoName = document.getElementById('userInfoName');
-  el.userInfoId = document.getElementById('userInfoId');
-  el.userInfoEmail = document.getElementById('userInfoEmail');
-  el.userInfoCreated = document.getElementById('userInfoCreated');
-  el.userInfoLastSignIn = document.getElementById('userInfoLastSignIn');
-  el.userInfoLastActivity = document.getElementById('userInfoLastActivity');
-  el.userInfoRole = document.getElementById('userInfoRole');
-  el.userInfoStatus = document.getElementById('userInfoStatus');
-  el.btnUserInfoDone = document.getElementById('btnUserInfoDone');
-  el.allUsersPagination = document.getElementById('allUsersPagination');
-  el.allUsersPaginationInfo = document.getElementById('allUsersPaginationInfo');
-  el.allUsersPaginationControls = document.getElementById('allUsersPaginationControls');
 }
 function setupAutoSaveListeners(){
   // Save when customer fields / date / notes change.
@@ -5916,6 +5454,7 @@ function showScreen(name){
   el.pendingScreen.classList.toggle('hide', name !== 'pending');
   el.appScreen.classList.toggle('hide', name !== 'app');
   if (name !== 'app') window.JASVoice?.setAccess?.(false);
+  if (name !== 'app') window.JasAdmin?.reset?.();
   el.offlineScreen.classList.toggle('hide', name !== 'offline');
   syncBackGuard();
 }
@@ -6710,6 +6249,7 @@ function refreshAppChromeFromProfile(){
   el.appBarUserName.textContent = truncateText(fullName, 20);
   el.appBarUserName.setAttribute('title', fullName);
   el.navAdminTab.classList.toggle('hide', !['admin','super_admin'].includes(currentProfile.role));
+  adminProfileChanged();
   window.JASVoice?.setAccess?.(currentProfile.status === 'approved');
   // Admin-only Restore Bills entry (kept here: syncRestoreBillsOption lives in a closure not reachable from this scope).
   const isAdminRole = ['admin','super_admin'].includes((currentProfile.role || '').toLowerCase());
@@ -6857,6 +6397,7 @@ function enterApp(){
   el.appBarUserName.textContent = truncateText(fullName, 20);
   el.appBarUserName.setAttribute('title', fullName);
   el.navAdminTab.classList.toggle('hide', !['admin','super_admin'].includes(currentProfile.role));
+  adminProfileChanged();
   showScreen('app');
   loadAi();
   scheduleHtml2PdfWarmup();
@@ -7730,10 +7271,65 @@ function updateNavIndicator(view, animate = true){
   }
 }
 
+/* ===================================================================
+   ADMIN MODULE LOADER — admin.html is fetched once (the service worker
+   caches it after the first load) and injected into #viewAdmin.
+   =================================================================== */
+let adminLoad = null, adminReady = false, adminNodes = [];
+function isAdminUser(){ return !!currentSession?.user && currentProfile?.status === 'approved' && ['admin','super_admin'].includes((currentProfile?.role || '').toLowerCase()); }
+function adminHostMsg(icon, text, retry){
+  document.getElementById('adminHost').innerHTML =
+    `<i class="fa-solid ${icon}"></i><strong style="color:var(--text);font-weight:600;text-align:center;">${text}</strong>` + (retry ? '<button type="button" class="btn btn--outline btn--sm">Retry</button>' : '');
+}
+function loadAdminModule(){
+  if (!isAdminUser()) return;
+  if (adminReady) return window.JasAdmin.onShow();
+  if (adminLoad) return adminLoad;
+  adminHostMsg('fa-spinner fa-spin', 'Loading Admin…');
+  const owner = currentSession.user.id;
+  adminLoad = (async () => {
+    const res = await fetch('./admin.html');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    if (!isAdminUser() || currentSession.user.id !== owner) { adminLoad = null; return; }
+    const root = doc.querySelector('[data-admin-root]');
+    if (!root) throw new Error('admin.html has no module root');
+    const add = (node, parent) => { parent.appendChild(node); adminNodes.push(node); };
+    doc.querySelectorAll('style').forEach(s => { const n = document.createElement('style'); n.textContent = s.textContent; add(n, document.head); });
+    add(document.importNode(root, true), el.viewAdmin);
+    doc.querySelectorAll('[data-admin-portal]').forEach(p => add(document.importNode(p, true), document.body));
+    doc.querySelectorAll('script').forEach(s => {          // scripts made through the DOM do run
+      const n = document.createElement('script'); n.textContent = s.textContent; document.body.append(n); n.remove();
+    });
+    await window.JasAdmin.mount();
+    adminReady = true;
+    document.getElementById('adminHost').remove();
+  })().catch(err => {
+    console.error('Admin module failed to load:', err);
+    adminNodes.splice(0).forEach(n => n.remove());
+    window.JasAdmin = undefined;
+    adminLoad = null;
+    adminHostMsg('fa-triangle-exclamation', 'Could not load Admin. Check your connection.', true);
+  });
+  return adminLoad;
+}
+// Called whenever currentProfile is (re)loaded: reset Admin on account change or lost authorisation.
+let adminLastProfileId = null;
+function adminProfileChanged(){
+  const id = currentProfile?.id || null;
+  const changed = adminLastProfileId !== null && adminLastProfileId !== id;
+  adminLastProfileId = id;
+  if (changed || !isAdminUser()) {
+    window.JasAdmin?.reset?.();
+    if (navActiveView === 'admin' && !isAdminUser()) switchView('newBill');
+  }
+}
 function switchView(view){
+  // Unsaved Admin form: ask before leaving the Admin tab.
+  if (navActiveView === 'admin' && view !== 'admin' && window.JasAdmin?.guardLeave?.(() => switchView(view))) return;
   const allowedViews = ['newBill', 'previousBills', 'reminders', 'admin'];
   if (!allowedViews.includes(view)) view = 'newBill';
-  if (view === 'admin' && (!currentProfile || !['admin','super_admin'].includes(currentProfile.role))) {
+  if (view === 'admin' && !isAdminUser()) {
     view = 'newBill';
   }
   const navOrder = Array.from(document.querySelectorAll('.nav-tab')).filter(t => !t.classList.contains('hide')).map(t => t.dataset.view);
@@ -7790,7 +7386,7 @@ function switchView(view){
   if (view === 'previousBills') { loadBills(); }
   if (view === 'reminders') { loadRemindersView(); }
   if (view === 'admin' && ['admin','super_admin'].includes(currentProfile.role)) {
-    loadAdminStats(); loadPendingUsers(); loadAllUsers();
+    loadAdminModule();
   }
 }
 /* ===================================================================
@@ -9183,31 +8779,8 @@ function handleBillsTableClick(e){
   }
 }
 /* ===================================================================
-   SUPABASE: ADMIN — USER APPROVAL
+   PROFILE AVATAR HELPERS (shared)
    =================================================================== */
-function getUserAvatarLetter(user){
-  const source = String(user?.name || user?.email || '?').trim();
-  return (source.charAt(0) || '?').toUpperCase();
-}
-
-function getUserAvatarColor(user){
-  const colors = [
-    '#3F51B5', // indigo
-    '#AB47BC', // purple
-    '#0288D1', // blue
-    '#0097A7', // teal
-    '#388E3C', // green
-    '#D81B60', // pink
-    '#F57C00', // orange
-    '#795548', // brown
-    '#00897B', // dark teal
-    '#5E35B1'  // deep purple
-  ];
-  const key = String(user?.id || user?.email || user?.name || '?');
-  let hash = 0;
-  for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
-  return colors[Math.abs(hash) % colors.length];
-}
 
 // Use the exact same canonical timestamp format for the Storage filename
 // and profiles.avatar_updated_at. Both values come from the same ISO timestamp.
@@ -9227,126 +8800,6 @@ function getProfileAvatarUrl(profile = currentProfile){
   return data?.publicUrl ? `${data.publicUrl}?v=${encodeURIComponent(String(timestamp))}` : '';
 }
 
-// One shared user-row renderer is used by both Pending Users and All Users.
-// Only request an avatar when profiles.avatar_updated_at is present.
-function renderUserRow(user, { isSelf = false, showActions = false } = {}){
-  const letter = getUserAvatarLetter(user);
-  const avatarColor = getUserAvatarColor(user);
-  const name = user?.name || user?.email || '';
-  const avatarUrl = user?.id ? getProfileAvatarUrl(user) : '';
-  const role = user?.role || '';
-  const status = user?.status || '';
-
-  return `
-    <div class="user-row" data-id="${escapeHtml(user.id || '')}" data-role="${escapeHtml(role)}" data-status="${escapeHtml(status)}">
-      <div class="user-row__info" data-initial="${escapeHtml(letter)}" style="--user-avatar-bg:${avatarColor};">
-        ${avatarUrl ? `<img class="user-row__avatar-img" src="${escapeHtml(avatarUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
-        <b>${escapeHtml(name)} ${isSelf ? '<span style="color:var(--muted);font-weight:500;">(you)</span>' : ''}</b>
-        <span>${escapeHtml(user?.email || '')}</span>
-        <div class="admin-user-badges">
-          <span class="badge badge--${escapeHtml(role)}">${escapeHtml(role)}</span>
-          <span class="badge badge--${escapeHtml(status)}">${escapeHtml(status)}</span>
-        </div>
-      </div>
-      <div class="user-row__actions">
-        ${showActions ? `
-          <button class="btn btn--primary btn--sm" data-action="info" data-id="${escapeHtml(user.id || '')}" aria-label="User info"><i class="fa-solid fa-info"></i><span>User Info</span></button>
-          <button class="btn btn--success btn--sm" data-action="approve" data-id="${escapeHtml(user.id || '')}" aria-label="Approve user"><i class="fa-solid fa-check"></i><span>Approve</span></button>
-          <button class="btn btn--danger btn--sm" data-action="reject" data-id="${escapeHtml(user.id || '')}" aria-label="Reject user"><i class="fa-solid fa-xmark"></i><span>Reject</span></button>
-        ` : ((role.toLowerCase() !== 'super_admin' || isSelf) ? (isSelf ? `
-          <button type="button" class="kebab-btn user-info-trigger" data-user-info="${escapeHtml(user.id || '')}" aria-label="User info" title="User info"><i class="fa-solid fa-info"></i></button>
-        ` : `
-          <div class="user-actions-menu-wrap">
-            <button class="kebab-btn" data-id="${escapeHtml(user.id || '')}" data-role="${escapeHtml(role)}" data-status="${escapeHtml(status)}" data-name="${escapeHtml(name)}" aria-label="User actions"><i class="fa-solid fa-ellipsis-vertical"></i></button>
-          </div>
-        `) : '')}
-      </div>
-    </div>
-  `;
-}
-
-async function loadPendingUsers(){
-  const requestId = ++pendingUsersRequestSeq;
-  el.pendingUsersLoading.classList.remove('hide');
-  el.pendingUsersEmpty.classList.add('hide');
-  el.pendingUsersList.innerHTML = '';
-  const from = (pendingPage - 1) * USERS_PAGE_SIZE;
-  const { data, error, count } = await retryOn401(() => supabaseClient
-    .from('profiles')
-    .select('id,name,email,role,status', { count: 'exact' })
-    .eq('status', 'pending')
-    .order('created_at', { ascending: true })
-    .range(from, from + USERS_PAGE_SIZE - 1));
-  if (requestId !== pendingUsersRequestSeq) return;
-  el.pendingUsersLoading.classList.add('hide');
-  if (error) {
-    console.error(error);
-    showToast('Could not load pending users.', 'error');
-    return;
-  }
-  // Last user on this page was approved/rejected -> step back one page.
-  if (!data.length && pendingPage > 1) {
-    pendingPage -= 1;
-    return loadPendingUsers();
-  }
-  pendingTotalCount = count || 0;
-  el.pendingUsersEmpty.classList.toggle('hide', data.length > 0);
-  el.pendingUsersList.innerHTML = data.map(u => renderUserRow(u, { showActions: true })).join('');
-  renderPagination(el.pendingUsersPagination, el.pendingUsersPaginationControls, el.pendingUsersPaginationInfo, pendingPage, USERS_PAGE_SIZE, pendingTotalCount);
-}
-async function loadAllUsers(resetToFirstPage = false){
-  if (resetToFirstPage) usersPage = 1;
-  const requestId = ++allUsersRequestSeq;
-  const term = el.adminUserSearch?.value.trim() || '';
-  const role = el.adminRoleFilter?.dataset.value || '';
-  const status = el.adminStatusFilter?.dataset.value || '';
-  el.allUsersLoading.classList.remove('hide');
-  el.allUsersEmpty.classList.add('hide');
-  el.allUsersList.innerHTML = '';
-  const from = (usersPage - 1) * USERS_PAGE_SIZE;
-  const to = from + USERS_PAGE_SIZE - 1;
-  const runQuery = () => {
-    let query = supabaseClient
-      .from('profiles')
-      .select('id,name,email,role,status,avatar_updated_at', { count: 'exact' });
-    if (term) {
-      const safeTerm = sanitizeSearchTerm(term);
-      if (safeTerm) query = query.or(
-        `name.ilike.${safeTerm}%,name.ilike.% ${safeTerm}%,email.ilike.${safeTerm}%`
-      );
-    }
-    if (role) query = query.eq('role', role);
-    if (status) query = query.eq('status', status);
-    return query.order('created_at', { ascending: false }).range(from, to);
-  };
-  const { data, error, count } = await retryOn401(runQuery);
-  if (requestId !== allUsersRequestSeq) return;
-  el.allUsersLoading.classList.add('hide');
-  if (error) {
-    console.error(error);
-    showToast('Could not load users.', 'error');
-    return;
-  }
-  if ((!data || data.length === 0) && usersPage > 1) {
-    usersPage -= 1;
-    return loadAllUsers();
-  }
-  usersTotalCount = count || 0;
-  const users = data || [];
-  el.allUsersEmpty.classList.toggle('hide', users.length > 0);
-  renderAllUsers(users);
-  renderAllUsersPagination();
-}
-function renderAllUsers(users){
-  el.allUsersList.innerHTML = users.map(u => renderUserRow(u, {
-    isSelf: u.id === currentProfile.id,
-    showActions: false
-  })).join('');
-}
-function reloadAllUsersFromFilters(){
-  clearTimeout(usersSearchDebounceTimer);
-  loadAllUsers(true);
-}
 // Supabase sometimes rejects a brand-new token for about a second
 // ("JWT issued at future", 401). Read-only loads wait 2 s and try again.
 async function retryOn401(run){
@@ -9356,112 +8809,6 @@ async function retryOn401(run){
     result = await run();
   }
   return result;
-}
-async function loadAdminStats(){
-  document.querySelectorAll('#viewAdmin .admin-stat').forEach(card => card.classList.add('is-loading'));
-  const countUsers = status => () => {
-    const query = supabaseClient.from('profiles').select('*', { count: 'exact', head: true });
-    return status ? query.eq('status', status) : query;
-  };
-  try {
-    const results = await Promise.all([null, 'approved', 'pending', 'rejected'].map(s => retryOn401(countUsers(s))));
-    if (results.some(result => result.error)) {
-      const failed = results.find(result => result.error);
-      console.error('Could not load admin account stats.', failed?.status, failed?.error);
-      [el.adminTotalUsers, el.adminApprovedUsers, el.adminPendingUsers, el.adminRejectedUsers].forEach(node => { node.textContent = '–'; });
-      showToast('Could not load admin account statistics.', 'error');
-      return;
-    }
-    const [total, approved, pending, rejected] = results.map(result => result.count || 0);
-    el.adminTotalUsers.textContent = String(total);
-    el.adminApprovedUsers.textContent = String(approved);
-    el.adminPendingUsers.textContent = String(pending);
-    el.adminRejectedUsers.textContent = String(rejected);
-  } finally {
-    document.querySelectorAll('#viewAdmin .admin-stat').forEach(card => card.classList.remove('is-loading'));
-  }
-}
-function renderAllUsersPagination(){
-  renderPagination(el.allUsersPagination, el.allUsersPaginationControls, el.allUsersPaginationInfo, usersPage, USERS_PAGE_SIZE, usersTotalCount);
-}
-function handleAllUsersPaginationClick(e){
-  handlePaginationClick(e, USERS_PAGE_SIZE, usersTotalCount, () => usersPage, p => usersPage = p, loadAllUsers);
-}
-// admin_update_profile_access() needs BOTH role and status (direct UPDATE on
-// those columns is revoked), so the one that is not changing is taken from the
-// row on screen, or read from the table if the row is not rendered.
-async function getCurrentAccess(userId){
-  const row = document.querySelector(`.user-row[data-id="${CSS.escape(String(userId))}"]`);
-  let role = row?.dataset.role || '';
-  let status = row?.dataset.status || '';
-  if (!role || !status) {
-    const { data, error } = await supabaseClient.from('profiles').select('role,status').eq('id', userId).single();
-    if (error) throw error;
-    role = data.role;
-    status = data.status;
-  }
-  return { role, status };
-}
-async function updateProfileAccess(userId, role, status){
-  const { error } = await supabaseClient.rpc('admin_update_profile_access', {
-    p_user_id: userId,
-    p_role: role,
-    p_status: status
-  });
-  if (error) throw error;
-}
-async function setUserStatus(userId, status){
-  const target = document.querySelector(`.user-row[data-id="${CSS.escape(String(userId))}"]`);
-  if (target?.dataset.role?.toLowerCase() === 'super_admin') {
-    showToast('Super Admin cannot be changed.', 'warning');
-    return;
-  }
-  showActionLoader(status === 'approved' ? 'Approving User…' : 'Rejecting User…');
-  try {
-    const { role } = await getCurrentAccess(userId);
-    await updateProfileAccess(userId, role, status);
-    hideActionLoader();
-    showToast(status === 'approved' ? 'User approved' : 'User rejected', 'success');
-    loadAdminStats();
-    loadPendingUsers();
-    loadAllUsers();
-  } catch (error) {
-    console.error(error);
-    hideActionLoader();
-    showToast('Action failed.', 'error');
-  } finally {
-    hideActionLoader();
-  }
-}
-async function setUserRole(userId, role){
-  const target = document.querySelector(`.user-row[data-id="${CSS.escape(String(userId))}"]`);
-  if (target?.dataset.role?.toLowerCase() === 'super_admin') {
-    showToast('Super Admin cannot be changed.', 'warning');
-    return;
-  }
-  showActionLoader(role === 'admin' ? 'Making Admin…' : 'Making Employee…');
-  try {
-    const { status } = await getCurrentAccess(userId);
-    await updateProfileAccess(userId, role, status);
-    hideActionLoader();
-    showToast('Role updated', 'success');
-    loadAllUsers();
-  } catch (error) {
-    console.error(error);
-    hideActionLoader();
-    showToast('Could not change role.', 'error');
-    loadAllUsers();
-  } finally {
-    hideActionLoader();
-  }
-}
-function handlePendingUsersClick(e){
-  const btn = e.target.closest('button[data-action]');
-  if (!btn) return;
-  const id = btn.dataset.id;
-  if (btn.dataset.action === 'info') openUserInfo(id);
-  else if (btn.dataset.action === 'approve') setUserStatus(id, 'approved');
-  else if (btn.dataset.action === 'reject') setUserStatus(id, 'rejected');
 }
 function closeAllActionMenus(){
   document.querySelectorAll('.actions-popup').forEach(p => p.remove());
@@ -9774,117 +9121,6 @@ async function confirmRecoveryConflictLogout(){
     hideActionLoader();
   }
 }
-let userInfoRequestSeq = 0;
-async function openUserInfo(userId, trigger){
-  const row = document.querySelector(`.user-row[data-id="${CSS.escape(String(userId))}"]`);
-  if (!row) return;
-  const targetIsSuperAdmin = (row.dataset.role || '').toLowerCase() === 'super_admin';
-  const viewerIsSuperAdmin = (currentProfile?.role || '').toLowerCase() === 'super_admin';
-  const viewerIsTarget = String(currentProfile?.id || '') === String(userId || '');
-  if (targetIsSuperAdmin && !(viewerIsSuperAdmin && viewerIsTarget)) return;
-  const info = row.querySelector('.user-row__info');
-  const avatarImage = info?.querySelector('.user-row__avatar-img');
-  const name = row.querySelector('.user-row__info b')?.childNodes[0]?.textContent?.trim() || '';
-  const email = info?.querySelector(':scope > span')?.textContent?.trim() || '';
-  const user = {
-    id: row.dataset.id,
-    name,
-    email,
-    role: row.dataset.role || '',
-    status: row.dataset.status || ''
-  };
-  el.userInfoName.textContent = user.name || user.email || 'User';
-  el.userInfoId.textContent = user.id;
-  el.userInfoEmail.textContent = user.email || 'Not available';
-  el.userInfoCreated.textContent = el.userInfoLastSignIn.textContent = el.userInfoLastActivity.textContent = 'Loading...';
-  el.userInfoRole.className = `badge badge--${['super_admin','admin','employee'].includes(user.role.toLowerCase()) ? user.role.toLowerCase() : ''}`;
-  el.userInfoRole.textContent = user.role || 'Not available';
-  el.userInfoStatus.className = `badge badge--${['approved','pending','rejected'].includes(user.status.toLowerCase()) ? user.status.toLowerCase() : 'employee'}`;
-  el.userInfoStatus.textContent = user.status || 'Not available';
-  el.userInfoAvatar.style.setProperty('--user-avatar-bg', getComputedStyle(info).getPropertyValue('--user-avatar-bg').trim() || getUserAvatarColor(user));
-  el.userInfoAvatar.dataset.initial = getUserAvatarLetter(user);
-  el.userInfoAvatar.textContent = getUserAvatarLetter(user);
-  el.userInfoAvatar.replaceChildren();
-  el.userInfoAvatar.textContent = getUserAvatarLetter(user);
-  if (avatarImage?.getAttribute('src')) {
-    const image = document.createElement('img');
-    image.src = avatarImage.currentSrc || avatarImage.src;
-    image.alt = '';
-    image.referrerPolicy = 'no-referrer';
-    image.onerror = () => image.remove();
-    el.userInfoAvatar.appendChild(image);
-  }
-  showOverlay(el.userInfoModalOverlay);
-
-  // These three are loaded only when the modal opens, not with the user lists.
-  const requestId = ++userInfoRequestSeq;
-  const { data, error } = await retryOn401(() => supabaseClient
-    .from('profiles')
-    .select('created_at,last_sign_in_at,last_activity_at')
-    .eq('id', user.id)
-    .maybeSingle());
-  if (requestId !== userInfoRequestSeq) return;
-  if (error) console.error('Could not load user info:', error);
-  el.userInfoCreated.textContent = formatDateTimeOrUnavailable(data?.created_at);
-  el.userInfoLastSignIn.textContent = formatDateTimeOrUnavailable(data?.last_sign_in_at);
-  el.userInfoLastActivity.textContent = formatDateTimeOrUnavailable(data?.last_activity_at);
-}
-function closeUserInfo(){ hideOverlay(el.userInfoModalOverlay); }
-
-function handleAllUsersClick(e){
-  const infoButton = e.target.closest('.user-info-trigger');
-  if (infoButton) { openUserInfo(infoButton.dataset.userInfo); return; }
-  const kebab = e.target.closest('.kebab-btn');
-  if (!kebab) return;
-  // Super Admin accounts are immutable: nobody, including another Super Admin, can open actions for them.
-  if ((kebab.dataset.role || '').toLowerCase() === 'super_admin') return;
-  if (kebab.dataset.role === 'super_admin') return;
-  const wrap = kebab.closest('.user-actions-menu-wrap');
-  const existing = wrap.querySelector('.actions-popup');
-  closeAllActionMenus();
-  if (existing) return;
-  const userId = kebab.dataset.id;
-  const userRole = kebab.dataset.role;
-  const userStatus = kebab.dataset.status;
-  if (userRole === 'super_admin') return;
-  const newRole = userRole === 'admin' ? 'employee' : 'admin';
-  const statusItems = userStatus === 'approved'
-    ? `<button class="actions-popup__item danger" data-menu="status" data-id="${userId}" data-val="rejected">
-         <i class="fa-solid fa-user-xmark"></i> Revoke Access
-       </button>`
-    : userStatus === 'rejected'
-    ? `<button class="actions-popup__item success" data-menu="status" data-id="${userId}" data-val="approved">
-         <i class="fa-solid fa-user-check"></i> Approve
-       </button>`
-    : `<button class="actions-popup__item success" data-menu="status" data-id="${userId}" data-val="approved">
-         <i class="fa-solid fa-user-check"></i> Approve
-       </button>
-       <button class="actions-popup__item danger" data-menu="status" data-id="${userId}" data-val="rejected">
-         <i class="fa-solid fa-user-xmark"></i> Reject
-       </button>`;
-  const popup = document.createElement('div');
-  popup.className = 'actions-popup actions-popup-adminmenu';
-  popup.innerHTML = `
-    <button class="actions-popup__item" data-menu="info" data-id="${escapeHtml(userId)}">
-      <i class="fa-solid fa-circle-info"></i> User Info
-    </button>
-    <div class="actions-popup__sep"></div>
-    <button class="actions-popup__item" data-menu="role" data-id="${escapeHtml(userId)}" data-val="${newRole}">
-      <i class="fa-solid fa-user-gear"></i> Make ${newRole === 'admin' ? 'Admin' : 'Employee'}
-    </button>
-    <div class="actions-popup__sep"></div>
-    ${statusItems}
-  `;
-  wrap.appendChild(popup);
-  popup.addEventListener('click', e => {
-    const item = e.target.closest('[data-menu]');
-    if (!item) return;
-    closeAllActionMenus();
-    if (item.dataset.menu === 'info') openUserInfo(item.dataset.id);
-    else if (item.dataset.menu === 'role') setUserRole(item.dataset.id, item.dataset.val);
-    else if (item.dataset.menu === 'status') setUserStatus(item.dataset.id, item.dataset.val);
-  });
-}
 /* ===================================================================
    EVENTS
    =================================================================== */
@@ -9999,17 +9235,16 @@ async function saveCroppedProfileAvatar(){
   if (!profileAvatarCropper || !profileAvatarCropFile) return;
   const saveBtn = document.getElementById('btnSaveProfileAvatarCrop');
   if (saveBtn?.disabled) return;
-  const sourceType = profileAvatarCropFile.type;
-  const outputType = sourceType === 'image/png' ? 'image/png' : 'image/jpeg';
+  const outputType = 'image/webp';
   const canvas = profileAvatarCropper.getCroppedCanvas({
     width: 512, height: 512, minWidth: 256, minHeight: 256,
     maxWidth: 1024, maxHeight: 1024, imageSmoothingEnabled: true,
     imageSmoothingQuality: 'high', fillColor: '#ffffff'
   });
   if (!canvas) { showToast('Could not crop this image. Please try again.', 'error'); return; }
-  const croppedBlob = await new Promise(resolve => canvas.toBlob(resolve, outputType, outputType === 'image/jpeg' ? 0.92 : undefined));
-  if (!croppedBlob) { showToast('Could not prepare the cropped image.', 'error'); return; }
-  const file = new File([croppedBlob], `avatar.${outputType === 'image/png' ? 'png' : 'jpg'}`, {type:outputType, lastModified:Date.now()});
+  const croppedBlob = await new Promise(resolve => canvas.toBlob(resolve, outputType, 0.85));
+  if (!croppedBlob || croppedBlob.type !== outputType) { showToast('Could not prepare the WebP image.', 'error'); return; }
+  const file = new File([croppedBlob], 'avatar.webp', {type:outputType, lastModified:Date.now()});
   closeProfileAvatarCropper();
   if (saveBtn) { saveBtn.disabled = true; saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving…'; }
   if (!currentSession?.user?.id || !supabaseClient) {
@@ -10657,7 +9892,6 @@ function getDismissibleOverlays(){
     [el.docScreen, closePdfActionModal, () => !el.docScreen.classList.contains('is-ready') && 'silent'], // no dismiss while generating
     [el.invoiceQrModalOverlay, closeInvoiceQr],
     [el.otpSendConfirmOverlay, () => el.btnCancelOtpSendConfirm.click()],
-    [el.userInfoModalOverlay, closeUserInfo],
     [el.profileAvatarModalOverlay, closeProfileAvatarActions],
     [el.termsModalOverlay, () => closeTermsModal()]
   ].filter(([overlay]) => overlay);
@@ -10671,6 +9905,7 @@ function getLayers(){
     [document.querySelector('.date-picker__overlay:not(.closing)'), () => _openDatePickerClose && _openDatePickerClose()],
     [el.appDrawer?.classList.contains('open') && el.appDrawer, closeDrawer],
     [crop && !crop.hidden && crop, closeProfileAvatarCropper],
+    ...(window.JasAdmin?.getLayers?.() || []),
     [loader && !loader.classList.contains('hide') && !loader.classList.contains('boot-loader--startup') && loader, null, () => 'silent']
   ].filter(([node]) => node);
 }
@@ -10735,7 +9970,8 @@ function syncBackGuard(){
 }
 function onBackPressed(){
   if (!closeTopLayer()) {
-    if (isOffHomeTab()) switchView('newBill');
+    if (navActiveView === 'admin' && window.JasAdmin?.goBack?.()) { /* stepped back inside Admin */ }
+    else if (isOffHomeTab()) switchView('newBill');
     else if (hasExitGuard()) showOverlay(el.exitModalOverlay);
   }
   // Re-sync after the press has fully finished (a popup that stays open, like the
@@ -10768,6 +10004,7 @@ function applyTitleCaseToField(inputEl) {
   return formattedValue;
 }
 function bindEvents(){
+  document.getElementById('adminHost')?.addEventListener('click', e => { if (e.target.closest('button')) loadAdminModule(); });
   if (el.btnPwaUpdateNow) el.btnPwaUpdateNow.addEventListener('click', applyPwaUpdate);
   if (el.btnPwaUpdateLater) el.btnPwaUpdateLater.addEventListener('click', dismissPwaUpdateAsLater);
   if (el.btnPwaEntryContinue) el.btnPwaEntryContinue.addEventListener('click', closePwaEntryModal);
@@ -11347,94 +10584,6 @@ function bindEvents(){
     else deleteBill();
   });
   el.btnCloseBillDetailsModalFooter.addEventListener('click', closeBillDetailsModal);
-  el.pendingUsersList.addEventListener('click', handlePendingUsersClick);
-  el.allUsersList.addEventListener('click', handleAllUsersClick);
-  el.btnUserInfoDone.addEventListener('click', closeUserInfo);
-  el.allUsersPaginationControls.addEventListener('click', handleAllUsersPaginationClick);
-  el.pendingUsersPaginationControls.addEventListener('click', e =>
-    handlePaginationClick(e, USERS_PAGE_SIZE, pendingTotalCount, () => pendingPage, p => pendingPage = p, loadPendingUsers));
-  let adminFiltersOpen = false;
-  function updateAdminUserSearchButton(){
-    if (!el.adminUserSearch || !el.btnAdminUserFilter) return;
-    const active = adminFiltersOpen || !!el.adminUserSearch.value.trim() || !!el.adminRoleFilter?.dataset.value || !!el.adminStatusFilter?.dataset.value;
-    el.btnAdminUserFilter.innerHTML = active ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-filter"></i>';
-    el.btnAdminUserFilter.classList.toggle('is-clear', active);
-    el.btnAdminUserFilter.setAttribute('aria-label', active ? 'Clear user filters' : 'Show user filters');
-    el.btnAdminUserFilter.setAttribute('title', active ? 'Clear user filters' : 'Show user filters');
-  }
-  function closeAdminUserFilters(clearValues = true){
-    adminFiltersOpen = false;
-    el.adminUserFilters?.classList.add('hide');
-    el.adminRoleDropdown?.classList.add('hide');
-    el.adminStatusDropdown?.classList.add('hide');
-    if (clearValues) {
-      el.adminUserSearch.value = '';
-      el.adminRoleFilter.dataset.value = '';
-      el.adminStatusFilter.dataset.value = '';
-      el.adminRoleFilter.classList.remove('active');
-      el.adminStatusFilter.classList.remove('active');
-      el.adminRoleFilterLabel.textContent = 'All Roles';
-      el.adminStatusFilterLabel.textContent = 'All Status';
-      el.adminRoleDropdown?.querySelectorAll('.date-dropdown__item').forEach(i => i.classList.toggle('active', !i.dataset.role));
-      el.adminStatusDropdown?.querySelectorAll('.date-dropdown__item').forEach(i => i.classList.toggle('active', !i.dataset.status));
-    }
-    reloadAllUsersFromFilters();
-    updateAdminUserSearchButton();
-  }
-  function chooseAdminFilter(type, value, label){
-    const button = type === 'role' ? el.adminRoleFilter : el.adminStatusFilter;
-    const dropdown = type === 'role' ? el.adminRoleDropdown : el.adminStatusDropdown;
-    const labelEl = type === 'role' ? el.adminRoleFilterLabel : el.adminStatusFilterLabel;
-    const attr = type === 'role' ? 'role' : 'status';
-    button.dataset.value = value;
-    button.classList.toggle('active', value !== '');
-    labelEl.textContent = label;
-    dropdown.querySelectorAll('.date-dropdown__item').forEach(i => i.classList.toggle('active', (i.dataset[attr] || '') === value));
-    dropdown.classList.add('hide');
-    reloadAllUsersFromFilters();
-    updateAdminUserSearchButton();
-  }
-  el.adminUserSearch.addEventListener('input', () => {
-    updateAdminUserSearchButton();
-    clearTimeout(usersSearchDebounceTimer);
-    usersSearchDebounceTimer = setTimeout(() => loadAllUsers(true), SEARCH_DEBOUNCE_MS);
-  });
-  el.adminRoleFilter.addEventListener('click', e => {
-    e.stopPropagation();
-    el.adminStatusDropdown.classList.add('hide');
-    el.adminRoleDropdown.classList.toggle('hide');
-  });
-  el.adminStatusFilter.addEventListener('click', e => {
-    e.stopPropagation();
-    el.adminRoleDropdown.classList.add('hide');
-    el.adminStatusDropdown.classList.toggle('hide');
-  });
-  el.adminRoleDropdown.addEventListener('click', e => {
-    const item = e.target.closest('[data-role]');
-    if (!item) return;
-    chooseAdminFilter('role', item.dataset.role, item.textContent.trim());
-  });
-  el.adminStatusDropdown.addEventListener('click', e => {
-    const item = e.target.closest('[data-status]');
-    if (!item) return;
-    chooseAdminFilter('status', item.dataset.status, item.textContent.trim());
-  });
-  el.btnAdminUserFilter.addEventListener('click', () => {
-    if (adminFiltersOpen || el.adminUserSearch.value.trim() || el.adminRoleFilter.dataset.value || el.adminStatusFilter.dataset.value) {
-      closeAdminUserFilters(true);
-      return;
-    }
-    adminFiltersOpen = true;
-    el.adminUserFilters?.classList.remove('hide');
-    updateAdminUserSearchButton();
-  });
-  document.addEventListener('click', e => {
-    if (!e.target.closest('.admin-user-filter-wrap')) {
-      el.adminRoleDropdown?.classList.add('hide');
-      el.adminStatusDropdown?.classList.add('hide');
-    }
-  });
-  updateAdminUserSearchButton();
   el.btnCancelExpiredRecovery?.addEventListener('click', cancelExpiredRecovery);
   el.btnActionExpiredRecovery?.addEventListener('click', actionExpiredRecovery);
   el.btnCancelLogout.addEventListener('click', () => {
@@ -11484,8 +10633,11 @@ function bindEvents(){
     btn.innerHTML = isHidden ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
     btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
   });
-  getDismissibleOverlays().forEach(layer => {
-    layer[0].addEventListener('click', e => { if (e.target === layer[0]) dismissLayer(layer); });
+  document.addEventListener('click', e => {
+    const layer = getTopLayer();
+    if (!layer || e.target !== layer[0]) return;
+    if (getDismissibleOverlays().some(([node]) => node === layer[0]) ||
+        window.JasAdmin?.getLayers?.().some(([node]) => node === layer[0])) dismissLayer(layer);
   });
   window.addEventListener('resize', () => { if(!el.previewModalOverlay.classList.contains('hide')) handlePreviewLayoutScaling(); });
   [el.customerName, el.prodName, el.prodQty, el.prodRate, el.changePwCurrent, el.changePwNew, el.changePwConfirm].forEach(input => {
@@ -11902,7 +11054,7 @@ function loadAi() {
     if (!CONFIG?.ai?.enabled || !currentSession?.user || currentProfile?.status !== 'approved' || el.appScreen?.classList.contains('hide') || document.getElementById('jasVoiceScript')) return;
     const s = document.createElement('script');
     s.id = 'jasVoiceScript';
-    s.src = './voice.js?v=5';
+    s.src = './voice.js';
     s.async = true;
     s.onerror = () => s.remove();   // allow a later loadAi() to retry after a failed download
     document.body.appendChild(s);
