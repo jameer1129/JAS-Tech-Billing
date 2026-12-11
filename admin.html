@@ -370,7 +370,7 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
 .adm-dd:has(#admPCat) .date-dropdown{width:100%;max-width:100%;}
 .badge--cat{background:color-mix(in srgb,var(--primary-text) 11%,transparent);color:var(--primary-text);max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;}
 #admProdState .empty-state,#admCatState .empty-state{margin:8px 0;}
-#admProdState .btn,#admCatState .btn{margin-top:12px;}
+#admProdState [data-retry],#admCatState [data-retry]{margin-top:12px;}
 
 /* icons: Iconify SVG painted with a mask so they follow the text colour */
 .adm-ico{display:inline-block;width:1em;height:1em;flex:0 0 auto;background-color:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;vertical-align:-.125em;}
@@ -422,9 +422,6 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-blk{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);}
 .adm-blk__top{display:flex;align-items:center;gap:6px;}
 .adm-blk__type{flex:1;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--primary-text);}
-.adm-blk__top .btn{width:32px;height:32px;min-height:0;padding:0;}
-.adm-blk__top .btn:disabled{opacity:.35;}
-.adm-blk__top .row-action-btn.delete{width:30px;height:28px;border:1px solid var(--danger);border-radius:8px;color:var(--danger);}
 .adm-blk__row{display:flex;gap:8px;align-items:flex-start;}
 .adm-blk__row [data-bact="remove-icon"]{flex:0 0 28px;width:28px;height:44px;font-size:14px;}
 .adm-blk__row input,.adm-blk__row textarea{flex:1;min-width:0;min-height:44px;}
@@ -1764,7 +1761,7 @@ function renderCategories() {
   hydrateIcons($('admCatList'));
   $('admCatState').innerHTML = list.length ? '' : (S.cats?.length
     ? emptyHtml('magnifying-glass', 'No matching categories', 'Try a different search.')
-    : emptyHtml('layer-group', 'No categories yet', 'Add a category to organise your products.', '<button type="button" class="btn btn--primary" data-add="cat"><i class="fa-solid fa-plus"></i> Add category</button>'));
+    : emptyHtml('layer-group', 'No categories yet', 'Add a category to organise your products.'));
 }
 /* category editor */
 const catSnap = () => JSON.stringify([$('admCName').value, S.ced?.icon || '', $('admCOrder').value]);
@@ -1955,7 +1952,7 @@ function renderProducts() {
   hydrateImages(list); hydrateIcons(list);
   const filtered = !!(P.q || $('admFCat').value || $('admFStock').value || $('admFVis').value);
   $('admProdState').innerHTML = P.items.length ? '' : emptyHtml(filtered ? 'filter-circle-xmark' : 'box-open', filtered ? 'No products found' : 'No products yet',
-    filtered ? 'Try changing your search or filters.' : 'Add your first product to show it in the store.', filtered ? '' : '<button type="button" class="btn btn--primary" data-add="prod"><i class="fa-solid fa-plus"></i> Add product</button>');
+    filtered ? 'Try changing your search or filters.' : 'Add your first product to show it in the store.');
   renderPagination($('admProdPag'), $('admProdPagControls'), $('admProdPagInfo'), P.page, PAGE_SIZE, P.total);
 }
 async function toggleVisibility(id) {
@@ -2234,8 +2231,8 @@ function renderBlocks(focusKey) {
     <div class="adm-blk adm-blk--${b.type}" data-k="${b.k}">
       <div class="adm-blk__top">
         <span class="adm-blk__type"><i class="fa-solid fa-${BLOCK_TYPES[b.type][0]}"></i> ${BLOCK_TYPES[b.type][1]}</span>
-        <button type="button" class="btn btn--ghost btn--sm" data-bact="up" ${i === 0 ? 'disabled' : ''} aria-label="Move up"><i class="fa-solid fa-arrow-up"></i></button>
-        <button type="button" class="btn btn--ghost btn--sm" data-bact="down" ${i === last ? 'disabled' : ''} aria-label="Move down"><i class="fa-solid fa-arrow-down"></i></button>
+        <button type="button" class="row-action-btn" data-bact="up" ${i === 0 ? 'disabled' : ''} aria-label="Move up"><i class="fa-solid fa-arrow-up"></i></button>
+        <button type="button" class="row-action-btn" data-bact="down" ${i === last ? 'disabled' : ''} aria-label="Move down"><i class="fa-solid fa-arrow-down"></i></button>
         <button type="button" class="row-action-btn delete" data-bact="del" aria-label="Delete block"><i class="fa-solid fa-trash-can"></i></button>
       </div>
       <div class="adm-blk__row field">
@@ -2467,7 +2464,6 @@ function bindUi() {
     const s = e.target.closest('[data-section]');
     if (s) { if (s.dataset.section !== S.section) showSection(s.dataset.section); return; }
     const r = e.target.closest('[data-retry]'); if (r) { r.dataset.retry === 'cats' ? loadCategories() : loadProducts(); return; }
-    const a = e.target.closest('[data-add]'); if (a) { a.dataset.add === 'cat' ? openCategoryEditor() : openProductEditor(); }
   });
   on('admVisit', 'click', () => { const u = storeUrl(); if (u) window.open(u, '_blank', 'noopener,noreferrer'); });
   document.addEventListener('click', e => { if (!e.target.closest('.adm-dd')) closeDD(); if (!e.target.closest('.user-actions-menu-wrap')) closeAllActionMenus(); });
