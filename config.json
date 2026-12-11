@@ -27,12 +27,12 @@
     }
   },
   "assets": {
-    "horizontalLogo": "assets/logo/horizontal-logo.png",
-    "mainLogo": "assets/logo/logo.png",
-    "watermark": "assets/logo/main-logo.png",
-    "signature": "assets/signature/signature.png",
-    "scannerQr": "assets/icons/pay-qr.png",
-    "whatsappQr": "assets/icons/whatsapp-qr.png"
+    "horizontalLogo": "assets/logo/horizontal-logo.webp",
+    "mainLogo": "assets/logo/logo.webp",
+    "watermark": "assets/logo/main-logo.webp",
+    "signature": "assets/signature/signature.webp",
+    "scannerQr": "assets/icons/pay-qr.webp",
+    "whatsappQr": "assets/icons/whatsapp-qr.webp"
   },
   "supabase": {
     "url": "https://tdytfzqtaxijlbmfnxee.supabase.co",
@@ -84,7 +84,7 @@
     "pageTitle": "Payment Portal",
     "payeeName": "JAS Tech",
     "upiId": "9030985832@ibl",
-    "qrLogo": "assets/logo/logo-qr.png",
+    "qrLogo": "assets/logo/logo-qr.webp",
     "bank": {
       "accountName": "Shaik Jameer Ali",
       "accountNumber": "41015414580",

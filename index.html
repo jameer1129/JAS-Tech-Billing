@@ -55,8 +55,8 @@ if ('launchQueue' in window) {
 <meta name="theme-color" content="#012587">
 <meta name="description" content="Professional billing software — generate invoices in seconds." id="metaDescription">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="assets/icons/app-icon.png">
-<link rel="apple-touch-icon" href="assets/icons/app-icon.png">
+<link rel="icon" href="assets/icons/app-icon.webp">
+<link rel="apple-touch-icon" href="assets/icons/app-icon.webp">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" defer></script>
@@ -2691,8 +2691,8 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
 <!-- ================= BOOT LOADER ================= -->
 <div class="boot-loader boot-loader--startup" id="bootLoader" aria-live="polite" aria-busy="true">
   <div class="boot-loader__card">
-    <img src="assets/icons/app-icon.png" alt="JAS TECH" class="boot-loader__logo boot-loader__logo--startup">
-    <img src="assets/logo/logo.png" alt="" class="boot-loader__logo boot-loader__logo--app" aria-hidden="true">
+    <img src="assets/icons/app-icon.webp" alt="JAS TECH" class="boot-loader__logo boot-loader__logo--startup">
+    <img src="assets/logo/logo.webp" alt="" class="boot-loader__logo boot-loader__logo--app" aria-hidden="true">
     <div class="boot-loader__bar-track" aria-hidden="true">
       <div class="boot-loader__bar-fill"></div>
     </div>
@@ -2706,7 +2706,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
   </button>
   <div class="auth-card">
     <div class="auth-logo">
-      <img src="assets/logo/logo.png" alt="Logo">
+      <img src="assets/logo/logo.webp" alt="Logo">
       <h1 id="authCompanyName"></h1>
       <span>Invoices in seconds</span>
     </div>
@@ -2889,7 +2889,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
   </button>
   <div class="auth-card">
     <div class="auth-logo">
-      <img src="assets/logo/logo.png" alt="Logo">
+      <img src="assets/logo/logo.webp" alt="Logo">
       <h1 id="resetPasswordCompanyName"></h1>
       <span>Invoices in seconds</span>
     </div>
@@ -2943,7 +2943,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
 <div class="hide" id="appScreen">
   <header class="app-bar">
     <div class="app-bar__brand">
-      <img src="assets/logo/logo.png" alt="Logo" class="app-bar__logo" id="appBarLogo">
+      <img src="assets/logo/logo.webp" alt="Logo" class="app-bar__logo" id="appBarLogo">
       <div class="app-bar__title">
         <h1 id="appBarCompanyName"></h1>
         <span>Invoices in seconds</span>
@@ -8021,7 +8021,7 @@ async function openInvoiceQr(invoiceNo){
 
   const qrLogo = new Image();
   qrLogo.decoding = 'async';
-  qrLogo.src = 'assets/logo/logo-qr.png';
+  qrLogo.src = 'assets/logo/logo-qr.webp';
 
   await new Promise((resolve, reject) => {
     qrLogo.onload = resolve;

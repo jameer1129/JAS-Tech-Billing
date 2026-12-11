@@ -8,8 +8,8 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
 <title>Payment Portal</title>
-<link rel="icon" href="assets/icons/app-icon.png">
-<link rel="apple-touch-icon" href="assets/icons/app-icon.png">
+<link rel="icon" href="assets/icons/app-icon.webp">
+<link rel="apple-touch-icon" href="assets/icons/app-icon.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -400,7 +400,7 @@ button{cursor:pointer;background:none;border:none;}
   /* ---------- QR with logo in the middle (same styling as the invoice QR in index.html) ---------- */
   function loadLogo(){
     if(logoPromise)return logoPromise;
-    const src=(CONFIG.payment&&CONFIG.payment.qrLogo)||'assets/logo/logo-qr.png';
+    const src=(CONFIG.payment&&CONFIG.payment.qrLogo)||'assets/logo/logo-qr.webp';
     logoPromise=new Promise(resolve=>{
       const img=new Image();
       img.decoding='async';

@@ -4,7 +4,7 @@
    Safe Activation Handoff
    ========================================================= */
 
-const CACHE_VERSION = "v3.3.7";
+const CACHE_VERSION = "v3.3.6";
 const CACHE_PREFIX = "jas-tech-billing-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const CLAIM_DELAY_MS = 2000;
@@ -13,15 +13,15 @@ const STATIC_ASSETS = [
   "./index.html",
   "./config.json",
   "./manifest.json",
-  "./assets/icons/app-icon.png",
-  "./assets/logo/logo.png",
-  "./assets/logo/logo-qr.png",
-  "./assets/logo/main-logo.png",
-  "./assets/logo/horizontal-logo.png",
-  "./assets/signature/signature.png",
-  "./assets/icons/app-icon-maskable.png",
-  "./assets/icons/pay-qr.png",
-  "./assets/icons/whatsapp-qr.png",
+  "./assets/icons/app-icon.webp",
+  "./assets/logo/logo.webp",
+  "./assets/logo/logo-qr.webp",
+  "./assets/logo/main-logo.webp",
+  "./assets/logo/horizontal-logo.webp",
+  "./assets/signature/signature.webp",
+  "./assets/icons/app-icon-maskable.webp",
+  "./assets/icons/pay-qr.webp",
+  "./assets/icons/whatsapp-qr.webp",
 ];
 
 const CDN_HOSTS = [
@@ -146,8 +146,8 @@ self.addEventListener("push", (event) => {
   const title = data.title ? `🔔 Reminder: ${data.title}` : "🔔 Reminder";
   const options = {
     body: data.body || "You have a reminder due.",
-    icon: "./assets/icons/app-icon.png",
-    badge: "./assets/logo/logo-qr.png",
+    icon: "./assets/icons/app-icon.webp",
+    badge: "./assets/logo/logo-qr.webp",
     tag: data.tag || "reminder",
     renotify: true,
     data: {
