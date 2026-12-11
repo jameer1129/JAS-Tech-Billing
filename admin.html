@@ -400,6 +400,9 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
 img.adm-managed-img{position:absolute;inset:0;visibility:hidden;}
 img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-img-placeholder[hidden]{display:none;}
+.adm-img-symbol{position:relative;display:inline-flex;}
+.adm-img-symbol .fa-circle-exclamation{display:none;position:absolute;right:-.25em;bottom:-.18em;font-size:.55em;border-radius:50%;background:var(--surface);box-shadow:0 0 0 2px var(--surface);}
+.adm-img-placeholder.is-failed .fa-circle-exclamation{display:block;}
 .adm-ph__x,.adm-ph__star{position:absolute;top:5px;width:26px;height:26px;border-radius:50%;border:0;display:grid;place-items:center;font-size:11px;cursor:pointer;background:rgba(15,23,42,.62);color:#fff;}
 .adm-ph__x{right:5px;}
 .adm-ph__star{left:5px;}
@@ -1615,13 +1618,13 @@ async function signPaths(paths) {
   if (error) throw error;
   (data || []).forEach(d => { if (d.signedUrl && d.path) S.sign.set(d.path, { url: d.signedUrl, exp: Date.now() + (SIGN_TTL - 120) * 1000 }); });
 }
-const imagePlaceholder = () => '<span class="adm-img-placeholder" aria-hidden="true"><i class="fa-regular fa-image"></i></span>';
+const imagePlaceholder = () => '<span class="adm-img-placeholder" aria-hidden="true"><span class="adm-img-symbol"><i class="fa-regular fa-image"></i><i class="fa-solid fa-circle-exclamation"></i></span></span>';
 function imageState(img, state) {
   const placeholder = img.parentElement?.querySelector('.adm-img-placeholder');
   img.classList.toggle('is-loaded', state === 'loaded');
   if (!placeholder) return;
   placeholder.hidden = state === 'loaded';
-  placeholder.firstElementChild.className = state === 'failed' ? 'fa-solid fa-image-slash' : 'fa-regular fa-image';
+  placeholder.classList.toggle('is-failed', state === 'failed');
 }
 async function hydrateImages(root) {
   const imgs = qsa('img.adm-managed-img:not([data-bound])', root);
@@ -2050,7 +2053,7 @@ async function useCrop() {
   if (!CR || CR.busy || !CR.cropper) return;
   CR.busy = true; showActionLoader('Processing photo…');
   try {
-    const canvas = CR.cropper.getCroppedCanvas({ maxWidth: MAX_PX, maxHeight: MAX_PX, imageSmoothingEnabled: true, imageSmoothingQuality: 'high' });
+    const canvas = CR.cropper.getCroppedCanvas({ maxWidth: MAX_PX, maxHeight: MAX_PX, fillColor: '#ffffff', imageSmoothingEnabled: true, imageSmoothingQuality: 'high' });
     if (!canvas) throw new Error('NO_CANVAS');
     const blob = await canvasToWebp(canvas);
     hideActionLoader();
