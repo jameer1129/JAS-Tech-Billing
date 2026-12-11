@@ -2050,7 +2050,7 @@ async function useCrop() {
   if (!CR || CR.busy || !CR.cropper) return;
   CR.busy = true; showActionLoader('Processing photo…');
   try {
-    const canvas = CR.cropper.getCroppedCanvas({ maxWidth: MAX_PX, maxHeight: MAX_PX, imageSmoothingEnabled: true, imageSmoothingQuality: 'high', fillColor: '#ffffff' });
+    const canvas = CR.cropper.getCroppedCanvas({ maxWidth: MAX_PX, maxHeight: MAX_PX, imageSmoothingEnabled: true, imageSmoothingQuality: 'high' });
     if (!canvas) throw new Error('NO_CANVAS');
     const blob = await canvasToWebp(canvas);
     hideActionLoader();
@@ -2185,8 +2185,8 @@ function onPhotoAction(e) {
 }
 function pickableFiles(list) {
   const ok = [], bad = [];
-  Array.from(list || []).forEach(f => (['image/jpeg', 'image/png', 'image/webp'].includes(f.type) && f.size <= 40 * 1024 * 1024 ? ok : bad).push(f));
-  if (bad.length) toast(`${bad.length} file${bad.length === 1 ? ' was' : 's were'} skipped. Use JPG, PNG or WebP images up to 40 MB.`, 'warning', 4500);
+  Array.from(list || []).forEach(f => (['image/jpeg', 'image/png', 'image/webp'].includes(f.type) && f.size <= 10 * 1024 * 1024 ? ok : bad).push(f));
+  if (bad.length) toast(`${bad.length} file${bad.length === 1 ? ' was' : 's were'} skipped. Use JPG, PNG or WebP images up to 10 MB.`, 'warning', 4500);
   return ok;
 }
 async function addPhotos(fileList) {
