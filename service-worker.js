@@ -5,19 +5,18 @@
    + 30-day sliding image cache (products and avatars)
    ========================================================= */
 
-const CACHE_VERSION = "v3.3.8";
+const CACHE_VERSION = "v3.3.9";
 const CACHE_PREFIX = "jas-tech-billing-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
-const CLAIM_DELAY_MS = 2000;
+
+const DB_VERSION = 1;
+const DB_NAME = CACHE_PREFIX + "image-timestamps";
+const STORE_NAME = "timestamps";
 
 // ── Shared image cache (persistent across SW updates) ───────
 const IMAGE_CACHE = CACHE_PREFIX + "images";
 const DAY = 24 * 60 * 60 * 1000;
 const EXPIRY = 30 * DAY;
-
-const DB_NAME = CACHE_PREFIX + "image-timestamps";
-const DB_VERSION = 1;
-const STORE_NAME = "timestamps";
 
 // Static assets and demand-cached CDN hosts
 const STATIC_ASSETS = [
@@ -105,9 +104,10 @@ function cachedImage(request) {
 async function readImage(request, key) {
   const now = Date.now();
   let cache;
+  let cached;
   try {
     cache = await caches.open(IMAGE_CACHE);
-    const cached = await cache.match(key);
+    cached = await cache.match(key);
     const lastUsed = await getTimestamp(key);
     if (cached && lastUsed && now - lastUsed < EXPIRY) {
       if (now - lastUsed >= DAY) {
@@ -126,6 +126,11 @@ async function readImage(request, key) {
       mode: "cors", credentials: "omit"
     }));
   } catch (err) {
+    // Offline or network failure: show the saved copy, even if it is old.
+    if (cached) {
+      await setTimestamp(key, now).catch(() => {});
+      return cached;
+    }
     if (request.mode !== "no-cors") throw err;
     return fetch(new Request(request, { credentials: "omit" }));
   }
@@ -156,6 +161,8 @@ async function cleanImageCache() {
 
 function maybeCleanImageCache() {
   if (cleanupTask) return cleanupTask;
+  // Do not delete saved images while offline; they cannot be downloaded again.
+  if (!self.navigator.onLine) return Promise.resolve();
   if (Date.now() - lastCleanup < DAY) return Promise.resolve();
   cleanupTask = (async () => {
     lastCleanup = await getTimestamp("__last_cleanup__") || 0;
@@ -283,13 +290,7 @@ self.addEventListener("activate", (event) => {
             .map((key) => caches.delete(key))
         )
       )
-      .then(
-        () =>
-          new Promise((resolve) => setTimeout(resolve, CLAIM_DELAY_MS))
-      )
       .then(() => self.clients.claim())
-      // Run image-cache cleanup once after activation
-      .then(() => maybeCleanImageCache())
   );
 });
 
