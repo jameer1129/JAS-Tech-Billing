@@ -337,7 +337,7 @@ function stateIcon(title) {
     if (/^Unable/.test(title)) name = navigator.onLine === false ? 'wifi' : 'circle-exclamation';
     else if (/matching/.test(title)) name = 'magnifying-glass';
     else if (/wishlist is empty/.test(title)) return '<i class="ui-icon fa-regular fa-heart" aria-hidden="true"></i>';
-    else if (/no longer available/.test(title)) name = 'box';
+    else if (/no longer available/.test(title)) name = 'box-open';
     return `<i class="ui-icon fa-solid fa-${name}" aria-hidden="true"></i>`;
 }
 function state(title, msg = '', action = '', label = 'Retry') { return `<div class="state">${stateIcon(title)}<h2>${esc(title)}</h2>${msg ? `<p>${esc(msg)}</p>` : ''}${action ? `<button class="btn secondary" data-action="${action}">${esc(label)}</button>` : ''}</div>`; }
@@ -652,7 +652,7 @@ function chat(message) { if (!phone) {
     return;
 } window.open(url, '_blank', 'noopener'); }
 function enquiry(list) {
-    const items = list.map((p, i) => `${i + 1}. *${p.name.trim()}*\nPrice: ${money(effective(p))}\n${productURL(p.id)}`).join('\n\n');
+    const items = list.map((p, i) => `*${i + 1}) ${p.name.trim()}*\nPrice: ${money(effective(p))}\n${productURL(p.id)}`).join('\n\n');
     const total = list.length > 1 ? `\n\n*Estimated total: ${money(list.reduce((s, p) => s + effective(p), 0))}*` : '';
     return `Hi ${config?.company?.name || 'JAS TECH'},\n\nI'm interested in ${list.length === 1 ? 'this product' : 'the following products'}:\n\n${items}${total}\n\nPlease confirm availability and the best price.`;
 }
