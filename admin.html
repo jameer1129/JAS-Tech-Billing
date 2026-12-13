@@ -2465,7 +2465,12 @@ function bindUi() {
     if (s) { if (s.dataset.section !== S.section) showSection(s.dataset.section); return; }
     const r = e.target.closest('[data-retry]'); if (r) { r.dataset.retry === 'cats' ? loadCategories() : loadProducts(); return; }
   });
-  on('admVisit', 'click', () => { const u = storeUrl(); if (u) window.open(u, '_blank', 'noopener,noreferrer'); });
+  on('admVisit', 'click', () => {
+    const u = storeUrl();
+    if (!u) return;
+    try { history.replaceState({ ...history.state, jasStoreReturn: currentSession.user.id }, ''); } catch (e) {}
+    window.location.assign(u);
+  });
   document.addEventListener('click', e => { if (!e.target.closest('.adm-dd')) closeDD(); if (!e.target.closest('.user-actions-menu-wrap')) closeAllActionMenus(); });
 
   // products

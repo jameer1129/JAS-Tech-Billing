@@ -876,7 +876,6 @@ body.dark-theme .confirm-note{background: rgba(1, 37, 135, .35);}
 .confirm-list{list-style:none;margin:8px 0 0;padding:10px 12px;width:100%;display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg);text-align:left;font-size:13px;color:var(--text);}
 .confirm-list li{display:flex;align-items:center;gap:10px;min-width:0;}
 .confirm-list i{flex:0 0 16px;text-align:center;color:var(--danger);font-size:13px;}
-.confirm-lead{color:var(--text) !important;font-weight:600;font-size:14px !important;}
 body.dark-theme #invoiceQrCanvas{filter: invert(1);}
 
 /* ---------- Full-screen document states: Generating (blue) -> Ready (green) ---------- */
@@ -919,7 +918,7 @@ body.dark-theme #invoiceQrCanvas{filter: invert(1);}
 .pwa-update-modal.is-updating .confirm-icon i{animation:pwaUpdateSpin 1s linear infinite;}
 .pwa-update-bar{height:8px;border-radius:999px;background:color-mix(in srgb, var(--primary) 15%, transparent);overflow:hidden;}
 .pwa-update-bar__fill{height:100%;width:0;border-radius:999px;background:var(--primary-text);transition:width .12s linear;}
-.pwa-update-progress .confirm-lead{margin-bottom:14px !important;}
+.pwa-update-progress #pwaUpdateStatus{margin-bottom:14px !important;}
 .pwa-update-progress__meta{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin-top:10px;font-size:12.5px;color:var(--muted);}
 .pwa-update-progress__meta #pwaUpdatePercent{font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;}
 @keyframes pwaUpdateSpin{to{transform:rotate(360deg);}}
@@ -3317,7 +3316,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       <h3>Delete Reminder</h3>
     </div>
     <div class="modal__body">
-      <p class="confirm-lead">Delete this reminder permanently?</p>
+      <p>Delete this reminder permanently?</p>
       <p class="confirm-target" id="reminderDeleteName"></p>
       <div class="confirm-note confirm-note--warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>This can’t be undone or recovered.</span></div>
     </div>
@@ -3334,7 +3333,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       <h3>Finish Reminder</h3>
     </div>
     <div class="modal__body">
-      <p class="confirm-lead">Finish this reminder permanently?</p>
+      <p>Finish this reminder permanently?</p>
       <p class="confirm-target" id="reminderFinishName"></p>
       <div class="confirm-note confirm-note--warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>This can’t be undone. It stops notifying, moves to Finished and can’t be edited again. You can only delete it.</span></div>
     </div>
@@ -3351,7 +3350,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       <h3>Delete Product</h3>
     </div>
     <div class="modal__body">
-      <p class="confirm-lead">Remove this product from the <span data-dw="l">invoice</span>?</p>
+      <p>Remove this product from the <span data-dw="l">invoice</span>?</p>
       <p class="confirm-target" id="deleteTargetName"></p>
       <div class="confirm-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>The <span data-dw="l">invoice</span> total updates automatically. You can add the product again anytime.</span></div>
     </div>
@@ -3424,7 +3423,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       <h3>Reset <span data-dw="t">Invoice</span></h3>
     </div>
     <div class="modal__body">
-      <p class="confirm-lead">Start over with a blank <span data-dw="l">invoice</span>?</p>
+      <p>Start over with a blank <span data-dw="l">invoice</span>?</p>
       <p class="confirm-list-title">This will clear</p>
       <ul class="confirm-list">
         <li><i class="fa-solid fa-user" aria-hidden="true"></i>Customer details</li>
@@ -3447,7 +3446,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       <h3>Restore Previous Invoice?</h3>
     </div>
     <div class="modal__body">
-      <p class="confirm-lead">You have an unfinished invoice.</p>
+      <p>You have an unfinished invoice.</p>
       <p>We saved your last session automatically. Continue where you left off, or start a new invoice.</p>
       <div class="confirm-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Starting fresh clears the saved draft.</span></div>
     </div>
@@ -3465,7 +3464,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       <h3>Save Invoice?</h3>
     </div>
     <div class="modal__body">
-      <p class="confirm-lead">Save this invoice before downloading?</p>
+      <p>Save this invoice before downloading?</p>
       <div class="confirm-note"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>Saved invoices appear in Previous Bills. Choose No to download without saving.</span></div>
     </div>
     <div class="modal__footer">
@@ -3481,7 +3480,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       <h3>Press Back Again to Exit</h3>
     </div>
     <div class="modal__body">
-      <p class="confirm-lead">You have an unfinished bill.</p>
+      <p>You have an unfinished bill.</p>
       <div class="confirm-note"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Your draft is saved automatically. You can restore it next time.</span></div>
     </div>
     <div class="modal__footer">
@@ -3643,7 +3642,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       <h3>Thank You!</h3>
     </div>
     <div class="modal__body">
-      <p class="confirm-lead">Your feedback has been sent.</p>
+      <p>Your feedback has been sent.</p>
       <p>We read every message. Thanks for helping.</p>
     </div>
     <div class="modal__footer">
@@ -3757,11 +3756,11 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
     </div>
     <div class="modal__body">
       <div class="pwa-update-default">
-        <p class="confirm-lead">A new version is ready.</p>
+        <p>A new version is ready.</p>
         <p>Update now to get the latest fixes and improvements.</p>
       </div>
       <div class="pwa-update-progress" role="status" aria-live="polite">
-        <p class="confirm-lead" id="pwaUpdateStatus">Downloading update…</p>
+        <p id="pwaUpdateStatus">Downloading update…</p>
         <div class="pwa-update-bar"><div class="pwa-update-bar__fill" id="pwaUpdateBarFill"></div></div>
         <div class="pwa-update-progress__meta"><span>Please don't close the app</span><span id="pwaUpdatePercent">0%</span></div>
       </div>
@@ -10178,7 +10177,7 @@ function bindEvents(){
   }
 
   document.addEventListener('touchstart', (event) => {
-    if (event.touches.length !== 1) {
+    if (event.touches.length !== 1 || document.querySelector('.profile-avatar-crop-overlay:not([hidden])')) {
       navSwipeTracking = false;
       return;
     }
@@ -10207,6 +10206,7 @@ function bindEvents(){
     if (!navSwipeTracking || navSwipeIgnore || !event.changedTouches.length) return;
 
     navSwipeTracking = false;
+    if (document.querySelector('.profile-avatar-crop-overlay:not([hidden])')) return;
     const endTouch = event.changedTouches[0];
     const dx = endTouch.clientX - navSwipeStartX;
     const dy = endTouch.clientY - navSwipeStartY;
