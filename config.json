@@ -1,6 +1,8 @@
 {
   "company": {
     "name": "JAS Tech",
+    "tagline": "Laptops · Service · Accessories",
+    "description": "Laptop Sales, Service & Accessories. Explore our products and enquire on WhatsApp.", 
     "addressLines": [
       "Hafeezpet, Hyderabad",
       "Telangana - 500049"
@@ -104,10 +106,8 @@
     "copyrightLine": "© 2026 JAS Tech | Laptop Sales • Service • Accessories"
   },
   "public_invoice_url": "./invoice.html",
-  "store_url": "./store.html",
   "store": {
-    "tagline": "Laptops · Service · Accessories",
-    "description": "Explore our products and enquire on WhatsApp.",
-    "shareImage": "assets/logo/main-logo.webp"
+    "store_url": "./store.html",
+    "whatsappNumber": "919700322231"
   }
 }
