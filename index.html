@@ -82,6 +82,7 @@ if ('launchQueue' in window) {
   --danger: #f44336;
   --success: #1F9254;
   --warning: #ff9700;
+  --scroll-thumb:#B8BEC8;
   --radius: 12px;
   --radius-sm: 8px;
   --shadow-sm:2px 2px 4px rgba(82,120,216,.1);
@@ -90,10 +91,11 @@ html.dark-theme,
 body.dark-theme{
   --primary: var(--dark-primary, #012587);
   --primary-text: var(--dark-primary-text, #5278D8);
-  --bg: var(--dark-bg, #000000);
+  --bg: var(--dark-bg, #000000) !important;
   --surface: var(--dark-surface, #000000);
   --text: var(--dark-text, #F3F4F6);
   --muted: #A1A1AA;
+  --scroll-thumb:#626873;
   --line: var(--dark-line, #2D3748AA);
   --focus-ring: rgba(82,120,216,.28);
 }
@@ -149,7 +151,7 @@ to {opacity:0;transform:translateY(6px);}}
 }/* ==========================================================
    BASE RESET
    ========================================================== */
-*{box-sizing:border-box;}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent;}
 html,body{
   margin:0;
   padding:0;
@@ -157,8 +159,6 @@ html,body{
   color:var(--text);
   -webkit-tap-highlight-color:transparent;
   overflow-x:hidden;
-  scrollbar-width:thin;
-  scrollbar-color:#9F9F9F #2C2C2C;
 }
 
 /* ---------- theme switch: simple crossfade ---------- */
@@ -206,10 +206,6 @@ body.dark-theme input[type="checkbox"]:checked{background:var(--primary);border-
 input[type="number"]{-moz-appearance:textfield;appearance:textfield;}
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
-textarea,.customer-suggestions {
-  scrollbar-width: thin;
-  scrollbar-color: #9F9F9F transparent;
-}
 i.fa-solid,i.fa-regular {width: auto;}
 .hide{display: none !important;}
 /* ==========================================================
@@ -954,7 +950,6 @@ body.dark-theme #invoiceQrCanvas{filter: invert(1);}
   min-height: min(400px, 35dvh);     /* can shrink on short screens so the footer stays visible */
   flex: 1 1 auto;
   width: 100%;
-  scrollbar-width:thin;
   background: #525659 !important;
 }
 .modal--preview .modal__footer{

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="google" content="notranslate">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
@@ -36,10 +36,8 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html{height:100%;width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
-body{width:100%;overflow-x:hidden;}
-input{font-size:16px;}
 body{
-  min-height:100%;
+  width:100%;overflow-x:hidden;min-height:100%;
   background:var(--bg);
   color:var(--text);
   font-family:"Roboto",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -65,7 +63,7 @@ button{cursor:pointer;background:none;border:none;}
   margin:auto;
 }
 
-/* ---------- Brand ---------- */
+/* Brand */
 .brand{text-align:center;padding-bottom:18px;border-bottom:1px solid var(--line);}
 .brand__plate{
   display:inline-flex;align-items:center;justify-content:center;
@@ -75,7 +73,7 @@ button{cursor:pointer;background:none;border:none;}
 .brand__name{font-size:20px;font-weight:700;letter-spacing:.2px;}
 .brand__sub{margin-top:8px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:500;}
 
-/* ---------- Amount ---------- */
+/* Amount */
 .amount{margin-top:18px;border:1px solid var(--line);background:var(--surface-2);border-radius:var(--radius);padding:16px;}
 .amount__top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .amount__label{font-size:13px;color:var(--muted);font-weight:500;}
@@ -85,7 +83,6 @@ button{cursor:pointer;background:none;border:none;}
   padding:3px 10px;border-radius:999px;
   background:#fff;color:#000;white-space:nowrap;
 }
-.badge--ghost{background:#1d1d1d;color:var(--muted);border:1px solid var(--line-strong);}
 .amount__row{display:flex;align-items:center;gap:6px;margin-top:10px;border-bottom:2px solid var(--line-strong);padding-bottom:6px;transition:border-color .15s;}
 .amount__row:focus-within{border-color:#fff;}
 .amount__row.is-error{border-color:#fff;border-bottom-style:dashed;}
@@ -113,7 +110,7 @@ button{cursor:pointer;background:none;border:none;}
 .chip__copy:hover{background:#1c1c1c;color:#fff;}
 .chip__copy.is-copied{background:#fff;color:#000;border-color:#fff;}
 
-/* ---------- Methods ---------- */
+/* Methods */
 .section-title{margin:22px 2px 10px;font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.4px;}
 .methods{display:flex;flex-direction:column;gap:10px;}
 .method{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2);overflow:hidden;}
@@ -134,7 +131,7 @@ button{cursor:pointer;background:none;border:none;}
 .method.is-open .method__body{display:block;}
 .method__note{margin-top:12px;font-size:12px;color:var(--muted);text-align:center;}
 
-/* ---------- QR ---------- */
+/* QR */
 .qr{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:16px;}
 .qr__plate{
   width:min(100%,300px);aspect-ratio:1/1;
@@ -155,7 +152,7 @@ button{cursor:pointer;background:none;border:none;}
 }
 @keyframes shimmer{to{background-position:-200% 0;}}
 
-/* ---------- Buttons ---------- */
+/* Buttons */
 .btn{
   width:100%;display:flex;align-items:center;justify-content:center;gap:10px;
   min-height:50px;padding:12px 18px;border-radius:14px;font-weight:600;font-size:16px;
@@ -169,7 +166,7 @@ button{cursor:pointer;background:none;border:none;}
 .btn--outline:hover{background:#151515;}
 .upi-pay{margin-top:14px;}
 
-/* ---------- Bank ---------- */
+/* Bank */
 .bank{list-style:none;margin-top:6px;}
 .bank__row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);}
 .bank__row:last-child{border-bottom:none;}
@@ -184,12 +181,12 @@ button{cursor:pointer;background:none;border:none;}
 .copy.is-copied{background:#fff;color:#000;border-color:#fff;}
 .bank__all{margin-top:12px;min-height:44px;font-size:14px;}
 
-/* ---------- Footer ---------- */
+/* Footer */
 .secure{margin-top:18px;text-align:center;font-size:12px;color:var(--faint);}
 .thanks{margin-top:4px;text-align:center;font-size:13px;color:var(--muted);}
 .done{margin-top:18px;}
 
-/* ---------- Toast ---------- */
+/* Toast */
 .toast{
   position:fixed;left:50%;top:max(24px,env(safe-area-inset-top));transform:translate(-50%,-20px);
   background:#fff;color:#000;font-weight:600;font-size:14px;padding:10px 18px;border-radius:999px;
@@ -197,12 +194,12 @@ button{cursor:pointer;background:none;border:none;}
 }
 .toast.show{opacity:1;transform:translate(-50%,0);}
 
-/* ---------- Error / loading ---------- */
+/* Error / loading */
 .state{display:flex;flex-direction:column;align-items:center;padding:36px 8px 10px;color:var(--muted);}
 .state i{font-size:34px;color:#fff;margin-bottom:14px;display:block;}
 .state h1{font-size:18px;color:#fff;margin-bottom:6px;}
 
-/* ---------- Laptop / large screens ---------- */
+/* Laptop / large screens */
 @media (min-width:700px){
   body{padding-top:40px;padding-bottom:40px;font-size:16px;}
   .card{max-width:540px;padding:30px 28px 24px;border-radius:26px;}
@@ -240,6 +237,7 @@ button{cursor:pointer;background:none;border:none;}
     <i class="fa-solid fa-triangle-exclamation"></i>
     <h1>Payment page unavailable</h1>
     <p id="errorMessage">Could not load the payment details. Please try again.</p>
+    <button class="btn btn--outline done" id="btnRetry" type="button">Try Again</button>
   </div>
 
   <div id="content" class="hide">
@@ -349,7 +347,7 @@ button{cursor:pointer;background:none;border:none;}
   const fmt=n=>'₹'+inr.format(n);
   const round2=n=>Math.round((n+Number.EPSILON)*100)/100;
 
-  /* ---------- Helpers ---------- */
+  /* Helpers */
   function isMobileDevice(){
     const ua=navigator.userAgent||'';
     if(/Android|iPhone|iPad|iPod/i.test(ua))return true;
@@ -368,9 +366,12 @@ button{cursor:pointer;background:none;border:none;}
     $('stateError').classList.remove('hide');
   }
   function parseAmount(raw){
-    const n=parseFloat(String(raw==null?'':raw).replace(/,/g,''));
+    const value=String(raw??'').trim();
+    if(!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(value))return null;
+    const n=Number(value);
     if(!Number.isFinite(n)||n<=0)return null;
-    return round2(Math.min(n,MAX_AMOUNT));
+    const rounded=round2(Math.min(n,MAX_AMOUNT));
+    return rounded>0?rounded:null;
   }
   async function copyText(text){
     try{
@@ -387,7 +388,7 @@ button{cursor:pointer;background:none;border:none;}
     }catch(e){return false;}
   }
 
-  /* ---------- UPI link ---------- */
+  /* UPI link */
   function buildUpiUri(amt){
     const p=['pa='+encodeURIComponent(upiId)];
     if(payeeName)p.push('pn='+encodeURIComponent(payeeName));
@@ -397,7 +398,7 @@ button{cursor:pointer;background:none;border:none;}
     return 'upi://pay?'+p.join('&');
   }
 
-  /* ---------- QR with logo in the middle (same styling as the invoice QR in index.html) ---------- */
+  /* QR with logo in the middle (same styling as the invoice QR in index.html) */
   function loadLogo(){
     if(logoPromise)return logoPromise;
     const src=(CONFIG.payment&&CONFIG.payment.qrLogo)||'assets/logo/logo-qr.webp';
@@ -411,24 +412,22 @@ button{cursor:pointer;background:none;border:none;}
     return logoPromise;
   }
   async function drawQr(text){
-    const canvas=$('qrCanvas');
+    const canvas=document.createElement('canvas');
     /* 'H' level so the QR still scans with the logo covering its centre */
-    await QRCode.toCanvas(canvas,text,{width:560,margin:1,errorCorrectionLevel:'H'});
+    await QRCode.toCanvas(canvas,text,{width:560,margin:4,errorCorrectionLevel:'H'});
     const logo=await loadLogo();
-    if(!logo)return;
+    if(!logo)return canvas;
     const ctx=canvas.getContext('2d');
-    if(!ctx)return;
+    if(!ctx)return canvas;
     const qrSize=canvas.width;
-    const logoSize=Math.round(qrSize*0.22);
-    const logoPadding=7,qrMargin=12,borderWidth=2;
+    const logoSize=Math.round(qrSize*0.18);
+    const logoPadding=5,qrMargin=6,borderWidth=2;
     const logoPlateSize=logoSize+logoPadding*2;
     const outerPlateSize=logoPlateSize+qrMargin*2;
     const c=qrSize/2,logoR=logoSize/2,plateR=logoPlateSize/2,outerR=outerPlateSize/2;
     ctx.save();
     ctx.fillStyle='#fff';                       /* 1. white clearance */
     ctx.beginPath();ctx.arc(c,c,outerR,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#fff';                       /* 2. white logo plate */
-    ctx.beginPath();ctx.arc(c,c,plateR,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='#000';                     /* 3. circular border */
     ctx.lineWidth=borderWidth;
     ctx.beginPath();ctx.arc(c,c,plateR,0,Math.PI*2);ctx.stroke();
@@ -438,6 +437,7 @@ button{cursor:pointer;background:none;border:none;}
     ctx.drawImage(logo,c-logoR,c-logoR,logoSize,logoSize);
     ctx.restore();
     ctx.restore();
+    return canvas;
   }
   function setQrState(mode,msg){
     /* mode: 'empty' | 'loading' | 'ready' */
@@ -446,15 +446,22 @@ button{cursor:pointer;background:none;border:none;}
     $('qrCanvas').classList.toggle('hide',mode!=='ready');
     if(msg)$('qrEmptyText').textContent=msg;
   }
+  let renderedUri='';
   async function renderQr(){
     const token=++qrToken;
     if(!upiId){setQrState('empty','UPI payment is not set up yet. Please use bank transfer.');return;}
     if(!amount){setQrState('empty','Enter an amount to show the QR code.');return;}
     if(!window.QRCode||!QRCode.toCanvas){setQrState('empty','QR generator unavailable. Please refresh.');return;}
+    const uri=buildUpiUri(amount);
+    if(uri===renderedUri){setQrState('ready');return;}
     setQrState('loading');
     try{
-      await drawQr(buildUpiUri(amount));
+      const canvas=await drawQr(uri);
       if(token!==qrToken)return;               /* a newer amount arrived */
+      const target=$('qrCanvas');
+      target.width=canvas.width;target.height=canvas.height;
+      target.getContext('2d').drawImage(canvas,0,0);
+      renderedUri=uri;
       setQrState('ready');
       $('qrCaption').textContent='Scan using any UPI app to pay '+fmt(amount);
     }catch(err){
@@ -464,10 +471,13 @@ button{cursor:pointer;background:none;border:none;}
   }
   function scheduleQr(){
     clearTimeout(qrTimer);
+    ++qrToken;
+    if(!$('mScan').classList.contains('is-open'))return;
+    setQrState(amount&&upiId?'loading':'empty','Enter an amount to show the QR code.');
     qrTimer=setTimeout(renderQr,220);
   }
 
-  /* ---------- Amount ---------- */
+  /* Amount */
   function refreshAmountUi(){
     const row=$('amountRow');
     row.classList.remove('is-error');
@@ -493,13 +503,18 @@ button{cursor:pointer;background:none;border:none;}
     if(amount)$('amountInput').value=amount.toFixed(2).replace(/\.00$/,'');
   }
 
-  /* ---------- Methods (accordion) ---------- */
+  /* Methods (accordion) */
   function toggleMethod(id){
     const m=$(id);
     if(!m||m.classList.contains('is-disabled'))return;
     const open=!m.classList.contains('is-open');
     m.classList.toggle('is-open',open);
     m.querySelector('.method__head').setAttribute('aria-expanded',String(open));
+    if(id==='mScan'){
+      clearTimeout(qrTimer);
+      ++qrToken;
+      if(open)renderQr();
+    }
   }
   /* A method that can't be used is simply greyed out and its caption says why. */
   function disableMethod(id,chevId,desc){
@@ -513,7 +528,7 @@ button{cursor:pointer;background:none;border:none;}
     if(desc)m.querySelector('.method__desc').textContent=desc;
   }
 
-  /* ---------- Bank details ---------- */
+  /* Bank details */
   const BANK_FIELDS=[
     ['accountName','Account Name'],
     ['accountNumber','Account Number'],
@@ -557,14 +572,14 @@ button{cursor:pointer;background:none;border:none;}
     });
   }
 
-  /* ---------- Done ---------- */
+  /* Done */
   function handleDone(){
     /* Same behaviour as invoice.html: go back one step, or close if there is no history. */
     if(history.length>1){history.back();return;}
     try{window.close();}catch(e){}
   }
 
-  /* ---------- Boot ---------- */
+  /* Boot */
   async function loadConfig(){
     const ctrl=new AbortController();
     const to=setTimeout(()=>ctrl.abort(),9000);
@@ -599,7 +614,6 @@ button{cursor:pointer;background:none;border:none;}
     }else showName();
 
     /* chips */
-    if(invoiceNo){$('invValue').textContent='#'+invoiceNo;$('invChip').classList.remove('hide');}
     if(upiId){$('upiValue').textContent=upiId;$('upiChip').classList.remove('hide');}
     $('chips').classList.toggle('hide',!invoiceNo&&!upiId);
 
@@ -626,7 +640,6 @@ button{cursor:pointer;background:none;border:none;}
     $('stateLoading').classList.add('hide');
     $('content').classList.remove('hide');
     /* Avoid automatic mobile keyboard opening and viewport zoom. */
-    renderQr();
   }
   function bindEvents(){
     document.querySelectorAll('[data-toggle]').forEach(b=>b.addEventListener('click',()=>toggleMethod(b.getAttribute('data-toggle'))));
@@ -638,6 +651,7 @@ button{cursor:pointer;background:none;border:none;}
       window.location.href=buildUpiUri(amount);
     });
     $('btnDone').addEventListener('click',handleDone);
+    $('btnRetry').addEventListener('click',()=>location.reload());
     $('btnCopyUpi').addEventListener('click',async()=>{
       if(!upiId)return;
       const btn=$('btnCopyUpi');
