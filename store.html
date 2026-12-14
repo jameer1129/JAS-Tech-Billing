@@ -87,6 +87,9 @@ html:has(.zoom-view[open]) { overflow:hidden }
 .zoom-bar { display:flex;align-items:center;justify-content:space-between;padding:12px 16px;gap:8px;border-bottom:1px solid var(--line) }
 .zoom-stage { height:calc(100% - 63px);overflow:auto;touch-action:pan-x pan-y }
 .zoom-stage img { width:100%;height:100%;max-width:none;object-fit:contain }
+.zoom-stage { position:relative }
+.zoom-stage .failed-photo { position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:80px;color:var(--muted) }
+body.failed .search,body.failed .list-head,body.failed .footer { display:none }
 .footer .links button { display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--primary);font-size:19px }
 .gallery .photo { border:1px solid var(--line);border-radius:14px;width:100% }
 .thumbs { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-width:0;max-width:100%;padding:8px 0 }
@@ -159,6 +162,10 @@ html:has(.zoom-view[open]) { overflow:hidden }
 .failed-photo .fa-circle-exclamation { position:absolute;right:-4px;bottom:-3px;font-size:.48em;background:var(--surface);border-radius:50% }
 .gallery .photo .placeholder { font-size:48px }
 .thumbs .photo .placeholder { font-size:18px }
+.photo .failed-photo { font-size:44px }
+.gallery .photo .failed-photo { font-size:80px }
+.thumbs .photo .failed-photo { font-size:28px }
+.wish-row .photo .failed-photo { font-size:36px }
 .categories .chip { flex-direction:column;justify-content:center;gap:8px;min-width:0;height:90px;padding:10px 6px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);white-space:normal;text-align:center;line-height:1.25;font-size:12.5px;overflow-wrap:anywhere;display:flex;align-items:center;font-weight:500;transition:background .18s,color .18s,border-color .18s }
 .categories .chip > span:not(.vector) { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;width:100%;line-height:1.25;overflow-wrap:anywhere }
 .categories .chip .vector,.categories .chip i { flex:none;width:28px;height:28px;font-size:24px;line-height:28px;color:var(--primary) }
@@ -329,8 +336,8 @@ html:has(.zoom-view[open]) { overflow:hidden }
 </footer>
 <button class="back-top" id="backTop" aria-label="Back to top" hidden><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
 <dialog class="zoom-view" id="zoomView" aria-label="Product image viewer">
-  <div class="zoom-bar"><span id="zoomCount"></span><button class="icon-btn" id="zoomClose" aria-label="Close image"><i class="fa-solid fa-xmark"></i></button></div>
-  <div class="zoom-stage" id="zoomStage"><img id="zoomImage" alt=""></div>
+  <div class="zoom-bar"><div class="actions"><button class="icon-btn" id="zoomPrev" aria-label="Previous image"><i class="fa-solid fa-chevron-left"></i></button><span id="zoomCount"></span><button class="icon-btn" id="zoomNext" aria-label="Next image"><i class="fa-solid fa-chevron-right"></i></button></div><button class="icon-btn" id="zoomClose" aria-label="Close image"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="zoom-stage" id="zoomStage"><img id="zoomImage" alt=""><span class="failed-photo" id="zoomError" role="img" aria-label="Image not available" hidden><i class="fa-regular fa-image"></i><i class="fa-solid fa-circle-exclamation"></i></span></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden>
 </div>
@@ -425,7 +432,7 @@ const observer = 'IntersectionObserver' in window ? new IntersectionObserver(ent
 function observe(root) { root.querySelectorAll('.photo[data-path]:not([data-observed])').forEach(el => { el.dataset.observed = '1'; observer ? observer.observe(el) : queueImage(el); }); }
 async function boot() { if (db)
     return; if (bootPromise)
-    return bootPromise; bootPromise = (async () => { const r = await fetch('./config.json'); if (!r.ok)
+    return bootPromise; bootPromise = (async () => { const r = await fetch('./config.json', { signal: AbortSignal.timeout(10000) }); if (!r.ok)
     throw Error('Configuration unavailable'); config = await r.json(); if (!config.supabase?.url || !config.supabase?.publishableKey || !window.supabase)
     throw Error('Supabase configuration unavailable'); db = window.supabase.createClient(config.supabase.url, config.supabase.publishableKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'jas-store-anonymous' } }); const name = config.company?.name?.trim() || 'Store';
     const title = /\bstore$/i.test(name) ? name : name + ' Store';
@@ -606,6 +613,7 @@ async function route() { const token = ++viewSeq; const s = history.state || ent
     show(v);
     $('main').setAttribute('aria-busy', 'true'); try {
     await boot();
+    document.body.classList.remove('failed');
     if (token !== viewSeq)
         return;
     if (v === 'home') {
@@ -637,7 +645,8 @@ catch (e) {
             pageFailed = true;
             updateFooter();
         }
-        target.innerHTML = state('Unable to open store.', 'Check your connection or store configuration.', 'retry-route');
+        document.body.classList.toggle('failed', !db);
+        target.innerHTML = (v === 'home' ? '' : head(v === 'wishlist' ? 'Wishlist' : 'Product Details')) + state('Unable to open store.', 'Check your connection or store configuration.', 'retry-route');
     }
 }
 finally {
@@ -915,8 +924,13 @@ async function showZoom(i) {
     if (!paths[i]) return;
     zoomIndex = i;
     $('zoomCount').textContent = paths.length > 1 ? `${i + 1} / ${paths.length}` : '';
+    $('zoomPrev').hidden = $('zoomNext').hidden = paths.length < 2;
+    $('zoomPrev').disabled = i === 0;
+    $('zoomNext').disabled = i === paths.length - 1;
     await signPaths([paths[i]]);
     if (zoomIndex !== i) return;
+    $('zoomImage').hidden = false;
+    $('zoomError').hidden = true;
     $('zoomImage').src = signed.get(paths[i])?.url || '';
     setZoom(1);
 }
@@ -950,6 +964,9 @@ $('zoomView').onkeydown = e => {
     if (e.key === 'ArrowLeft') showZoom(zoomIndex - 1);
     if (e.key === 'ArrowRight') showZoom(zoomIndex + 1);
 };
+$('zoomPrev').onclick = () => showZoom(zoomIndex - 1);
+$('zoomNext').onclick = () => showZoom(zoomIndex + 1);
+$('zoomImage').onerror = () => { $('zoomImage').hidden = true; $('zoomError').hidden = false; };
 $('zoomClose').onclick = () => $('zoomView').close();
 $('zoomView').addEventListener('close', () => $('zoomImage').removeAttribute('src'));
 $('detail').addEventListener('click', e => { if (e.target.closest('.gallery-main')) openZoom(); });
