@@ -8,6 +8,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
 <title>Payment Portal</title>
+<meta name="description" content="View payment options and pay using your preferred method.">
 <link rel="icon" href="assets/icons/app-icon.webp">
 <link rel="apple-touch-icon" href="assets/icons/app-icon.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -601,6 +602,8 @@ button{cursor:pointer;background:none;border:none;}
 
     document.title=(pay.pageTitle||'Payment Portal')+(company.name?' · '+company.name:'');
     $('brandSub').textContent=pay.pageTitle||'Payment Portal';
+    document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(link=>{if(CONFIG.assets?.appIcon)link.href=CONFIG.assets.appIcon;});
+    document.querySelector('meta[name=description]').content=company.name?`View payment options for ${company.name}.`:'View payment options and pay using your preferred method.';
 
     /* brand: logo on a white plate, falls back to the company name */
     const logoSrc=(CONFIG.assets&&CONFIG.assets.horizontalLogo)||'';

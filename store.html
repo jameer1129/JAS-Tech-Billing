@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#012587">
 <meta name="color-scheme" content="light">
-<title>JAS TECH Store</title>
-<meta name="description" content="Browse laptops, desktops, monitors and accessories at JAS TECH Store. Enquire directly on WhatsApp.">
+<title>Store</title>
+<meta name="description" content="Explore our products and enquire on WhatsApp.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="JAS TECH Store">
-<meta property="og:title" content="JAS TECH Store">
-<meta property="og:description" content="Laptops · Service · Accessories. Explore our products and enquire on WhatsApp.">
-<meta property="og:url" content="https://jameer1129.github.io/JAS-Tech-Billing/store.html">
-<meta property="og:image" content="https://jameer1129.github.io/JAS-Tech-Billing/assets/logo/main-logo.webp">
+<meta property="og:site_name" content="Store">
+<meta property="og:title" content="Store">
+<meta property="og:description" content="Explore our products and enquire on WhatsApp.">
+<meta property="og:url" content="">
+<meta property="og:image" content="">
 <meta property="og:image:type" content="image/webp">
-<meta property="og:image:alt" content="JAS TECH logo">
+<meta property="og:image:alt" content="Store logo">
 <link rel="icon" href="assets/icons/app-icon.webp">
+<link rel="apple-touch-icon" href="assets/icons/app-icon.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
@@ -254,7 +255,7 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 <header class="bar">
   <div class="shell">
     <button class="brand" id="brand" aria-label="Store homepage"><img id="logo" src="assets/logo/logo.webp" alt="">
-      <span><strong id="company">JAS TECH STORE</strong><small>Laptops · Service · Accessories</small>
+      <span><strong id="company">STORE</strong><small id="storeTagline">Explore our products</small>
       </span>
     </button>
     <div class="actions">
@@ -322,7 +323,7 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
       <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
       <div><strong>Visit our store</strong><p id="footerAddress"></p></div>
     </a>
-    <p class="copyright">© <span id="year"></span> JAS Tech Store. All rights reserved.</p>
+    <p class="copyright">© <span id="year"></span> <span id="footerCompany">Store</span>. All rights reserved.</p>
   </div>
 </footer>
 <button class="back-top" id="backTop" aria-label="Back to top" hidden><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
@@ -426,7 +427,24 @@ async function boot() { if (db)
     return; if (bootPromise)
     return bootPromise; bootPromise = (async () => { const r = await fetch('./config.json'); if (!r.ok)
     throw Error('Configuration unavailable'); config = await r.json(); if (!config.supabase?.url || !config.supabase?.publishableKey || !window.supabase)
-    throw Error('Supabase configuration unavailable'); db = window.supabase.createClient(config.supabase.url, config.supabase.publishableKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'jas-store-anonymous' } }); const name = config.company?.name || 'JAS TECH'; $('company').textContent = name.toUpperCase().replace(/\s+STORE$/, '') + ' STORE'; document.title = name + ' Store'; if (config.assets?.mainLogo)
+    throw Error('Supabase configuration unavailable'); db = window.supabase.createClient(config.supabase.url, config.supabase.publishableKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'jas-store-anonymous' } }); const name = config.company?.name?.trim() || 'Store';
+    const title = /\bstore$/i.test(name) ? name : name + ' Store';
+    const description = config.store?.description || 'Explore our products and enquire on WhatsApp.';
+    $('company').textContent = title.toUpperCase();
+    $('storeTagline').textContent = config.store?.tagline || 'Explore our products';
+    $('footerCompany').textContent = title;
+    $('logo').alt = name;
+    document.title = title;
+    document.querySelector('meta[name=description]').content = description;
+    const meta = (key,value) => { document.querySelector(`meta[property="og:${key}"]`).content = value; };
+    meta('site_name',title); meta('title',title); meta('description',description);
+    meta('url',new URL(config.store_url || './store.html',location.href).href);
+    const image = new URL(config.store?.shareImage || config.assets?.mainLogo || 'assets/logo/main-logo.webp',location.href);
+    meta('image',image.href); meta('image:alt',name+' logo');
+    const ext=image.pathname.split('.').pop().toLowerCase();
+    meta('image:type',({webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif'})[ext] || '');
+    document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(link=>{if(config.assets?.appIcon)link.href=config.assets.appIcon;});
+    if (config.assets?.mainLogo)
     $('logo').src = config.assets.mainLogo; const raw = WHATSAPP_NUMBER || config.store?.whatsappNumber || config.quotation?.whatsappNumber || config.whatsapp?.number || config.company?.whatsapp || config.company?.phone || ''; const digits = String(raw).replace(/[^0-9]/g, ''); phone = /^[1-9]\d{7,14}$/.test(digits) && digits.length !== 10 ? digits : '';
     $('footerAddress').textContent = (Array.isArray(config.company?.addressLines) ? config.company.addressLines : []).join(', ');
     const address = $('footerAddress').textContent.trim();
@@ -702,7 +720,7 @@ async function copy(t) { if (navigator.clipboard?.writeText) {
 } const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok)
     throw Error('Copy unavailable'); }
 async function share(store = false) { if (!store && !current) return;
-    const url = store ? base.href : productURL(current.id), title = store ? 'JAS TECH STORE' : current.name;
+    const url = store ? new URL(config?.store_url || './store.html',location.href).href : productURL(current.id), title = store ? document.title : current.name;
     const label = store ? 'Store' : 'Product'; try {
     if (navigator.share) {
         try {
@@ -731,7 +749,7 @@ function chat(message) { if (!phone) {
 function enquiry(list) {
     const items = list.map((p, i) => `*${i + 1}) ${p.name.trim()}*\nPrice: ${money(effective(p))}\n${productURL(p.id)}`).join('\n\n');
     const total = list.length > 1 ? `\n\n*Estimated total: ${money(list.reduce((s, p) => s + effective(p), 0))}*` : '';
-    return `Hi ${config?.company?.name || 'JAS TECH'},\n\nI'm interested in ${list.length === 1 ? 'this product' : 'the following products'}:\n\n${items}${total}\n\nPlease confirm availability and the best price.`;
+    return `Hi ${config?.company?.name || 'our store'},\n\nI'm interested in ${list.length === 1 ? 'this product' : 'the following products'}:\n\n${items}${total}\n\nPlease confirm availability and the best price.`;
 }
 function browse() {
     if (view === 'home') return;

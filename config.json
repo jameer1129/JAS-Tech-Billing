@@ -14,7 +14,8 @@
     "watermark": "assets/logo/main-logo.webp",
     "signature": "assets/signature/signature.webp",
     "scannerQr": "assets/icons/pay-qr.webp",
-    "whatsappQr": "assets/icons/whatsapp-qr.webp"
+    "whatsappQr": "assets/icons/whatsapp-qr.webp",
+    "appIcon": "assets/icons/app-icon.webp"
   },
   "supabase": {
     "url": "https://tdytfzqtaxijlbmfnxee.supabase.co",
@@ -23,9 +24,9 @@
   "push": {
     "vapidPublicKey": "BCvpqboxPkUSnhwiPD3TFMmuagd6Dq5uTlclf99_DmfazBPeFXEYeWMFzwLPSOQQj5RXb5xMTAdwYKBgPFJEaII"
   },
-   "ai": {
+  "ai": {
     "enabled": true,
-    "primaryModel":  "gemini-3.8-live",
+    "primaryModel": "gemini-3.8-live",
     "fallbackModel": "gemini-3.1-flash-live-preview",
     "voiceName": ["Kore" , "Charon" , "Aoede" , "Puck"]
   },
@@ -39,7 +40,7 @@
     "showServiceCharge": true
   },
   "invoice": {
-    "currencySymbol": "\u20b9",
+    "currencySymbol": "₹",
     "filePrefix": "JAS_Invoice_",
     "numberFormat": "MMDDHHmmss",
     "defaultNotes": "Thank you for choosing JAS Tech.\nFor any support, feel free to contact us."
@@ -100,8 +101,13 @@
   ],
   "footer": {
     "thankYouMessage": "Thank you for choosing JAS Tech!",
-    "copyrightLine": "\u00a9 2026 JAS Tech | Laptop Sales \u2022 Service \u2022 Accessories"
+    "copyrightLine": "© 2026 JAS Tech | Laptop Sales • Service • Accessories"
   },
   "public_invoice_url": "./invoice.html",
-  "store_url": "./store.html"
+  "store_url": "./store.html",
+  "store": {
+    "tagline": "Laptops · Service · Accessories",
+    "description": "Explore our products and enquire on WhatsApp.",
+    "shareImage": "assets/logo/main-logo.webp"
+  }
 }

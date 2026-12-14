@@ -8,6 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#012587">
 <title>Invoice</title>
+<meta name="description" content="View and download your invoice.">
 <link rel="icon" href="assets/icons/app-icon.webp">
 <link rel="apple-touch-icon" href="assets/icons/app-icon.webp">
 <link rel="stylesheet" href="./invoice-engine.css">
@@ -329,7 +330,9 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
   function applyCompanyName(){
     const name=companyName();
     document.querySelectorAll('[data-company]').forEach(el=>{el.textContent=name;});
-    document.querySelectorAll('[data-company-alt]').forEach(el=>{el.alt=name;});
+    document.querySelectorAll('[data-company-alt]').forEach(el=>{el.alt=name;if(CONFIG.assets?.horizontalLogo)el.src=CONFIG.assets.horizontalLogo;});
+    document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(link=>{if(CONFIG.assets?.appIcon)link.href=CONFIG.assets.appIcon;});
+    document.querySelector('meta[name=description]').content=`View and download your invoice from ${name}.`;
     document.title=(name===DEFAULT_COMPANY?'':name+' - ')+'Invoice';
   }
   const reduceMotion=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -375,10 +378,10 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
   }
 
   async function loadInvoice(){
+    if(!CONFIG)await loadConfig();
     const token=getToken();
     if(!token)throw codedError('MISSING_TOKEN','This invoice link is missing the secure token.');
 
-    if(!CONFIG)await loadConfig(); /* throws NETWORK_ERROR or CONFIG_ERROR */
 
     if(typeof supabase==='undefined'||!supabase.createClient){
       /* Supabase library comes from a CDN: if it is missing, the network is the usual cause */

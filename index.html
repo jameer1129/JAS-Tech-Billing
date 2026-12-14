@@ -2675,7 +2675,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
 <!-- ================= BOOT LOADER ================= -->
 <div class="boot-loader boot-loader--startup" id="bootLoader" aria-live="polite" aria-busy="true">
   <div class="boot-loader__card">
-    <img src="assets/icons/app-icon.webp" alt="JAS TECH" class="boot-loader__logo boot-loader__logo--startup">
+    <img src="assets/icons/app-icon.webp" alt="Billing app" class="boot-loader__logo boot-loader__logo--startup">
     <img src="assets/logo/logo.webp" alt="" class="boot-loader__logo boot-loader__logo--app" aria-hidden="true">
     <div class="boot-loader__bar-track" aria-hidden="true">
       <div class="boot-loader__bar-fill"></div>
@@ -4346,6 +4346,15 @@ async function loadConfig(){
 }
 let appVersion = 'v1.0.0'; // updated from the service-worker version message
 function applyConfig(){
+    document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(link=>{if(CONFIG.assets?.appIcon)link.href=CONFIG.assets.appIcon;});
+  const assets=CONFIG.assets;
+  document.querySelectorAll('img[src="assets/logo/logo.webp"]').forEach(img=>{
+    if(assets.mainLogo)img.src=assets.mainLogo;
+    if(img.alt)img.alt=CONFIG.company.name;
+  });
+  const startupLogo=document.querySelector('.boot-loader__logo--startup');
+  if(startupLogo){if(assets.appIcon)startupLogo.src=assets.appIcon;startupLogo.alt=CONFIG.company.name;}
+
   el.appBarLogo.src = CONFIG.assets.mainLogo || '';
   el.appBarCompanyName.textContent = (CONFIG.company.name + ' Billing').toUpperCase();
   InvoiceEngine.configure(CONFIG);
@@ -8006,7 +8015,7 @@ async function openInvoiceQr(invoiceNo){
 
   const qrLogo = new Image();
   qrLogo.decoding = 'async';
-  qrLogo.src = 'assets/logo/logo-qr.webp';
+  qrLogo.src = CONFIG.payment?.qrLogo || 'assets/logo/logo-qr.webp';
 
   await new Promise((resolve, reject) => {
     qrLogo.onload = resolve;
