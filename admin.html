@@ -2423,7 +2423,7 @@ function previewHtml(d) {
     <h2 class="adm-pv-name">${esc(d.name || 'Untitled product')}</h2>
     ${d.short ? `<p class="adm-pv-short">${esc(d.short)}</p>` : ''}
     <div class="adm-price" style="font-size:1.2em">${price}</div>
-    <div class="adm-pv-tags">${d.catName ? `<span class="badge badge--cat">${d.catIcon ? iconEl(d.catIcon) : ''}<span class="adm-cat-label">${esc(d.catName)}</span></span>` : ''}${stockBadge(d.stock)}${d.warranty ? `<span class="badge badge--approved badge--warranty"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(d.warranty)}</span></span>` : ''}${d.visible ? '' : '<span class="badge badge--employee"><i class="fa-solid fa-eye-slash"></i> Hidden</span>'}</div>
+    <div class="adm-pv-tags">${d.catName ? `<span class="badge badge--cat">${d.catIcon ? iconEl(d.catIcon) : ''}<span class="adm-cat-label">${esc(d.catName)}</span></span>` : ''}${stockBadge(d.stock)}${d.warranty ? `<span class="badge badge--super_admin badge--warranty"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(d.warranty)}</span></span>` : ''}${d.visible ? '' : '<span class="badge badge--employee"><i class="fa-solid fa-eye-slash"></i> Hidden</span>'}</div>
     ${(d.blocks || []).some(b => String(b.text || '').trim()) ? `<div class="adm-pv-desc">${blocksHtml(d.blocks)}</div>` : ''}`;
 }
 async function showPreview(d, id) {
