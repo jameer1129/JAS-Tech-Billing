@@ -38,7 +38,7 @@
 **Appearance & Config**
 
 - Light/dark theme toggle (persisted locally)
-- All company info, branding colors, logos, currency symbol, and footer text are driven by `config.json` — no code changes needed to rebrand
+- All company info, logos, currency symbol, and footer text are driven by `config.json` — no code changes needed to rebrand
 - Responsive layout with a mobile drawer menu
 
 ## Quick Start
@@ -51,17 +51,18 @@
 
 ## Configuration
 
-Edit `config.json` to control company info, theming, and invoice content. Common keys:
+Edit `config.json` to control company info and invoice content. Common keys:
 
 - `company.name`, `company.addressLines`, `company.phone`, `company.email`
-- `theme.light` / `theme.dark` (colors) and `theme.radius`
 - `assets.*` — paths to logo, watermark, signature, WhatsApp QR
 - `supabase.url`, `supabase.publishableKey` — required for the app to function
 - `invoice.currencySymbol`, `invoice.filePrefix`, `invoice.numberFormat`, `invoice.defaultNotes`
 - `display.*` — toggle which optional sections appear on the invoice
 - `services` — the row of feature icons shown in the invoice footer
 
-Changes to `config.json` are picked up on page reload; no code changes needed.
+## Page colors
+
+Edit the CSS variables in `:root` in index.html, invoice.html, payment.html or store.html. Billing uses .dark-theme for dark mode. Admin and its dialogs inherit the light and dark theme variables from index.html. Set --inv-primary in invoice-engine.css for the printable document across both invoice views.
 
 **Limitation:** customer name input is capped at 60 characters to keep invoice layout and listings readable.
 
@@ -76,7 +77,7 @@ Run `schema.sql` once in your Supabase project's SQL Editor. It creates:
 
 ## Asset Caching (Service Worker)
 
-The app registers `service-worker.js` automatically on load. It does **not** make the app work offline — it only caches static images (logos, signature, icons) for faster repeat visits. HTML, JavaScript, CSS, and `config.json` are always fetched fresh from the network, and Supabase calls always require a live connection.
+The service worker caches pages and config.json. Deploy changes together and increment CACHE_VERSION in service-worker.js for each release. Supabase operations require a connection.
 
 ## File Structure
 

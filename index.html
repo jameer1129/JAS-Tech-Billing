@@ -89,14 +89,14 @@ if ('launchQueue' in window) {
 }
 html.dark-theme,
 body.dark-theme{
-  --primary: var(--dark-primary, #012587);
-  --primary-text: var(--dark-primary-text, #5278D8);
-  --bg: var(--dark-bg, #000000) !important;
-  --surface: var(--dark-surface, #000000);
-  --text: var(--dark-text, #F3F4F6);
+  --primary: #012587;
+  --primary-text: #5278D8;
+  --bg: #000000;
+  --surface: #000000;
+  --text: #F3F4F6;
   --muted: #A1A1AA;
   --scroll-thumb:#626873;
-  --line: var(--dark-line, #2D3748AA);
+  --line: #2D3748AA;
   --focus-ring: rgba(82,120,216,.28);
 }
 
@@ -4346,26 +4346,6 @@ async function loadConfig(){
 }
 let appVersion = 'v1.0.0'; // updated from the service-worker version message
 function applyConfig(){
-  const root = document.documentElement.style;
-  const lightTheme = CONFIG.theme.light || {};
-  const darkTheme = CONFIG.theme.dark || {};
-  root.setProperty('--primary', lightTheme.primary || '#012587');
-  root.setProperty('--primary-text', lightTheme.primaryText || '#012587');
-  root.setProperty('--bg', lightTheme.background || '#F8F9FC');
-  root.setProperty('--surface', lightTheme.surface || '#FFFFFF');
-  root.setProperty('--text', lightTheme.text || '#212121');
-  root.setProperty('--line', lightTheme.border || '#d5d5d5');
-  root.setProperty('--dark-primary', darkTheme.primary || '#012587');
-  root.setProperty('--dark-primary-text', darkTheme.primaryText || '#5278D8');
-  root.setProperty('--dark-bg', darkTheme.background || '#000000');
-  root.setProperty('--dark-text', darkTheme.text || '#F3F4F6');
-  root.setProperty('--dark-surface', darkTheme.surface || '#000000');
-  root.setProperty('--dark-line', darkTheme.border || '#2D3748AA');
-  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-  if (themeColorMeta) {
-    const isDark = document.body.classList.contains('dark-theme');
-    themeColorMeta.setAttribute('content', (isDark ? darkTheme.primary : lightTheme.primary) || '#012587');
-  }
   el.appBarLogo.src = CONFIG.assets.mainLogo || '';
   el.appBarCompanyName.textContent = (CONFIG.company.name + ' Billing').toUpperCase();
   InvoiceEngine.configure(CONFIG);
@@ -9395,9 +9375,8 @@ function applyTheme(mode){
   });
   localStorage.setItem(THEME_KEY, mode); // first launch creates the key ('system')
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-  if (themeColorMeta && CONFIG?.theme) {
-    const activeTheme = isDark ? CONFIG.theme.dark : CONFIG.theme.light;
-    themeColorMeta.setAttribute('content', (activeTheme && activeTheme.primary) || '#012587');
+  if (themeColorMeta) {
+    themeColorMeta.content = getComputedStyle(document.body).getPropertyValue('--primary').trim();
   }
 }
 function switchTheme(mode){
