@@ -8,6 +8,7 @@
       "Telangana - 500049"
     ],
     "phone": "9700322231",
+    "whatsapp": "919700322231",
     "email": "jastechhyd@gmail.com"
   },
   "assets": {
@@ -62,7 +63,6 @@
     "filePrefix": "JAS_Quotation_",
     "qrCaption": "Scan to Chat",
     "linkEnabled": true,
-    "whatsappNumber": "919700322231",
     "whatsappText": "Hi JAS Tech, I would like to discuss Quotation {no}."
   },
   "payment": {
@@ -106,8 +106,5 @@
     "copyrightLine": "© 2026 JAS Tech | Laptop Sales • Service • Accessories"
   },
   "public_invoice_url": "./invoice.html",
-  "store": {
-    "store_url": "./store.html",
-    "whatsappNumber": "919700322231"
-  }
+  "store_url": "./store.html"
 }

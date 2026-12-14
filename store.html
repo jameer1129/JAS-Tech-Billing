@@ -337,7 +337,6 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 'use strict';
 const $ = id => document.getElementById(id);
 const PAGE = 12, BUCKET = 'store-product-images', TTL = 3600, WISH_KEY = 'jas-tech-store-wishlist';
-const WHATSAPP_NUMBER = ''; // Optional override: international digits only.
 const COLS = 'id,category_id,name,short_description,images,price,sale_price,stock_status,warranty,display_order,created_at';
 const uuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const money = v => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(Number(v));
@@ -436,7 +435,7 @@ async function boot() { if (db)
     document.title = title;
     document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(link=>{if(config.assets?.appIcon)link.href=config.assets.appIcon;});
     if (config.assets?.mainLogo)
-    $('logo').src = config.assets.mainLogo; const raw = WHATSAPP_NUMBER || config.store?.whatsappNumber || config.quotation?.whatsappNumber || config.whatsapp?.number || config.company?.whatsapp || config.company?.phone || ''; const digits = String(raw).replace(/[^0-9]/g, ''); phone = /^[1-9]\d{7,14}$/.test(digits) && digits.length !== 10 ? digits : '';
+    $('logo').src = config.assets.mainLogo; const raw =  config.company?.whatsapp || config.company?.phone || ''; const digits = String(raw).replace(/[^0-9]/g, ''); phone = /^[1-9]\d{7,14}$/.test(digits) && digits.length !== 10 ? digits : '';
     $('footerAddress').textContent = (Array.isArray(config.company?.addressLines) ? config.company.addressLines : []).join(', ');
     const address = $('footerAddress').textContent.trim();
     if (address) $('footerMap').href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(name + ', ' + address);
@@ -711,7 +710,7 @@ async function copy(t) { if (navigator.clipboard?.writeText) {
 } const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok)
     throw Error('Copy unavailable'); }
 async function share(store = false) { if (!store && !current) return;
-    const url = store ? new URL(config?.store?.store_url || config?.store_url || './store.html',location.href).href : productURL(current.id), title = store ? document.title : current.name;
+    const url = store ? new URL( config?.store_url || './store.html',location.href).href : productURL(current.id), title = store ? document.title : current.name;
     const label = store ? 'Store' : 'Product'; try {
     if (navigator.share) {
         try {
