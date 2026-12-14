@@ -10187,7 +10187,7 @@ function bindEvents(){
   }
 
   document.addEventListener('touchstart', (event) => {
-    if (event.touches.length !== 1) {
+    if (event.touches.length !== 1 || document.querySelector('.profile-avatar-crop-overlay:not([hidden])')) {
       navSwipeTracking = false;
       return;
     }
@@ -10216,6 +10216,7 @@ function bindEvents(){
     if (!navSwipeTracking || navSwipeIgnore || !event.changedTouches.length) return;
 
     navSwipeTracking = false;
+    if (document.querySelector('.profile-avatar-crop-overlay:not([hidden])')) return;
     const endTouch = event.changedTouches[0];
     const dx = endTouch.clientX - navSwipeStartX;
     const dy = endTouch.clientY - navSwipeStartY;

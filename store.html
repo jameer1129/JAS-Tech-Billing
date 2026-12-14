@@ -83,9 +83,10 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .image-counter { position:absolute;right:10px;bottom:10px;z-index:1;background:#000;color:#fff;border-radius:20px;padding:5px 10px;font-size:12px;pointer-events:none }
 .zoom-view { border:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;background:#fff;color:#000;overflow:hidden }
 .zoom-view::backdrop { background:#000 }
+html:has(.zoom-view[open]) { overflow:hidden }
 .zoom-bar { display:flex;align-items:center;justify-content:space-between;padding:12px 16px;gap:8px;border-bottom:1px solid var(--line) }
-.zoom-stage { height:calc(100% - 63px);overflow:auto;display:flex;touch-action:pan-x pan-y pinch-zoom }
-.zoom-stage img { max-width:none;max-height:none;object-fit:contain;display:block;margin:auto;flex:none }
+.zoom-stage { height:calc(100% - 63px);overflow:auto;touch-action:pan-x pan-y }
+.zoom-stage img { width:100%;height:100%;max-width:none;object-fit:contain }
 .footer .links button { display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--primary);font-size:19px }
 .gallery .photo { border:1px solid var(--line);border-radius:14px;width:100% }
 .thumbs { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-width:0;max-width:100%;padding:8px 0 }
@@ -328,7 +329,7 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 </footer>
 <button class="back-top" id="backTop" aria-label="Back to top" hidden><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
 <dialog class="zoom-view" id="zoomView" aria-label="Product image viewer">
-  <div class="zoom-bar"><button class="icon-btn" id="zoomClose" aria-label="Close image"><i class="fa-solid fa-xmark"></i></button><span id="zoomLevel">100%</span><div class="actions"><button class="icon-btn" id="zoomOut" aria-label="Zoom out"><i class="fa-solid fa-minus"></i></button><button class="icon-btn" id="zoomIn" aria-label="Zoom in"><i class="fa-solid fa-plus"></i></button></div></div>
+  <div class="zoom-bar"><span id="zoomCount"></span><button class="icon-btn" id="zoomClose" aria-label="Close image"><i class="fa-solid fa-xmark"></i></button></div>
   <div class="zoom-stage" id="zoomStage"><img id="zoomImage" alt=""></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden>
@@ -899,25 +900,57 @@ window.addEventListener('storage', e => { if (e.key === WISH_KEY) {
     }
     catch { }
 } });
-let zoomScale = 1, zoomWidth = 0, zoomHeight = 0, swipeTime = 0;
-function resizeZoom() {
-    const img = $('zoomImage'); img.style.width = zoomWidth * zoomScale + 'px'; img.style.height = zoomHeight * zoomScale + 'px';
-    $('zoomLevel').textContent = Math.round(zoomScale * 100) + '%';
-    $('zoomOut').disabled = zoomScale <= 1; $('zoomIn').disabled = zoomScale >= 4;
+let zoomScale = 1, zoomIndex = 0, swipeTime = 0, zoomTouch = null, pinch = 0;
+// Zoom from 1x to 4x, keeping the touched point in place
+function setZoom(z, x = 0, y = 0) {
+    const stage = $('zoomStage'), img = $('zoomImage'), r = stage.getBoundingClientRect();
+    z = Math.min(4, Math.max(1, z));
+    const k = z / zoomScale, left = (stage.scrollLeft + x - r.left) * k, top = (stage.scrollTop + y - r.top) * k;
+    zoomScale = z;
+    img.style.width = img.style.height = z * 100 + '%';
+    stage.scrollTo(left - x + r.left, top - y + r.top);
+}
+async function showZoom(i) {
+    const paths = current?.images || [];
+    if (!paths[i]) return;
+    zoomIndex = i;
+    $('zoomCount').textContent = paths.length > 1 ? `${i + 1} / ${paths.length}` : '';
+    await signPaths([paths[i]]);
+    if (zoomIndex !== i) return;
+    $('zoomImage').src = signed.get(paths[i])?.url || '';
+    setZoom(1);
 }
 function openZoom() {
-    const img = $('detail').querySelector('.gallery-main img.loaded');
-    if (!img || !img.naturalWidth || Date.now() - swipeTime < 400) return;
-    const dialog = $('zoomView'), target = $('zoomImage');
-    target.src = img.currentSrc || img.src; target.alt = img.alt; dialog.showModal();
-    const stage = $('zoomStage'), fit = Math.min(stage.clientWidth / img.naturalWidth, stage.clientHeight / img.naturalHeight);
-    zoomWidth = img.naturalWidth * fit; zoomHeight = img.naturalHeight * fit; zoomScale = 1; resizeZoom();
-    stage.scrollTo(0, 0);
+    if (!$('detail').querySelector('.gallery-main img.loaded') || Date.now() - swipeTime < 400) return;
+    $('zoomView').showModal();
+    showZoom(imageIndex);
 }
+const stage = $('zoomStage'), gap = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+stage.ondblclick = e => setZoom(zoomScale > 1 ? 1 : 2.5, e.clientX, e.clientY);
+stage.addEventListener('touchstart', e => {
+    pinch = e.touches.length === 2 ? gap(e.touches) : 0;
+    zoomTouch = e.touches.length === 1 && zoomScale === 1 ? e.touches[0] : null;
+}, { passive: true });
+stage.addEventListener('touchmove', e => {
+    if (e.touches.length !== 2 || !pinch) return;
+    e.preventDefault();
+    const d = gap(e.touches), [a, b] = e.touches;
+    setZoom(zoomScale * d / pinch, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+    pinch = d;
+}, { passive: false });
+// Swipe sideways for the next photo, swipe down to close
+stage.addEventListener('touchend', e => {
+    if (!zoomTouch) return;
+    const dx = e.changedTouches[0].clientX - zoomTouch.clientX, dy = e.changedTouches[0].clientY - zoomTouch.clientY;
+    zoomTouch = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) showZoom(zoomIndex + (dx < 0 ? 1 : -1));
+    else if (dy > 100) $('zoomView').close();
+});
+$('zoomView').onkeydown = e => {
+    if (e.key === 'ArrowLeft') showZoom(zoomIndex - 1);
+    if (e.key === 'ArrowRight') showZoom(zoomIndex + 1);
+};
 $('zoomClose').onclick = () => $('zoomView').close();
-$('zoomIn').onclick = () => { zoomScale = Math.min(4, zoomScale + .5); resizeZoom(); };
-$('zoomOut').onclick = () => { zoomScale = Math.max(1, zoomScale - .5); resizeZoom(); };
-$('zoomImage').ondblclick = () => { zoomScale = zoomScale > 1 ? 1 : 2; resizeZoom(); };
 $('zoomView').addEventListener('close', () => $('zoomImage').removeAttribute('src'));
 $('detail').addEventListener('click', e => { if (e.target.closest('.gallery-main')) openZoom(); });
 $('detail').addEventListener('keydown', e => { if (e.target.closest('.gallery-main') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); openZoom(); } });
