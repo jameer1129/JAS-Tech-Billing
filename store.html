@@ -3,9 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#012587">
 <meta name="color-scheme" content="light">
 <title>JAS TECH Store</title>
+<meta name="description" content="Browse laptops, desktops, monitors and accessories at JAS TECH Store. Enquire directly on WhatsApp.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JAS TECH Store">
+<meta property="og:title" content="JAS TECH Store">
+<meta property="og:description" content="Laptops · Service · Accessories. Explore our products and enquire on WhatsApp.">
+<meta property="og:url" content="https://jameer1129.github.io/JAS-Tech-Billing/store.html">
+<meta property="og:image" content="https://jameer1129.github.io/JAS-Tech-Billing/assets/logo/main-logo.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:alt" content="JAS TECH logo">
 <link rel="icon" href="assets/icons/app-icon.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap">
@@ -27,12 +36,12 @@ h1,h2,h3,p { margin:0 }
 a { color:inherit }
 .muted { color:var(--muted) }
 .shell { max-width:1200px;margin:auto;padding:0 24px }
-.bar { position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--line) }
-.bar .shell { display:flex;align-items:center;justify-content:space-between;min-height:66px;gap:8px }
-.brand { display:flex;align-items:center;gap:10px;border:0;background:none;text-align:left;color:var(--primary);padding:0 }
-.brand img { width:42px;height:42px;object-fit:contain;border-radius:0;flex:none }
-.brand strong { display:block;font-size:clamp(15px,4.6vw,20px);letter-spacing:-.3px;font-weight:800;line-height:1.2;white-space:nowrap }
-.brand small { display:block;color:var(--muted);letter-spacing:0;font-size:clamp(9px,2.8vw,12px);margin-top:4px;font-weight:400;white-space:nowrap }
+.bar { position:sticky;top:0;z-index:10;background:var(--primary);color:#fff }
+.bar .shell { display:flex;align-items:center;justify-content:space-between;padding:10px 22px }
+.brand { display:flex;align-items:center;gap:12px;border:0;background:none;text-align:left;color:inherit;padding:0;font:inherit }
+.brand img { width:40px;height:40px;object-fit:contain;flex:none }
+.brand strong { display:block;margin:0 0 4px;font-size:18px;letter-spacing:3px;font-weight:700 }
+.brand small { font-size:11.5px;opacity:.85;letter-spacing:.4px }
 .actions { display:flex;align-items:center;gap:4px }
 .icon-btn { border:0;background:transparent;color:var(--text);width:38px;height:38px;border-radius:50%;display:inline-grid;place-items:center;font-size:16px;position:relative }
 .heart.saved { color:var(--danger) }
@@ -61,7 +70,7 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .price del { font-size:12px;color:var(--muted);font-weight:400 }
 .stock { font-size:12px;color:var(--success);font-weight:500 }
 .stock.out { color:var(--danger) }
-.btn { border:0;border-radius:999px;padding:12px 18px;font-weight:600;background:var(--primary);color:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none }
+.btn { border:0;border-radius:999px;min-height:48px;padding:12px 20px;font-size:15px;line-height:1.4;font-weight:600;background:var(--primary);color:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none }
 .btn.secondary { background:var(--surface);color:var(--primary);border:1px solid var(--line) }
 .btn.explore { background:var(--surface);color:var(--primary);width:100%;border:1px solid var(--primary) }
 .state { text-align:center;padding:48px 12px;display:grid;justify-items:center;gap:12px;color:var(--muted) }
@@ -69,7 +78,14 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .state h2 { font-size:17px;color:var(--text) }
 .detail { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px }
 .gallery { min-width:0;width:100%;max-width:480px;margin:0 auto }
-.gallery-main { display:block;width:100%;max-width:100%;padding:0;border:0;background:var(--surface);border-radius:14px;overflow:hidden }
+.gallery-main { position:relative;cursor:zoom-in;touch-action:pan-y pinch-zoom;display:block;width:100%;max-width:100%;padding:0;border:0;background:var(--surface);border-radius:14px;overflow:hidden }
+.image-counter { position:absolute;right:10px;bottom:10px;z-index:1;background:#000;color:#fff;border-radius:20px;padding:5px 10px;font-size:12px;pointer-events:none }
+.zoom-view { border:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;background:#fff;color:#000;overflow:hidden }
+.zoom-view::backdrop { background:#000 }
+.zoom-bar { display:flex;align-items:center;justify-content:space-between;padding:12px 16px;gap:8px;border-bottom:1px solid var(--line) }
+.zoom-stage { height:calc(100% - 63px);overflow:auto;display:flex;touch-action:pan-x pan-y pinch-zoom }
+.zoom-stage img { max-width:none;max-height:none;object-fit:contain;display:block;margin:auto;flex:none }
+.footer .links button { display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--primary);font-size:19px }
 .gallery .photo { border:1px solid var(--line);border-radius:14px;width:100% }
 .thumbs { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-width:0;max-width:100%;padding:8px 0 }
 .thumbs:empty { display:none }
@@ -87,6 +103,7 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .spec { display:flex;align-items:flex-start;gap:10px }
 .spec .vector,.spec .ui-icon { margin-top:4px }
 .wish-row { display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line) }
+.wish-row>a { text-decoration:none }
 .wish-row .photo { width:100px;flex:none;border:1px solid var(--line);border-radius:10px }
 .wish-row .copy { flex:1;min-width:0;display:grid;gap:7px;text-decoration:none;overflow-wrap:anywhere }
 .wish-row h2 { font-size:16px }
@@ -107,11 +124,17 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .footer .links a:first-child { font-size:25px }
 .footer-location { display:flex;align-items:flex-start;gap:10px }
 .footer-location > i { font-size:18px;margin-top:2px }
+.footer-location { text-decoration:none }
+.footer-location[href]:hover strong { text-decoration:underline }
+.back-top { position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:9;width:44px;height:44px;border:0;border-radius:50%;background:var(--primary);color:var(--surface);font-size:18px;display:grid;place-items:center }
+.back-top:not([hidden]) { animation:fade-in .18s ease-out }
 .footer-location strong { font-size:14px;font-weight:500 }
 .footer .copyright { border-top:1px solid #ffffff30;padding-top:14px;width:100%;font-size:12px;text-align:center }
 html { scrollbar-width:thin;scrollbar-color:#D5D5D5 transparent }
 .bar .actions { gap:10px }
-.bar .actions .icon-btn { color:var(--primary);width:44px;height:44px;font-size:24px;border:0;background:var(--primary-soft);border-radius:50% }
+.bar button:focus-visible { outline-color:#ffffffb3 }
+@media (hover:hover) { .bar .actions .icon-btn:hover { background:#ffffff30 } }
+.bar .actions .icon-btn { color:#fff;width:44px;height:44px;font-size:24px;border:0;background:rgba(255,255,255,.14);border-radius:50% }
 .search:focus-within { border-color:var(--primary) }
 .search input:focus-visible { outline:none }
 .search input::-webkit-search-cancel-button { display:none }
@@ -134,12 +157,19 @@ html { scrollbar-width:thin;scrollbar-color:#D5D5D5 transparent }
 .failed-photo .fa-circle-exclamation { position:absolute;right:-4px;bottom:-3px;font-size:.48em;background:var(--surface);border-radius:50% }
 .gallery .photo .placeholder { font-size:48px }
 .thumbs .photo .placeholder { font-size:18px }
-.categories .chip { flex-direction:column;justify-content:center;gap:8px;min-width:0;min-height:86px;padding:10px 6px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);white-space:normal;text-align:center;line-height:1.25;font-size:12.5px;overflow-wrap:anywhere;display:flex;align-items:center;font-weight:500;transition:background .18s,color .18s,border-color .18s }
-.categories .chip .vector,.categories .chip i { width:28px;height:28px;font-size:24px;line-height:28px;color:var(--primary) }
+.categories .chip { flex-direction:column;justify-content:center;gap:8px;min-width:0;height:90px;padding:10px 6px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);white-space:normal;text-align:center;line-height:1.25;font-size:12.5px;overflow-wrap:anywhere;display:flex;align-items:center;font-weight:500;transition:background .18s,color .18s,border-color .18s }
+.categories .chip > span:not(.vector) { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;width:100%;line-height:1.25;overflow-wrap:anywhere }
+.categories .chip .vector,.categories .chip i { flex:none;width:28px;height:28px;font-size:24px;line-height:28px;color:var(--primary) }
 .categories .chip.active { background:var(--primary);border-color:var(--primary);color:var(--surface) }
 .categories .chip.active .vector,.categories .chip.active i { color:#fff }
-.categories .sk-chip { width:auto;height:86px;border-radius:16px }
-.bar .count { right:-4px;top:-4px;background:var(--primary);color:#fff;border:1.5px solid #fff;min-width:18px;height:18px;font-size:10px;font-weight:700 }
+.categories .sk-chip { width:auto;height:90px;border-radius:16px }
+.category-error { grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);animation:fade-in .2s ease-out }
+.category-error>i { font-size:22px;color:var(--primary);flex:none }
+.category-error>div { flex:1;min-width:0 }
+.category-error strong { font-size:13px;color:var(--text) }
+.category-error p { font-size:12px;color:var(--muted);margin-top:3px }
+.category-error .btn { min-height:44px;padding:10px 14px;font-size:14px;flex:none }
+.bar .count { right:-4px;top:-4px;background:#fff;color:var(--primary);border:1.5px solid var(--primary);min-width:18px;height:18px;font-size:10px;font-weight:700 }
 #wishOpen.wish-bounce { animation:wish-bounce .38s ease }
 #wishCount.count-pop { animation:count-pop .3s ease }
 @keyframes wish-bounce { 0%,100% { transform:scale(1) } 40% { transform:scale(1.18) } 70% { transform:scale(.94) } }
@@ -180,10 +210,12 @@ html { scrollbar-width:thin;scrollbar-color:#D5D5D5 transparent }
   .sort-menu summary { max-width:150px }
   .sort-menu summary span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
 }
+@media (max-width:640px) {
+  .bar .shell { padding:10px 16px }
+  .brand strong { letter-spacing:2px }
+}
 @media (max-width:340px) {
-  .brand { gap:6px }
-  .brand img { width:34px;height:34px }
-  .brand small { white-space:normal }
+  .brand strong { font-size:16px;letter-spacing:1px }
 }
 @media (max-width:300px) {
   .grid { grid-template-columns:1fr }
@@ -196,7 +228,10 @@ html { scrollbar-width:thin;scrollbar-color:#D5D5D5 transparent }
   .sort-options button:hover,.icon-btn:hover { background:var(--bg) }
 }
 @media (min-width:700px) {
-  .categories{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+  .categories { grid-template-columns:repeat(5,minmax(0,1fr)) }
+}
+@media (min-width:1100px) {
+  .categories { grid-template-columns:repeat(9,minmax(0,1fr)) }
 }
 /* Lightweight interaction motion */
 @keyframes fade-in { from { opacity:0 } to { opacity:1 } }
@@ -279,16 +314,22 @@ html { scrollbar-width:thin;scrollbar-color:#D5D5D5 transparent }
       <div><strong>Get in touch.</strong><p>We're here to help.</p></div>
       <div class="links">
         <a id="footerWhatsApp" hidden target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>
+        <button id="shareStore" aria-label="Share store" title="Share store"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i></button>
         <a id="footerCall" hidden aria-label="Call us"><i class="fa-solid fa-phone" aria-hidden="true"></i></a>
       </div>
     </div>
-    <div class="footer-location">
+    <a class="footer-location" id="footerMap" target="_blank" rel="noopener" aria-label="Get directions to our store">
       <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
       <div><strong>Visit our store</strong><p id="footerAddress"></p></div>
-    </div>
+    </a>
     <p class="copyright">© <span id="year"></span> JAS Tech Store. All rights reserved.</p>
   </div>
 </footer>
+<button class="back-top" id="backTop" aria-label="Back to top" hidden><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+<dialog class="zoom-view" id="zoomView" aria-label="Product image viewer">
+  <div class="zoom-bar"><button class="icon-btn" id="zoomClose" aria-label="Close image"><i class="fa-solid fa-xmark"></i></button><span id="zoomLevel">100%</span><div class="actions"><button class="icon-btn" id="zoomOut" aria-label="Zoom out"><i class="fa-solid fa-minus"></i></button><button class="icon-btn" id="zoomIn" aria-label="Zoom in"><i class="fa-solid fa-plus"></i></button></div></div>
+  <div class="zoom-stage" id="zoomStage"><img id="zoomImage" alt=""></div>
+</dialog>
 <div id="toast" class="toast" role="status" hidden>
 </div>
 <script>
@@ -340,7 +381,7 @@ function stateIcon(title) {
     else if (/no longer available/.test(title)) name = 'box-open';
     return `<i class="ui-icon fa-solid fa-${name}" aria-hidden="true"></i>`;
 }
-function state(title, msg = '', action = '', label = 'Retry') { return `<div class="state">${stateIcon(title)}<h2>${esc(title)}</h2>${msg ? `<p>${esc(msg)}</p>` : ''}${action ? `<button class="btn secondary" data-action="${action}">${esc(label)}</button>` : ''}</div>`; }
+function state(title, msg = '', action = '', label = 'Retry') { return `<div class="state">${stateIcon(title)}<h2>${esc(title)}</h2>${msg ? `<p>${esc(msg)}</p>` : ''}${action ? `<button class="btn secondary" data-action="${action}">${action.startsWith('retry-') ? '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> ' : ''}${esc(label)}</button>` : ''}</div>`; }
 function card(p) { return `<article class="card">${heart(p.id)}<a href="${esc(productURL(p.id))}" data-product="${esc(p.id)}">${photo(p.images?.[0], p.name)}<div class="card-body"><h2>${esc(p.name)}</h2>${p.short_description ? `<p class="short">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}</div></a></article>`; }
 async function signPaths(paths) { const unique = [...new Set(paths.filter(Boolean))]; const need = unique.filter(p => !(signed.get(p)?.exp > Date.now()) && !signing.has(p)); if (need.length) {
     const task = (async () => { const { data, error } = await db.storage.from(BUCKET).createSignedUrls(need, TTL); if (error)
@@ -388,6 +429,8 @@ async function boot() { if (db)
     throw Error('Supabase configuration unavailable'); db = window.supabase.createClient(config.supabase.url, config.supabase.publishableKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'jas-store-anonymous' } }); const name = config.company?.name || 'JAS TECH'; $('company').textContent = name.toUpperCase().replace(/\s+STORE$/, '') + ' STORE'; document.title = name + ' Store'; if (config.assets?.mainLogo)
     $('logo').src = config.assets.mainLogo; const raw = WHATSAPP_NUMBER || config.store?.whatsappNumber || config.quotation?.whatsappNumber || config.whatsapp?.number || config.company?.whatsapp || config.company?.phone || ''; const digits = String(raw).replace(/[^0-9]/g, ''); phone = /^[1-9]\d{7,14}$/.test(digits) && digits.length !== 10 ? digits : '';
     $('footerAddress').textContent = (Array.isArray(config.company?.addressLines) ? config.company.addressLines : []).join(', ');
+    const address = $('footerAddress').textContent.trim();
+    if (address) $('footerMap').href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(name + ', ' + address);
     const call = String(config.company?.phone || '').replace(/[^0-9+]/g, '');
     if (/^\+?\d{7,15}$/.test(call)) { $('footerCall').href = 'tel:' + call; $('footerCall').hidden = false; }
     if (phone) { $('footerWhatsApp').href = 'https://wa.me/' + phone; $('footerWhatsApp').hidden = false; }
@@ -397,20 +440,39 @@ async function boot() { if (db)
 finally {
     bootPromise = null;
 } }
-async function loadCats() { if (catReady)
-    return; $('categories').innerHTML = '<div class="skeleton sk-chip"></div>'.repeat(4); const { data, error } = await db.from('store_categories').select('id,name,icon,display_order'); if (error) {
-    $('categories').innerHTML = '<button class="chip" data-action="retry-cats">Retry categories</button>';
-    return;
-} cats = (data || []).sort((a, b) => b.display_order - a.display_order || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id)); catReady = true; renderCats(); }
+let catsLoading = false;
+async function loadCats() {
+    if (catReady || catsLoading) return;
+    catsLoading = true;
+    const container = $('categories');
+    container.setAttribute('aria-busy', 'true');
+    container.innerHTML = '<div class="skeleton sk-chip"></div>'.repeat(6);
+    try {
+        const { data, error } = await db.from('store_categories').select('id,name,icon,display_order');
+        if (error) throw error;
+        cats = (data || []).sort((a, b) => b.display_order - a.display_order || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id));
+        catReady = true;
+        renderCats();
+    } catch {
+        catReady = false;
+        container.innerHTML = '<div class="category-error" role="status"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div><strong>Unable to load categories.</strong><p>Please try again.</p></div><button class="btn secondary" data-action="retry-cats"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Retry</button></div>';
+    } finally {
+        catsLoading = false;
+        container.setAttribute('aria-busy', 'false');
+    }
+}
 let allCats = false;
+const tabletCats = matchMedia("(min-width:700px) and (width < 1100px)");
+tabletCats.addEventListener("change", () => { if (catReady) renderCats(); });
 function renderCats(animate = false) {
     const previous = new Set([...$('categories').querySelectorAll('[data-cat]')].map(b => b.dataset.cat));
     const list = [{ id: '', name: 'All' }, ...cats];
-    const long = list.length > 9;
-    let shown = long && !allCats ? list.slice(0, 8) : list;
+    const limit = tabletCats.matches ? 10 : 9;
+    const long = list.length > limit;
+    let shown = long && !allCats ? list.slice(0, limit - 1) : list;
     const active = list.find(c => c.id === cat);
     if (active && !shown.includes(active)) shown = [...shown.slice(0, -1), active];
-    const categoryTile = c => `<button class="chip${cat === c.id ? ' active' : ''}" data-cat="${esc(c.id)}" aria-pressed="${cat === c.id}">${c.id ? icon(c.icon?.name) : '<svg class="vector" style="background:none" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="9" height="9" rx="1.5"/><rect x="16" y="3" width="9" height="9" rx="1.5"/><rect x="3" y="16" width="9" height="9" rx="1.5"/><rect x="16" y="16" width="9" height="9" rx="1.5"/></svg>'}<span>${esc(c.name)}</span></button>`;
+    const categoryTile = c => `<button class="chip${cat === c.id ? ' active' : ''}" data-cat="${esc(c.id)}" title="${esc(c.name)}" aria-pressed="${cat === c.id}">${c.id ? icon(c.icon?.name) : '<svg class="vector" style="background:none" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="9" height="9" rx="1.5"/><rect x="16" y="3" width="9" height="9" rx="1.5"/><rect x="3" y="16" width="9" height="9" rx="1.5"/><rect x="16" y="16" width="9" height="9" rx="1.5"/></svg>'}<span>${esc(c.name)}</span></button>`;
     const tiles = shown.map(categoryTile);
     if (long) tiles.push(`<button class="chip" data-action="more-cats" aria-expanded="${allCats}"><i class="fa-solid fa-${allCats ? 'chevron-up' : 'ellipsis'}" aria-hidden="true"></i><span>${allCats ? 'Less' : 'More'}</span></button>`);
     $('categories').innerHTML = tiles.join('');
@@ -442,6 +504,7 @@ async function batch(start, sort) { if (sort === 'low' || sort === 'high') {
     q = q.order('display_order', { ascending: false }); const asc = sort === 'old'; q = q.order('created_at', { ascending: asc }).order('id', { ascending: asc }); const data = await checked(q.range(start[0], start[0] + PAGE)); return { out: data.slice(0, PAGE), next: [start[0] + Math.min(PAGE, data.length), 0], more: data.length > PAGE }; }
 function updateFooter() {
     $('footer').hidden = view === 'home' && (busy || hasMore && !pageFailed || !homeReady && !pageFailed);
+    updateBackTop();
 }
 async function loadProducts(reset = true) {
     if (!reset && (busy || !hasMore || view !== 'home'))
@@ -472,7 +535,7 @@ async function loadProducts(reset = true) {
         $('products').insertAdjacentHTML('beforeend', added.map(card).join(''));
         homeReady = true;
         if (!rows.length)
-            $('homeState').innerHTML = state($('search').value.trim() ? 'No matching products found.' : cat ? 'No products available in this category.' : 'No products available.');
+            $('homeState').innerHTML = ($('search').value.trim() ? state('No matching products found.', 'No products match “' + $('search').value.trim() + '”.', 'clear-search', 'Clear Search') : state(cat ? 'No products available in this category.' : 'No products available.'));
         observe($('products'));
         syncHearts();
     }
@@ -499,10 +562,17 @@ function checkMore() {
         loadProducts(false);
 }
 
-window.addEventListener('scroll', checkMore, { passive: true });
-window.addEventListener('resize', checkMore, { passive: true });
+function updateBackTop() {
+    const btn = $('backTop'), footer = $('footer');
+    btn.hidden = view !== 'home' || window.scrollY < Math.max(600, innerHeight);
+    const offset = footer.hidden ? 0 : Math.max(0, innerHeight - footer.getBoundingClientRect().top + 16);
+    btn.style.bottom = offset ? `max(calc(20px + env(safe-area-inset-bottom,0px)), ${offset}px)` : '';
+}
+$('backTop').onclick = () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+window.addEventListener('scroll', () => { checkMore(); updateBackTop(); }, { passive: true });
+window.addEventListener('resize', () => { checkMore(); updateBackTop(); }, { passive: true });
 function show(v) { closeSortMenu(); view = v; for (const id of ['home', 'detail', 'wishlist'])
-    $(id).hidden = id !== v; updateFooter(); }
+    $(id).hidden = id !== v; updateFooter(); updateBackTop(); }
 function entry(v, id = null, extra = {}) { return { jasStore: true, view: v, id, scroll: 0, ...extra }; }
 function saveScroll() { if (history.state?.jasStore)
     history.replaceState({ ...history.state, scroll: window.scrollY }, ''); }
@@ -520,7 +590,12 @@ else {
     route();
 } }
 function head(title, extra = '') { return `<div class="view-head"><div><button class="icon-btn" data-action="back" aria-label="Back"><i class="ui-icon arrow-left fa-solid fa-arrow-left" aria-hidden="true"></i></button><h1>${title}</h1></div><div class="actions">${extra}</div></div>`; }
-async function route() { const token = ++viewSeq; const s = history.state || entry('home'); const v = s.view || 'home'; restoringScroll = true; show(v); $('main').setAttribute('aria-busy', 'true'); try {
+async function route() { const token = ++viewSeq; const s = history.state || entry('home'); const v = s.view || 'home'; restoringScroll = true;
+    // Reset before switching to a shorter view; restore catalogue scroll after loading.
+    if (v !== 'home')
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    show(v);
+    $('main').setAttribute('aria-busy', 'true'); try {
     await boot();
     if (token !== viewSeq)
         return;
@@ -538,9 +613,9 @@ async function route() { const token = ++viewSeq; const s = history.state || ent
     if (token === viewSeq)
         requestAnimationFrame(() => {
             if (token !== viewSeq) return;
-            window.scrollTo(0, s.scroll || 0);
+            window.scrollTo({ top: s.scroll || 0, behavior: 'instant' });
             restoringScroll = false;
-           
+            updateBackTop();
             checkMore();
         });
 }
@@ -597,7 +672,8 @@ function blocks(p) {
         return `<p>${t}</p>`;
     }).join('');
 }
-function renderDetail() { const p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main">${photo(imgs[imageIndex], p.name)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="muted">${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}<button class="btn explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); }
+function imageCounter(count) { return count > 1 ? `<span class="image-counter">${imageIndex + 1} / ${count}</span>` : ''; }
+function renderDetail() { const p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="muted">${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}<button class="btn explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); }
 let wishRows = [];
 async function loadWishlist(token) { $('wishlist').innerHTML = head('Wishlist') + `<div class="grid">${skeleton(4)}</div>`; try {
     const ids = [...saved];
@@ -625,11 +701,12 @@ async function copy(t) { if (navigator.clipboard?.writeText) {
     try { await navigator.clipboard.writeText(t); return; } catch { }
 } const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok)
     throw Error('Copy unavailable'); }
-async function share() { if (!current)
-    return; const url = productURL(current.id); try {
+async function share(store = false) { if (!store && !current) return;
+    const url = store ? base.href : productURL(current.id), title = store ? 'JAS TECH STORE' : current.name;
+    const label = store ? 'Store' : 'Product'; try {
     if (navigator.share) {
         try {
-            await navigator.share({ title: current.name, text: current.name, url });
+            await navigator.share({ title, text: title, url });
             return;
         }
         catch (e) {
@@ -638,10 +715,10 @@ async function share() { if (!current)
         }
     }
     await copy(url);
-    toast('Product link copied.');
+    toast(label + ' link copied.');
 }
 catch {
-    toast('Unable to copy product link.');
+    toast('Unable to copy ' + label.toLowerCase() + ' link.');
 } }
 function chat(message) { if (!phone) {
     toast('WhatsApp contact number is not configured.');
@@ -667,6 +744,7 @@ function browse() {
     route();
 }
 $('brand').onclick = browse;
+$('shareStore').onclick = () => share(true);
 $('wishOpen').onclick = () => { if (view !== 'wishlist')
     navigate('wishlist'); };
 const sortMenu = $('sortMenu');
@@ -744,7 +822,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-hear
     history.replaceState({ ...history.state, imageIndex }, '');
     const main = $('detail').querySelector('.gallery-main');
     if (main && current) {
-        main.innerHTML = photo(current.images?.[imageIndex], current.name);
+        main.innerHTML = photo(current.images?.[imageIndex], current.name) + imageCounter(current.images?.length || 0);
         observe(main);
         $('detail').querySelectorAll('[data-image]').forEach(t => {
             const active = Number(t.dataset.image) === imageIndex;
@@ -773,6 +851,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-hear
             case 'retry-cats':
         loadCats();
         break;
+    case 'clear-search':
+        $('clearSearch').click();
+        break;
     case 'retry-home':
         loadProducts();
         break;
@@ -799,7 +880,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-hear
         if (cleared) toast('Wishlist cleared.');
         break;
 } });
-window.addEventListener('popstate', route);
+window.addEventListener('popstate', () => { if ($('zoomView').open) $('zoomView').close(); route(); });
 window.addEventListener('storage', e => { if (e.key === WISH_KEY) {
     try {
         const a = JSON.parse(e.newValue || '[]');
@@ -810,6 +891,46 @@ window.addEventListener('storage', e => { if (e.key === WISH_KEY) {
     }
     catch { }
 } });
+let zoomScale = 1, zoomWidth = 0, zoomHeight = 0, swipeTime = 0;
+function resizeZoom() {
+    const img = $('zoomImage'); img.style.width = zoomWidth * zoomScale + 'px'; img.style.height = zoomHeight * zoomScale + 'px';
+    $('zoomLevel').textContent = Math.round(zoomScale * 100) + '%';
+    $('zoomOut').disabled = zoomScale <= 1; $('zoomIn').disabled = zoomScale >= 4;
+}
+function openZoom() {
+    const img = $('detail').querySelector('.gallery-main img.loaded');
+    if (!img || !img.naturalWidth || Date.now() - swipeTime < 400) return;
+    const dialog = $('zoomView'), target = $('zoomImage');
+    target.src = img.currentSrc || img.src; target.alt = img.alt; dialog.showModal();
+    const stage = $('zoomStage'), fit = Math.min(stage.clientWidth / img.naturalWidth, stage.clientHeight / img.naturalHeight);
+    zoomWidth = img.naturalWidth * fit; zoomHeight = img.naturalHeight * fit; zoomScale = 1; resizeZoom();
+    stage.scrollTo(0, 0);
+}
+$('zoomClose').onclick = () => $('zoomView').close();
+$('zoomIn').onclick = () => { zoomScale = Math.min(4, zoomScale + .5); resizeZoom(); };
+$('zoomOut').onclick = () => { zoomScale = Math.max(1, zoomScale - .5); resizeZoom(); };
+$('zoomImage').ondblclick = () => { zoomScale = zoomScale > 1 ? 1 : 2; resizeZoom(); };
+$('zoomView').addEventListener('close', () => $('zoomImage').removeAttribute('src'));
+$('detail').addEventListener('click', e => { if (e.target.closest('.gallery-main')) openZoom(); });
+$('detail').addEventListener('keydown', e => { if (e.target.closest('.gallery-main') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); openZoom(); } });
+let galleryTouch = null;
+$('detail').addEventListener('touchstart', e => {
+    galleryTouch = null;
+    if (e.touches.length !== 1 || !e.target.closest('.gallery-main') || (current?.images?.length || 0) < 2) return;
+    const t = e.touches[0]; galleryTouch = { x: t.clientX, y: t.clientY, id: current.id, index: imageIndex };
+}, { passive: true });
+$('detail').addEventListener('touchmove', e => { if (e.touches.length !== 1) galleryTouch = null; }, { passive: true });
+$('detail').addEventListener('touchcancel', () => { galleryTouch = null; }, { passive: true });
+$('detail').addEventListener('touchend', e => {
+    const start = galleryTouch; galleryTouch = null;
+    if (!start || e.touches.length || view !== 'detail' || current?.id !== start.id || imageIndex !== start.index) return;
+    const t = e.changedTouches[0]; if (!t) return;
+    const dx = t.clientX - start.x, dy = t.clientY - start.y;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    swipeTime = Date.now();
+    const next = imageIndex + (dx < 0 ? 1 : -1);
+    $('detail').querySelector('[data-image="' + next + '"]')?.click();
+}, { passive: true });
 history.scrollRestoration = 'manual';
 $('year').textContent = new Date().getFullYear();
 syncHearts();

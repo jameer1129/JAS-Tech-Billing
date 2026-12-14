@@ -9,6 +9,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;750;800&display=swap" rel="stylesheet">
 <script>window.addEventListener('pageshow', (event) => {
   if (!event.persisted) return;
+  try {
+    if (history.state?.jasStoreReturn) {
+      const { jasStoreReturn, ...rest } = history.state;
+      history.replaceState(rest, '');
+    }
+  } catch (e) {}
   // Restoring from bfcache (e.g. the user hit Back after starting a Google
   // OAuth redirect) can leave the boot loader visible and the Google button
   // disabled from before the navigation away. Resetting both here is a
@@ -2552,7 +2558,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
 @keyframes viewInPrev{from{opacity:0;transform:translateX(-30px);}to{opacity:1;transform:none;}}
 .app-shell.view-enter-next > .card,.app-shell.view-enter-next > .adm-root{animation:viewInNext .34s cubic-bezier(.22,.61,.36,1) both;}
 .app-shell.view-enter-prev > .card,.app-shell.view-enter-prev > .adm-root{animation:viewInPrev .34s cubic-bezier(.22,.61,.36,1) both;}
-#appScreen{overflow-x:clip;}
+#appScreen{overflow-x:clip;overflow-anchor:none;}
 @media(prefers-reduced-motion:reduce){
   .nav-tab.has-alert .nav-dot,.nav-tab.has-alert .nav-tab__icon > i,.nav-tab.pop .nav-tab__icon > i{animation:none!important;}
   .app-shell.view-enter-next > .card,.app-shell.view-enter-prev > .card,.app-shell.view-enter-next > .adm-root,.app-shell.view-enter-prev > .adm-root{animation:none!important;}
@@ -3082,7 +3088,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
     <section class="nb-section nb-section--notes" id="notesCardWrap">
       <h2 class="card__heading"><i class="fa-solid fa-clipboard-list"></i> Notes</h2>
       <div class="field">
-        <textarea id="invoiceNotes" maxlength="800" placeholder="Optional notes for the customer (terms, warranty, payment info…)"></textarea>
+        <textarea id="invoiceNotes" placeholder="Optional notes for the customer (terms, warranty, payment info…)"></textarea>
       </div>
     </section>
     <section class="nb-section nb-section--summary">
@@ -3237,7 +3243,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
       </div>
       <div class="field field--icon">
         <i class="fa-solid fa-align-left" aria-hidden="true"></i>
-        <textarea id="prodDesc" name="cf-txt-p3n4" autocomplete="nope" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Description (optional)" aria-label="Description" maxlength="500"></textarea>
+        <textarea id="prodDesc" name="cf-txt-p3n4" autocomplete="nope" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Description (optional)" aria-label="Description"></textarea>
       </div>
       <div class="field field--icon">
         <i class="fa-solid fa-barcode" aria-hidden="true"></i>
@@ -6393,7 +6399,16 @@ function enterApp(){
     openReminders = true;
     try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
   }
-  const initialView = openReminders ? 'reminders' : 'newBill';
+  let returnToAdmin = false;
+  try {
+    const state = history.state;
+    if (state?.jasStoreReturn) {
+      returnToAdmin = state.jasStoreReturn === currentSession?.user?.id && isAdminUser();
+      const { jasStoreReturn, ...rest } = state;
+      history.replaceState(rest, '');
+    }
+  } catch (e) {}
+  const initialView = openReminders ? 'reminders' : returnToAdmin ? 'admin' : 'newBill';
   setDueReminderCount(0);
   switchView(initialView);
   refreshDueReminderCount();
@@ -7315,6 +7330,8 @@ function switchView(view){
   if (view === 'admin' && !isAdminUser()) {
     view = 'newBill';
   }
+  const tabChanged = navActiveView !== view;
+  if (tabChanged && document.activeElement instanceof HTMLElement) document.activeElement.blur();
   const navOrder = Array.from(document.querySelectorAll('.nav-tab')).filter(t => !t.classList.contains('hide')).map(t => t.dataset.view);
   const fromIdx = navOrder.indexOf(navActiveView);
   const toIdx = navOrder.indexOf(view);
@@ -7343,6 +7360,16 @@ function switchView(view){
   }
   const leavingReminders = navActiveView === 'reminders' && view !== 'reminders';
   navActiveView = view;
+  if (tabChanged) {
+    const resetTabScroll = () => {
+      if (navActiveView !== view) return;
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    resetTabScroll();
+    requestAnimationFrame(resetTabScroll);
+  }
   syncBackGuard();
   updateReminderAlertDot();
   // Refresh the red dot only when leaving the Reminders tab.
@@ -10177,7 +10204,7 @@ function bindEvents(){
   }
 
   document.addEventListener('touchstart', (event) => {
-    if (event.touches.length !== 1 || document.querySelector('.profile-avatar-crop-overlay:not([hidden])')) {
+    if (event.touches.length !== 1) {
       navSwipeTracking = false;
       return;
     }
@@ -10206,7 +10233,6 @@ function bindEvents(){
     if (!navSwipeTracking || navSwipeIgnore || !event.changedTouches.length) return;
 
     navSwipeTracking = false;
-    if (document.querySelector('.profile-avatar-crop-overlay:not([hidden])')) return;
     const endTouch = event.changedTouches[0];
     const dx = endTouch.clientX - navSwipeStartX;
     const dy = endTouch.clientY - navSwipeStartY;

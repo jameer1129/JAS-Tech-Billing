@@ -309,11 +309,13 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
 .adm-home__card .pdf-option__icon{width:48px;height:48px;border:0;border-radius:15px;font-size:23px;background:color-mix(in srgb,var(--primary-text) 12%,transparent);color:var(--primary-text);}
 .adm-home__txt{min-width:0;}
 .adm-home__txt b{display:block;font-size:16px;font-weight:600;}
-.adm-home__txt small{display:block;margin-top:5px;font-size:12px;line-height:1.4;color:var(--muted);}
+.adm-home__txt small{display:block;margin-top:5px;font-size:12px;font-weight:500;line-height:1.4;color:var(--muted);}
 .adm-home__ext{position:absolute;top:18px;right:18px;color:var(--muted);font-size:14px;}
-#admVisit{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;padding:12px 16px;}
-#admVisit .pdf-option__icon{width:42px;height:42px;border-radius:13px;font-size:20px;}
-#admVisit .adm-home__ext{position:static;margin-left:auto;}
+#admVisitRow{grid-column:1/-1;display:flex;flex-direction:column;gap:16px;padding:16px;border-radius:18px;box-shadow:none;min-width:0;cursor:default;}
+#admVisitRow.hide{display:none;}
+.adm-visit-info{display:flex;align-items:center;gap:12px;min-width:0;}
+.adm-visit-info .pdf-option__icon{width:44px;height:44px;flex:none;border:0;border-radius:13px;font-size:20px;background:color-mix(in srgb,var(--primary-text) 12%,transparent);color:var(--primary-text);}
+.adm-visit-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
 @media(max-width:480px){.adm-home{gap:10px;}.adm-home__card{padding:14px 12px;}.adm-home__txt small{font-size:11px;}}
 
 /* toolbar + adaptive dropdowns */
@@ -469,6 +471,8 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-dd .date-dropdown__item .adm-ico,.adm-dd .date-filter-btn .adm-ico{font-size:15px;width:15px;height:15px;flex:0 0 auto;}
 .adm-dd .date-filter-btn{gap:8px;}
 /* preview: fixed-size picture, thumbnails wrap (no scrolling strip) */
+#btnAdmPvShare.hide{display:none;}
+#adminPreviewOverlay .modal__header:has(> #btnAdmPvShare.hide){justify-content:center;}
 .adm-pv-thumbs{display:flex;flex-wrap:wrap;gap:8px;}
 .adm-pv-thumbs button{width:52px;height:52px;padding:0;border-radius:10px;overflow:hidden;border:2px solid transparent;background:var(--surface);cursor:pointer;}
 .adm-pv-thumbs button.is-on{border-color:var(--primary-text);}
@@ -525,11 +529,16 @@ img.adm-managed-img.is-loaded{visibility:visible;}
       <span class="adm-home__txt"><b>Store</b><small>Products &amp; categories</small></span>
       <i class="fa-solid fa-arrow-right adm-home__ext" aria-hidden="true"></i>
     </button>
-    <button type="button" class="card adm-home__card hide" id="admVisit">
-      <span class="pdf-option__icon"><i class="fa-solid fa-store"></i></span>
-      <span class="adm-home__txt"><b>Visit Store</b><small>Open the public website</small></span>
-      <i class="fa-solid fa-arrow-up-right-from-square adm-home__ext"></i>
-    </button>
+    <div class="card hide" id="admVisitRow">
+      <div class="adm-visit-info">
+        <span class="pdf-option__icon"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+        <span class="adm-home__txt"><b>Visit Store</b><small>Public product catalogue</small></span>
+      </div>
+      <div class="adm-visit-actions">
+        <button type="button" class="btn btn--outline" id="admShareStore"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Share Store</button>
+        <button type="button" class="btn btn--primary" id="admVisit"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Open Store</button>
+      </div>
+    </div>
   </section>
 
   <!-- USERS -->
@@ -756,7 +765,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 <!-- Product preview -->
 <div class="modal-overlay hide" id="adminPreviewOverlay" role="presentation" data-admin-portal style="z-index:102;">
   <div class="modal adm-modal" role="dialog" aria-modal="true" aria-labelledby="admPvTitle">
-    <div class="modal__header"><i class="fa-regular fa-eye" aria-hidden="true"></i><h3 id="admPvTitle">Preview</h3></div>
+    <div class="modal__header"><i class="fa-regular fa-eye" aria-hidden="true"></i><h3 id="admPvTitle">Preview</h3><button type="button" class="corner-btn modal-x hide" id="btnAdmPvShare" aria-label="Share product" title="Share product"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i></button></div>
     <div class="modal__body" id="admPvBody"></div>
     <div class="modal__footer">
       <button type="button" class="btn btn--ghost" id="btnAdmPvClose">Close</button>
@@ -1662,7 +1671,9 @@ function showSection(next, { load = true } = {}) {
   tabs.classList.toggle('hide', !store);
   tabs.dataset.doc = next === 'categories' ? 'quotation' : 'invoice';
   tabs.querySelectorAll('button').forEach(b => { const on = b.dataset.section === next; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
-  window.scrollTo({ top: 0 });
+  if (document.getElementById('viewAdmin')?.classList.contains('hide') === false) {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }
   syncBackGuard();
   if (!load) return;
   if (next === 'users') { loadAdminStats(); loadPendingUsers(); loadAllUsers(); }
@@ -1674,6 +1685,20 @@ function storeUrl() {
   const raw = (typeof CONFIG !== 'undefined' && CONFIG && typeof CONFIG.store_url === 'string') ? CONFIG.store_url.trim() : '';
   if (!raw) return '';
   try { const u = new URL(raw, location.href); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; }
+}
+
+async function shareProduct(id, name) {
+  const base = storeUrl();
+  if (!base || !id) return;
+  const link = new URL(base);
+  link.searchParams.set('product', id);
+  const url = link.href;
+  if (navigator.share) {
+    try { await navigator.share({ title: name || 'JAS TECH Store', url }); return; }
+    catch (err) { if (err.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast('Product link copied.', 'success'); }
+  catch (err) { toast('Could not share the product link.', 'error'); }
 }
 
 /* =====================================================================
@@ -2371,7 +2396,7 @@ function blocksHtml(blocks) {
     return `<p>${t}</p>`;
   }).join('');
 }
-let PV = { imgs: [], id: null };
+let PV = { imgs: [], id: null, name: '', visible: false };
 function previewHtml(d) {
   const price = d.sale != null ? `<b>${money(d.sale)}</b><s>${money(d.price)}</s><span class="adm-pv-off">${pctOff(d.price, d.sale)}% off</span>` : `<b>${d.price > 0 ? money(d.price) : '—'}</b>`;
   const first = d.imgs[0], src = m => m.path ? `data-path="${esc(m.path)}"` : `src="${esc(m.url)}"`;
@@ -2385,7 +2410,8 @@ function previewHtml(d) {
     ${(d.blocks || []).some(b => String(b.text || '').trim()) ? `<div class="adm-pv-desc">${blocksHtml(d.blocks)}</div>` : ''}`;
 }
 async function showPreview(d, id) {
-  PV = { imgs: d.imgs, id: id || null };
+  PV = { imgs: d.imgs, id: id || null, name: d.name, visible: !!d.visible };
+  $('btnAdmPvShare').classList.toggle('hide', !id || !d.visible);
   $('admPvBody').innerHTML = previewHtml(d);
   $('btnAdmPvEdit').classList.toggle('hide', !id);
   showOverlay($('adminPreviewOverlay'));
@@ -2471,6 +2497,16 @@ function bindUi() {
     try { history.replaceState({ ...history.state, jasStoreReturn: currentSession.user.id }, ''); } catch (e) {}
     window.location.assign(u);
   });
+  on('admShareStore', 'click', async () => {
+    const url = storeUrl();
+    if (!url) return;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'JAS TECH Store', url }); return; }
+      catch (err) { if (err.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); toast('Store link copied.', 'success'); }
+    catch (err) { toast('Could not share the store link.', 'error'); }
+  });
   document.addEventListener('click', e => { if (!e.target.closest('.adm-dd')) closeDD(); if (!e.target.closest('.user-actions-menu-wrap')) closeAllActionMenus(); });
 
   // products
@@ -2484,8 +2520,8 @@ function bindUi() {
     const id = card.dataset.id, a = e.target.closest('[data-a="menu"]');
     if (!a) { previewSaved(id); return; }
     const p = S.prod.items.find(x => x.id === id);
-    openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, { k: 'toggle', i: p?.is_visible ? 'fa-eye-slash' : 'fa-eye', t: p?.is_visible ? 'Hide' : 'Show' }, '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }],
-      k => { if (k === 'edit') openProductEditor(id); else if (k === 'toggle') toggleVisibility(id); else deleteProduct(id); });
+    openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, { k: 'toggle', i: p?.is_visible ? 'fa-eye-slash' : 'fa-eye', t: p?.is_visible ? 'Hide' : 'Show' }, ...(p?.is_visible ? [{ k: 'share', i: 'fa-share-nodes', t: 'Share' }] : []), '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }],
+      k => { if (k === 'edit') openProductEditor(id); else if (k === 'toggle') toggleVisibility(id); else if (k === 'share') shareProduct(id, p?.name); else if (k === 'delete') deleteProduct(id); });
   });
 
   // categories
@@ -2534,6 +2570,7 @@ function bindUi() {
   on('admPWarranty', 'input', e => { e.target.classList.remove('input-error'); $('admErrWarranty').textContent = ''; });
 
   // preview
+  on('btnAdmPvShare', 'click', () => { if (PV.id && PV.visible) shareProduct(PV.id, PV.name); });
   on('btnAdmPvClose', 'click', () => hideOverlay($('adminPreviewOverlay')));
   on('btnAdmPvEdit', 'click', () => { const id = PV.id; hideOverlay($('adminPreviewOverlay')); if (id) openProductEditor(id); });
   on('admPvBody', 'click', e => {
@@ -2569,10 +2606,10 @@ async function mount() {
   if (mounted) return;
   mounted = true;
   mountUserElements(); bindUsers(); bindUi();
-  $('admVisit').classList.toggle('hide', !storeUrl());
+  $('admVisitRow').classList.toggle('hide', !storeUrl());
   showSection('home');
 }
-function onShow() { $('admVisit').classList.toggle('hide', !storeUrl()); }
+function onShow() { $('admVisitRow').classList.toggle('hide', !storeUrl()); }
 
 window.JasAdmin = { mount, onShow, reset, getLayers, goBack, guardLeave };
 })();
