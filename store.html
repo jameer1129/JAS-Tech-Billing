@@ -58,8 +58,10 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .view-head>div:first-child { display:flex;align-items:center;gap:8px }
 .grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px }
 .card { border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative;min-width:0;background:var(--surface);transition:border-color .2s }
-.card>a { display:block;text-decoration:none }
-.card .heart { position:absolute;bottom:3px;right:6px;z-index:1;width:32px;height:32px;font-size:14px }
+.card:not([aria-hidden]) { display:grid;grid-template-columns:minmax(0,1fr) }
+.card>a { display:block;text-decoration:none;grid-area:1/1 }
+.card .heart { grid-area:1/1;align-self:end;justify-self:end;margin:0 6px 3px 0;z-index:1;width:32px;height:32px;font-size:14px }
+.card-body .price:last-child,.card-body .stock { padding-right:30px;overflow-wrap:anywhere }
 .photo { aspect-ratio:1;display:grid;place-items:center;background:var(--surface);position:relative;overflow:hidden }
 .photo img { width:100%;height:100%;object-fit:contain;position:absolute;inset:0 }
 .photo .placeholder { color:var(--muted);font-size:28px }
@@ -122,6 +124,7 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .total { display:flex;justify-content:space-between;font-size:18px;font-weight:700 }
 .skeleton { background:linear-gradient(100deg,var(--skeleton) 25%,var(--surface) 50%,var(--skeleton) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:7px }
 .sk-line { height:13px;margin:12px }
+.card-body .sk-line { margin:0 }
 .sk-photo { aspect-ratio:1;border-radius:0 }
 .sk-chip { width:90px;height:36px;flex:none }
 .toast { position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:12px 18px;border-radius:10px;z-index:50;max-width:90%;text-align:center }
@@ -379,14 +382,14 @@ function persist() { let ok = true; try {
 catch {
     ok = false; toast('Wishlist could not be saved on this device.');
 } syncHearts(); return ok; }
-function syncHearts() { $('wishCount').textContent = saved.size; $('wishCount').hidden = !saved.size; document.querySelectorAll('[data-heart]').forEach(b => { const on = saved.has(b.dataset.heart); b.classList.toggle('saved', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Remove from wishlist' : 'Save to wishlist'); if (!b.firstElementChild?.classList.contains(on ? 'fa-solid' : 'fa-regular')) b.innerHTML = `<i class="ui-icon ${on ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i>`; }); }
-function heart(id) { return `<button class="icon-btn heart" data-heart="${esc(id)}" aria-label="Save to wishlist"><i class="ui-icon heart fa-regular fa-heart" aria-hidden="true"></i></button>`; }
+function syncHearts() { $('wishCount').textContent = saved.size; $('wishCount').hidden = !saved.size; document.querySelectorAll('[data-heart]').forEach(b => { const on = saved.has(b.dataset.heart); b.classList.toggle('saved', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Remove from wishlist' : 'Save to wishlist'); const i = b.firstElementChild; if (i) { i.classList.toggle('fa-solid', on); i.classList.toggle('fa-regular', !on); } else b.innerHTML = `<i class="ui-icon ${on ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i>`; }); }
+function heart(id) { const on = saved.has(id); return `<button class="icon-btn heart${on ? ' saved' : ''}" data-heart="${esc(id)}" aria-pressed="${on}" aria-label="${on ? 'Remove from wishlist' : 'Save to wishlist'}"><i class="ui-icon ${on ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i></button>`; }
 function price(p) { return `<div class="price">${money(effective(p))}${p.sale_price != null ? `<del>${money(p.price)}</del>` : ''}</div>`; }
 function stock(p) { const s = p.stock_status; return s == null ? '' : `<span class="stock${s === 0 ? ' out' : ''}">${s === 0 ? 'Out of stock' : s === -1 ? 'In stock' : `${esc(s)} available in stock`}</span>`; }
 function icon(name) { if (typeof name !== 'string' || !/^[a-z0-9-]+:[a-z0-9-]+$/.test(name))
     return ''; const [prefix, n] = name.split(':'); return `<span class="vector" aria-hidden="true" style="-webkit-mask-image:url('https://api.iconify.design/${prefix}/${n}.svg');mask-image:url('https://api.iconify.design/${prefix}/${n}.svg')"></span>`; }
 function photo(path, alt = '') { return `<div class="photo${path ? ' loading' : ''}" ${path ? `data-path="${esc(path)}" data-alt="${esc(alt)}"` : ''}><i class="ui-icon image placeholder fa-regular fa-image" aria-hidden="true"></i></div>`; }
-function skeleton(n = PAGE) { return Array.from({ length: n }, () => '<div class="card" aria-hidden="true"><div class="skeleton sk-photo"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line" style="width:55%"></div></div>').join(''); }
+function skeleton(n = PAGE) { return Array.from({ length: n }, () => '<div class="card" aria-hidden="true"><div class="skeleton sk-photo"></div><div class="card-body"><div class="skeleton sk-line" style="width:90%;height:14px"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line" style="width:75%"></div><div class="skeleton sk-line" style="width:55%;height:18px"></div><div class="skeleton sk-line" style="width:40%;height:12px"></div></div></div>').join(''); }
 function stateIcon(title) {
     let name = 'box-open';
     if (/^Unable/.test(title)) name = navigator.onLine === false ? 'wifi' : 'circle-exclamation';
@@ -720,7 +723,7 @@ catch {
     if (token === viewSeq)
         $('wishlist').innerHTML = head('Wishlist') + state('Unable to load wishlist.', 'Your saved products are safe.', 'retry-route');
 } }
-function renderWishlist() { const list = wishRows.filter(p => saved.has(p.id)); $('wishlist').innerHTML = head('Wishlist', list.length ? '<button class="btn secondary" data-action="clear-wish">Clear all</button>' : '') + (list.length ? `<p class="muted">${list.length} saved products</p>${list.map(p => `<article class="wish-row"><a href="${esc(productURL(p.id))}" data-product="${p.id}">${photo(p.images?.[0], p.name)}</a><a class="copy" href="${esc(productURL(p.id))}" data-product="${p.id}"><h2>${esc(p.name)}</h2>${price(p)}${stock(p)}</a><button class="icon-btn heart" data-heart="${p.id}" aria-label="Remove from wishlist"></button></article>`).join('')}<div class="wish-summary"><div class="total"><span>Estimated total</span><span>${money(list.reduce((s, p) => s + effective(p), 0))}</span></div><button class="btn chat" data-action="chat-all"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Enquire All on WhatsApp</button><button class="btn explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div>` : state('Your wishlist is empty.', 'Save products you like and enquire together.', 'browse', 'Explore Products')); observe($('wishlist')); syncHearts(); }
+function renderWishlist() { const list = wishRows.filter(p => saved.has(p.id)); $('wishlist').innerHTML = head('Wishlist', list.length ? '<button class="btn secondary" data-action="clear-wish">Clear all</button>' : '') + (list.length ? `<p class="muted">${list.length} saved products</p>${list.map(p => `<article class="wish-row"><a href="${esc(productURL(p.id))}" data-product="${p.id}">${photo(p.images?.[0], p.name)}</a><a class="copy" href="${esc(productURL(p.id))}" data-product="${p.id}"><h2>${esc(p.name)}</h2>${price(p)}${stock(p)}</a>${heart(p.id)}</article>`).join('')}<div class="wish-summary"><div class="total"><span>Estimated total</span><span>${money(list.reduce((s, p) => s + effective(p), 0))}</span></div><button class="btn chat" data-action="chat-all"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Enquire All on WhatsApp</button><button class="btn explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div>` : state('Your wishlist is empty.', 'Save products you like and enquire together.', 'browse', 'Explore Products')); observe($('wishlist')); syncHearts(); }
 async function copy(t) { if (navigator.clipboard?.writeText) {
     try { await navigator.clipboard.writeText(t); return; } catch { }
 } const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok)
@@ -753,7 +756,7 @@ function chat(message) { if (!phone) {
     return;
 } window.open(url, '_blank', 'noopener'); }
 function enquiry(list) {
-    const items = list.map((p, i) => `*${i + 1}) ${p.name.trim()}*\nPrice: ${money(effective(p))}\n${productURL(p.id)}`).join('\n\n');
+    const items = list.map((p, i) => `*${list.length > 1 ? `${i + 1}) ` : ''}${p.name.trim()}*\nPrice: ${money(effective(p))}\n${productURL(p.id)}`).join('\n\n');
     const total = list.length > 1 ? `\n\n*Estimated total: ${money(list.reduce((s, p) => s + effective(p), 0))}*` : '';
     return `Hi ${config?.company?.name || 'our store'},\n\nI'm interested in ${list.length === 1 ? 'this product' : 'the following products'}:\n\n${items}${total}\n\nPlease confirm availability and the best price.`;
 }
