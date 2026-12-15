@@ -153,7 +153,7 @@
   function qrCaption(c,d){return d.docType==='quotation'?((c.quotation&&c.quotation.qrCaption)||'Scan to Chat'):((c.scanner&&c.scanner.scannerCaption)||'');}
   function resolveQrLink(c,d,amount){
     if(d.docType!=='quotation')return getQrLinkUrl(c,{amount,invoiceNumber:d.invoiceNumber});
-    const q=c.quotation||{},num=String(c.whatsapp||'').replace(/\D/g,'');
+    const q=c.quotation||{},num=String(c.company?.whatsapp||'').replace(/\D/g,'');
     if(q.linkEnabled===false||!num)return '';
     return 'https://wa.me/'+num+'?text='+encodeURIComponent(String(q.whatsappText||'Hi, I would like to discuss Quotation {no}.').replace('{no}',d.invoiceNumber));
   }
