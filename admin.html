@@ -705,38 +705,26 @@ img.adm-managed-img.is-loaded{visibility:visible;}
       </div>
       <div class="field field--icon"><i class="fa-solid fa-align-left" aria-hidden="true"></i><input type="text" id="admPShort" maxlength="200" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Short description (optional)" aria-label="Short description"></div>
 
-      <div class="adm-label"><span>Description</span><small id="admBlkCount"></small></div>
-      <div class="adm-blocks" id="admBlocks"></div>
-      <div class="adm-dd adm-dd--menu" id="admAddBlockWrap">
-        <button type="button" class="btn btn--outline" id="btnAdmAddBlock" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-plus"></i> Add block</button>
-        <div class="date-dropdown hide" role="menu">
-          <button type="button" class="date-dropdown__item" data-addblock="text"><i class="fa-solid fa-align-left"></i> Text</button>
-          <button type="button" class="date-dropdown__item" data-addblock="textarea"><i class="fa-solid fa-align-justify"></i> Text area</button>
-          <button type="button" class="date-dropdown__item" data-addblock="heading"><i class="fa-solid fa-heading"></i> Heading</button>
-          <button type="button" class="date-dropdown__item" data-addblock="bullet"><i class="fa-solid fa-list-ul"></i> Bullet point</button>
-          <button type="button" class="date-dropdown__item" data-addblock="icon"><i class="fa-solid fa-icons"></i> Icon + text</button>
-        </div>
-      </div>
-
+      
       <div class="adm-label"><span>Pricing</span></div>
       <label class="pdf-option">
-          <span class="pdf-option__icon"><i class="fa-solid fa-percent"></i></span>
-          <span class="pdf-option__copy"><span class="pdf-option__title">Discount</span><span class="pdf-option__description">Show a crossed-out original price</span></span>
-          <span class="pdf-option__switch"><input type="checkbox" id="admPDiscount"><span class="pdf-option__switch-track"></span></span>
-        </label>
+        <span class="pdf-option__icon"><i class="fa-solid fa-percent"></i></span>
+        <span class="pdf-option__copy"><span class="pdf-option__title">Discount</span><span class="pdf-option__description">Show a crossed-out original price</span></span>
+        <span class="pdf-option__switch"><input type="checkbox" id="admPDiscount"><span class="pdf-option__switch-track"></span></span>
+      </label>
       <div class="field-group field-group--pair" id="admPricePair">
         <div class="field field--icon"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i><input type="text" inputmode="decimal" id="admPPrice" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Price *" aria-label="Price"></div>
         <div class="field field--icon hide" id="admSaleWrap"><i class="fa-solid fa-tag" aria-hidden="true"></i><input type="text" inputmode="decimal" id="admPSale" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Selling price *" aria-label="Selling price"></div>
       </div>
       <div class="adm-err" id="admErrPrice"></div><div class="adm-err" id="admErrSale"></div>
       <p class="rem-hint hide" id="admOffHint"></p>
-
+      
       <div class="adm-label"><span>Stock</span></div>
       <label class="pdf-option">
-          <span class="pdf-option__icon"><i class="fa-solid fa-boxes-stacked"></i></span>
-          <span class="pdf-option__copy"><span class="pdf-option__title">Show stock status</span><span class="pdf-option__description">Turn off to hide stock on the product</span></span>
-          <span class="pdf-option__switch"><input type="checkbox" id="admStockOn" checked><span class="pdf-option__switch-track"></span></span>
-        </label>
+        <span class="pdf-option__icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+        <span class="pdf-option__copy"><span class="pdf-option__title">Show stock status</span><span class="pdf-option__description">Turn off to hide stock on the product</span></span>
+        <span class="pdf-option__switch"><input type="checkbox" id="admStockOn" checked><span class="pdf-option__switch-track"></span></span>
+      </label>
       <div class="adm-stock field-group" id="admStockWrap">
         <div class="adm-inline"><label class="adm-dd-slot"><select id="admStockMode" aria-label="Stock status"><option value="in">In stock</option><option value="out">Out of stock</option><option value="qty">Available quantity</option></select></label></div>
         <div class="hide" id="admQtyWrap">
@@ -744,18 +732,18 @@ img.adm-managed-img.is-loaded{visibility:visible;}
           <div class="adm-err" id="admErrQty"></div>
         </div>
       </div>
-
+      
       <div class="adm-label"><span>Display Priority</span></div>
       <div class="field field--icon"><i class="fa-solid fa-arrow-up-wide-short" aria-hidden="true"></i><input type="text" inputmode="numeric" id="admPOrder" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" value="0" placeholder="e.g. 10 (higher first)" aria-label="Display priority"></div>
       <div class="adm-err" id="admErrOrder"></div>
-
+      
       <div class="adm-label"><span>More</span></div>
       <label class="pdf-option">
-          <span class="pdf-option__icon"><i class="fa-solid fa-shield-halved"></i></span>
+        <span class="pdf-option__icon"><i class="fa-solid fa-shield-halved"></i></span>
           <span class="pdf-option__copy"><span class="pdf-option__title">Warranty</span><span class="pdf-option__description">Add warranty details</span></span>
           <span class="pdf-option__switch"><input type="checkbox" id="admPWarrantyOn"><span class="pdf-option__switch-track"></span></span>
         </label>
-      <div class="hide" id="admWarrantyWrap">
+        <div class="hide" id="admWarrantyWrap">
         <div class="field field--icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><input type="text" id="admPWarranty" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="e.g. 1 year warranty" aria-label="Warranty details"></div>
         <div class="adm-err" id="admErrWarranty"></div>
       </div>
@@ -764,8 +752,20 @@ img.adm-managed-img.is-loaded{visibility:visible;}
           <span class="pdf-option__copy"><span class="pdf-option__title">Visible in store</span><span class="pdf-option__description">Show this product in the public catalogue</span></span>
           <span class="pdf-option__switch"><input type="checkbox" id="admPVisible" checked><span class="pdf-option__switch-track"></span></span>
         </label>
-    </div>
-    <div class="modal__footer">
+        <div class="adm-label"><span>Description</span><small id="admBlkCount"></small></div>
+        <div class="adm-blocks" id="admBlocks"></div>
+        <div class="adm-dd adm-dd--menu" id="admAddBlockWrap">
+          <button type="button" class="btn btn--outline" id="btnAdmAddBlock" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-plus"></i> Add block</button>
+          <div class="date-dropdown hide" role="menu">
+            <button type="button" class="date-dropdown__item" data-addblock="text"><i class="fa-solid fa-align-left"></i> Text</button>
+            <button type="button" class="date-dropdown__item" data-addblock="textarea"><i class="fa-solid fa-align-justify"></i> Text area</button>
+            <button type="button" class="date-dropdown__item" data-addblock="heading"><i class="fa-solid fa-heading"></i> Heading</button>
+            <button type="button" class="date-dropdown__item" data-addblock="bullet"><i class="fa-solid fa-list-ul"></i> Bullet point</button>
+            <button type="button" class="date-dropdown__item" data-addblock="icon"><i class="fa-solid fa-icons"></i> Icon + text</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal__footer">
       <button type="button" class="btn btn--outline" id="btnAdmPPreview"><i class="fa-regular fa-eye"></i> Preview</button>
       <button type="button" class="btn btn--primary" id="btnAdmPSave"><i class="fa-solid fa-check"></i> Save</button>
     </div>
