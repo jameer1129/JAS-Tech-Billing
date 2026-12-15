@@ -7,8 +7,9 @@
    person would use. It never talks to the database directly.
    The assistant is also sent live details of the tab you are on.
 
-   Voice token: fetched once on page load, once after each conversation, and on demand at the tap
-   when none is valid. There is no background refresh timer.
+   Voice token: requested ONLY when the orb is tapped, used straight away and never stored.
+   Page load, tab return and closing a conversation make no token request; the orb is simply
+   "ready". Tap -> Preparing (token) -> Connecting -> live conversation -> back to ready.
 
    Loaded lazily by loadAi() in index.html when CONFIG.ai.enabled.
    Reuses existing index.html billing, previous-bill and reminder handlers.
@@ -44,113 +45,37 @@
     if (!data?.token) throw new Error('Voice session token missing');
     return data.token;
   }
-  // ---- Voice token: one lazy, single-use token (no refresh timer) ----
-  // One initial token and one replacement after each completed conversation.
-  // No tab-return or timer requests. Expired tokens refresh on tap only.
-  // Edge Function must set both token expirations to one hour.
-  const TOKEN_TTL_MS = 45 * 60_000;
-  const TOKEN_MARGIN_MS = 10000;     // a token about to expire is treated as already expired
-  let voiceToken = null, voiceTokenUntil = 0, tokenPromise = null, tokenGeneration = 0;
-  let tokenEverObtained = false;
-  const tokenUsable = () => !!voiceToken && Date.now() < voiceTokenUntil - TOKEN_MARGIN_MS;
-  // Blue remains blue while idle. An expired token is refreshed only on the next tap.
-  let tokenPreparing = true, tokenReady = false, readyAnimationTimer = null, pendingStart = false;
-  let tokenFailed = false;   // true after every preparation attempt failed: the orb shows Error instead of looking like it is still loading
-  // One face per state: active states use the live status; idle uses the token state (preparing / ready).
+  // ---- Voice token: fetched on tap only (single-use, so nothing is cached) ----
+  // Retries transient failures (3 attempts, short backoff). Sign-in / approval problems need the
+  // user, so they stop at once. Throws 'cancelled' as soon as the session was stopped or replaced.
+  const AUTH_ERROR = /sign in|unauthori[sz]ed|forbidden|not approved|access denied/i;
+  async function fetchToken(isCurrent) {
+    let lastError;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!isCurrent()) throw new Error('cancelled');
+      try { return await getVoiceToken(); }
+      catch (error) {
+        lastError = error;
+        if (AUTH_ERROR.test(error.message || '')) break;
+        if (attempt < 2) await sleep(700 * (attempt + 1));
+      }
+    }
+    throw lastError || new Error('Could not prepare AI');
+  }
+  // One face per state: an active session shows its live status; otherwise the orb is simply ready.
   function paintFace() {
     const w = ui.sheet; if (!w) return;
     const s = w.dataset.s, live = (active || starting || s === 'error') && s !== 'idle' && s !== 'ended';
-    w.dataset.f = live ? (s === 'transition' ? 'thinking' : s) : (tokenFailed ? 'error' : (w.dataset.token === 'ready' ? 'ready' : 'preparing'));
+    w.dataset.f = live ? (s === 'transition' ? 'thinking' : s) : 'ready';
   }
-  function paintTokenState() {
-    if (!ui.sheet || active || starting) return;
-    const next = tokenPreparing || !tokenReady ? 'waiting' : 'ready';
-    const previous = ui.sheet.dataset.token;
-    ui.sheet.dataset.token = next;
-    ui.orb.title = next === 'waiting' ? (tokenFailed ? 'AI could not prepare. Tap to try again.' : 'AI is preparing. Please wait.') : 'Start voice assistant';
-    ui.orb.setAttribute('aria-label', ui.orb.title);
-    paintFace();
-    if (next === 'ready' && previous !== 'ready') {
-      ui.sheet.classList.remove('jv-ready-animation');
-      void ui.sheet.offsetWidth;
-      ui.sheet.classList.add('jv-ready-animation');
-      clearTimeout(readyAnimationTimer);
-      readyAnimationTimer = setTimeout(() => ui.sheet?.classList.remove('jv-ready-animation'), 950);
-    } else if (next === 'waiting') {
-      clearTimeout(readyAnimationTimer);
-      ui.sheet.classList.remove('jv-ready-animation');
-    }
-  }
-  function prepareToken() {
-    if (tokenPromise) return; // An existing request already owns the red state.
-    if (tokenUsable()) { // Keep the cached token; do not call Supabase twice.
-      tokenPreparing = false;
-      tokenReady = true;
-      paintTokenState();
-      return;
-    }
-    tokenPreparing = true;
-    tokenReady = false;
-    tokenFailed = false;
-    paintTokenState();
-    fetchToken().catch(() => { if (tokenFailed) flashError(); });
-  }
-  // One request at a time: callers share the same in-flight promise.
-  // Retry transient token failures twice (3 attempts total), with short backoff.
-  function fetchToken() {
-    if (tokenPromise) return tokenPromise;
-    tokenFailed = false;
-    const generation = tokenGeneration;
-    const p = (async () => {
-      try {
-        let token, lastError;
-        for (let attempt = 0; attempt < 3; attempt++) {
-          if (generation !== tokenGeneration) throw new Error('Signed out');
-          try {
-            token = await getVoiceToken();
-            break;
-          } catch (error) {
-            lastError = error;
-            if (generation !== tokenGeneration) throw new Error('Signed out');
-            // Authentication/approval failures need user action, not repeated requests.
-            if (/sign in|unauthori[sz]ed|forbidden|not approved|access denied/i.test(error.message || '')) break;
-            if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 800 * (attempt + 1)));
-          }
-        }
-        if (!token) throw lastError || new Error('Could not prepare AI');
-        if (generation !== tokenGeneration) throw new Error('Signed out');
-        voiceToken = token;
-        voiceTokenUntil = Date.now() + TOKEN_TTL_MS;
-        tokenEverObtained = true;
-        tokenPreparing = false;
-        tokenReady = true;
-        tokenFailed = false;
-        paintTokenState();
-        return token;
-      } catch (error) {
-        if (generation === tokenGeneration) {
-          tokenPreparing = true;
-          tokenReady = false;
-          tokenFailed = true;   // all attempts failed (or sign-in is needed): show Error and retry on the next tap
-        }
-        throw error;
-      } finally {
-        if (tokenPromise === p) tokenPromise = null;
-        paintTokenState();
-      }
-    })();
-    tokenPromise = p;
-    return p;
-  }
-  // Hands out the stored token if still valid, otherwise fetches one. Never hands a token to a
-  // session that has already been stopped or replaced (isCurrent() is false).
-  async function takeVoiceToken(isCurrent) {
-    const token = tokenUsable() ? voiceToken : await fetchToken();
-    if (!isCurrent()) throw new Error('cancelled');
-    if (!token) throw new Error('Voice token not ready');
-    if (voiceToken === token) { voiceToken = null; voiceTokenUntil = 0; }   // single-use
-    paintTokenState();
-    return token;
+  let readyAnimationTimer = null;
+  function playReadyAnimation() {
+    const w = ui.sheet; if (!w) return;
+    w.classList.remove('jv-ready-animation');
+    void w.offsetWidth;
+    w.classList.add('jv-ready-animation');
+    clearTimeout(readyAnimationTimer);
+    readyAnimationTimer = setTimeout(() => w.classList.remove('jv-ready-animation'), 950);
   }
   const dbg = (m) => console.debug('[voice]', m);
   const indiaNow = () => new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Kolkata', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'}).format(new Date());
@@ -370,7 +295,7 @@
 @media(prefers-reduced-motion:reduce){.jv-wrap *,.jv-orb:before,.jv-orb:after,.jv-in:before{animation:none!important}}
 `+Object.entries(ST).map(([k,v])=>`[data-f=${k}]{--ac:${v[0]};--c2:${v[1]}}[data-f=${k}] .f-${k}{display:inline}`+(OA[k]?`[data-f=${k}] .jv-orb{animation:${OA[k]}}`:'')+(HA[k]?`[data-f=${k}] .hd{animation:${HA[k]} ease-in-out infinite}`:'')).join('');
     document.head.appendChild(style);
-    const wrap=document.createElement('div');wrap.className='jv-wrap';wrap.dataset.s='idle';wrap.dataset.token='waiting';wrap.dataset.f='preparing';
+    const wrap=document.createElement('div');wrap.className='jv-wrap';wrap.dataset.s='idle';wrap.dataset.f='ready';
     wrap.innerHTML='<button type="button" class="jv-mute" aria-label="Mute microphone" aria-pressed="false" title="Mute microphone"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button><button type="button" class="jv-orb" aria-label="Start voice assistant"><span class="jv-question" aria-hidden="true">?</span><span class="jv-in" aria-hidden="true">'+ROBOT+'</span></button><button type="button" class="jv-end" aria-label="End voice conversation" title="End conversation"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><div class="jv-state" role="status" aria-live="off"><i class="jv-state-icon fa-solid fa-link" aria-hidden="true"></i><span class="jv-state-label" style="font-size:12px">Connecting</span><span class="jv-state-dots" aria-hidden="true"><b></b><b></b><b></b></span></div>';
     (document.getElementById('navDock')||document.body).appendChild(wrap);
     ui={sheet:wrap,orb:wrap.querySelector('.jv-orb'),mute:wrap.querySelector('.jv-mute'),end:wrap.querySelector('.jv-end')};
@@ -443,7 +368,9 @@
     const nav=document.querySelector('.nav-tabs')||document.getElementById('navAdminTab')?.parentElement;
     const sync=()=>{
       const visible=approved()&&currentTab()!=='admin';
+      const wasShown=wrap.classList.contains('show');
       wrap.classList.toggle('show',visible);
+      if(visible&&!wasShown)playReadyAnimation();
       if(!visible&&(active||starting))stopSession('idle');
     };
     void wrap.offsetWidth;   // commit the hidden state first, so the orb's first show animates together with the nav pill
@@ -501,7 +428,7 @@
   let pendingVoiceState=null;
   function updateVoiceStatusLabel(s){
     const state=ui.sheet?.querySelector('.jv-state');if(!state)return;
-    const labels={connecting:['Connecting','fa-link'],listening:['Listening','fa-microphone'],thinking:['Thinking','fa-brain'],transition:['Thinking','fa-brain'],speaking:['Speaking','fa-volume-high'],muted:['Muted','fa-microphone-slash'],error:['Error','fa-triangle-exclamation']};
+    const labels={preparing:['Preparing','fa-spinner'],connecting:['Connecting','fa-link'],listening:['Listening','fa-microphone'],thinking:['Thinking','fa-brain'],transition:['Thinking','fa-brain'],speaking:['Speaking','fa-volume-high'],muted:['Muted','fa-microphone-slash'],error:['Error','fa-triangle-exclamation']};
     const item=labels[s]||['','fa-circle'];
     state.querySelector('.jv-state-label').textContent=item[0];
     state.querySelector('.jv-state-icon').className='jv-state-icon fa-solid '+item[1];
@@ -514,7 +441,7 @@
     clearTimeout(errorClearTimer);
     errorClearTimer=setTimeout(()=>{
       errorClearTimer=null;
-      if(!active&&!starting&&ui.sheet?.dataset.s==='error'){setStatus('idle');paintTokenState();}
+      if(!active&&!starting&&ui.sheet?.dataset.s==='error')setStatus('idle');
     },8000);
   }
   function setStatus(s){
@@ -554,7 +481,7 @@
     ui.mute.title=muted?'Unmute microphone':'Mute microphone';
     ui.orb.setAttribute('aria-label',active||starting?'Choose voice':'Start voice conversation');
     ui.orb.title=active||starting?'Choose voice':'Start voice assistant';
-    paintTokenState();paintFace();
+    paintFace();
   }
   // Orb glides between its spot in the nav and the centre of the screen.
   function setActiveLayout(on,now){
@@ -566,37 +493,9 @@
     ui.orb.animate([{transform:`translate(${a.x-b.x+(a.width-b.width)/2}px,${a.y-b.y+(a.height-b.height)/2}px) scale(${a.width/b.width})`},{transform:'none'}],{duration:650,easing:'cubic-bezier(.22,.9,.3,1)'});
   }
   const curStatus=()=>ui.sheet.dataset.s;
-  async function openSheet(){
-    if(currentTab()==='admin'||active||starting||pendingStart)return;
-    if ((tokenPreparing || !tokenReady) && !tokenFailed) {
-      // Still preparing (not failed): wait. A FAILED preparation falls through to the retry-and-start path below.
-      if (!tokenPromise) {
-        prepareToken();
-        toast('Retrying AI preparation…', 'info');
-      } else toast('AI is preparing. Please wait.', 'info');
-      return;
-    }
-    if (!tokenUsable()) {
-      // Expired while idle: show red first, then blue and automatically start.
-      pendingStart = true;
-      tokenPreparing = true;
-      tokenReady = false;
-      paintTokenState();
-      toast('AI is preparing. Please wait.', 'info');
-      const generation = tokenGeneration;
-      try {
-        await fetchToken();
-        if (generation === tokenGeneration && currentTab() !== 'admin') {
-          pendingStart = false;
-          startSession();
-        }
-      } catch (e) {
-        if (generation === tokenGeneration) { toast((e.message || 'Could not prepare AI.') + ' Tap the orb to try again.', 'error'); flashError(); }
-      } finally {
-        pendingStart = false;
-      }
-      return;
-    }
+  // The orb tap: everything (audio, token, connection) is started by startSession().
+  function openSheet(){
+    if(currentTab()==='admin'||active||starting)return;
     startSession();
   }
 
@@ -1726,48 +1625,64 @@ if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}
     const sid = ++sessionId;
     const isCurrent = () => sid === sessionId;
     starting = true;
+    clearTimeout(errorClearTimer); errorClearTimer = null;
     holdScreenAwake();
     muted = false; autoMuted = false; hiddenAt = 0;
     uText = aText = ''; newUserTurn = true; turnDone = true;
-    setStatus('connecting');
+    setStatus('preparing');   // red: getting the voice token
 
+    // One place for every failure: undo the half-started session and show Error (tap the orb to retry).
+    const fail = (message) => {
+      if (!isCurrent()) return;
+      try { if (ws) ws.close(); } catch (x) { /* ignore */ }
+      ws = null; ready = false; starting = false;
+      cleanupAudio();
+      releaseScreenAwake();
+      flashError();
+      toast(message, 'error');
+    };
+
+    let tokenRequest;
     try {
-      // Everything audio-related starts inside the user's tap so browsers allow it. The token request
-      // is only started AFTER getUserMedia has been called and is never awaited before audio setup.
+      // Microphone and audio output must be opened inside the user's tap, so browsers allow them.
+      // The token request runs alongside them rather than after, so preparing stays short.
       const AC = window.AudioContext || window.webkitAudioContext;
       outCtx = new AC();
       const micReady = startMic(sid);
-      // Start microphone setup within the gesture, then wait for audio output
-      // to be running before continuing with the Gemini connection.
       const outputReady = outCtx.state === 'suspended' ? outCtx.resume() : Promise.resolve();
+      tokenRequest = fetchToken(isCurrent);
+      tokenRequest.catch(() => {});   // handled below; this only prevents an unhandled-rejection warning
       await Promise.all([micReady, outputReady]);
     } catch (e) {
       if (!isCurrent()) return;
       console.error('[voice] mic error', e);
-      cleanupAudio();
-      starting = false;
-      releaseScreenAwake();
-      flashError();
-      toast((e && e.name === 'NotAllowedError') ? 'Mic access denied. Enable it in permission settings.' : 'Could not open the microphone', 'error');
+      fail((e && e.name === 'NotAllowedError') ? 'Mic access denied. Enable it in permission settings.' : 'Could not open the microphone');
       return;
     }
     if (!isCurrent()) return;
 
+    // Models are tried in order. With no separate fallback model, the same model gets a second try.
     const a = aiCfg();
-    const models = [a.primaryModel || 'gemini-3.8-live', (a.fallbackModel || 'gemini-3.1-flash-live-preview')].filter((m, i, arr) => m && arr.indexOf(m) === i);
-    let lastErr = null, tokenError = false;
+    const primary = a.primaryModel || 'gemini-3.8-live';
+    const models = [primary, a.fallbackModel || primary];
+    const unavailable = (e) => 'Voice assistant unavailable: ' + ((e && e.message) || 'unknown') + '. Tap the orb to try again.';
+    let token;
+    try { token = await tokenRequest; }
+    catch (e) { if (isCurrent()) { dbg('token failed: ' + (e && e.message)); fail(unavailable(e)); } return; }
+    if (!isCurrent()) return;
+
     for (const m of models) {
       if (!isCurrent()) return;
-      let token;
-      try { token = await takeVoiceToken(isCurrent); }
-      catch (e) {
+      if (!token) {   // tokens are single-use: every connection attempt after the first needs a new one
+        setStatus('preparing');
+        try { token = await fetchToken(isCurrent); }
+        catch (e) { if (isCurrent()) { dbg('token failed: ' + (e && e.message)); fail(unavailable(e)); } return; }
         if (!isCurrent()) return;
-        tokenPreparing = true; tokenReady = false;
-        lastErr = e; tokenError = true;   // a token failure will not be fixed by the fallback model
-        break;
       }
+      const attemptToken = token; token = null;
+      setStatus('connecting');
       try {
-        await openSession(m, token, sid, voiceName);
+        await openSession(m, attemptToken, sid, voiceName);
         if (!isCurrent()) return;
         activeModel = m;
         dbg('USING MODEL: ' + m + ' (tools declared: ' + toolDeclarations().length + ')');
@@ -1785,23 +1700,12 @@ if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}
         return;
       } catch (e) {
         if (!isCurrent()) return;
-        lastErr = e;
         console.warn('[voice] model failed:', m, e && e.message);
         dbg('model failed: ' + m + ' -> ' + (e && e.message));
         try { if (ws) ws.close(); } catch (x) { /* ignore */ }
       }
     }
-    if (!isCurrent()) return;
-    starting = false;
-    cleanupAudio();
-    releaseScreenAwake();
-    flashError();
-    paintTokenState();
-    const why = lastErr && lastErr.message ? lastErr.message : 'unknown';
-    dbg('could not connect: ' + why);
-    toast(tokenError ? ('Voice assistant unavailable: ' + why + ' Tap the orb to try again.') : 'Could not connect to the voice AI. Tap the orb to try again.', 'error');
-    // The failed attempt used up its one-time token: prepare a fresh one now so the next tap starts quickly.
-    if (!tokenError) prepareToken();
+    fail('Could not connect to the voice AI. Tap the orb to try again.');
   }
 
   function cleanupAudio() {
@@ -1831,33 +1735,19 @@ if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}
     releaseScreenAwake();
     if (ui.sheet) {
       if (finalStatus === 'error') flashError(); else setStatus(finalStatus || 'idle');
-      paintTokenState();
+      // Closing just returns the orb to "ready": no token is requested here.
+      if (!unloading && (wasActive || wasConnecting)) setTimeout(() => { if (!active && !starting && ui.sheet?.classList.contains('show')) playReadyAnimation(); }, 300);
     }
-    // A cancelled WebSocket attempt has already consumed its token. Prepare a fresh one
-    // immediately, rather than leaving the next tap to try a stale/absent token.
-    // If cancellation happened before token consumption, keep the existing token;
-    // if a token fetch is still pending, its single-flight promise supplies it.
-    if (!unloading && (wasActive || (wasConnecting && !tokenUsable()))) prepareToken();
   }
 
   /* ---------------- boot ---------------- */
   function init() {
     if (aiCfg().enabled === false || !approved()) return;
     buildUi();
-    paintTokenState();
-    // Page load: request one token after app initialization (authentication may finish shortly afterward).
-    setTimeout(() => { if (approved()) prepareToken(); }, 100);
+    // No token work here: the orb is ready as soon as it appears. A token is requested only on tap.
     if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth?.onAuthStateChange) {
       supabaseClient.auth.onAuthStateChange((event) => {
-        if (event === 'SIGNED_OUT') {
-          tokenGeneration++; voiceToken = null; voiceTokenUntil = 0; tokenPromise = null;
-          tokenEverObtained = false; pendingStart = false;
-          tokenPreparing = true; tokenReady = false;
-          paintTokenState();
-        } else if (event === 'SIGNED_IN') {
-          // Supabase advises against calling other auth methods from inside this callback (deadlock risk).
-          setTimeout(() => { if (approved() && !tokenEverObtained && !tokenPromise) prepareToken(); }, 0);
-        }
+        if (event === 'SIGNED_OUT') stopSession('idle', true);
       });
     }
     window.Voice = {
@@ -1868,12 +1758,9 @@ if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}
       setAccess: (allowed) => {
         if (!allowed || !approved()) {
           stopSession('idle', true);
-          tokenGeneration++; voiceToken = null; voiceTokenUntil = 0; tokenPromise = null;
-          tokenReady = false; tokenPreparing = true; pendingStart = false;
           ui.sheet?.classList.remove('show');
         } else {
           if (approved() && currentTab() !== 'admin') ui.sheet?.classList.add('show');
-          if (!tokenUsable() && !tokenPromise) prepareToken();
         }
       }
     };
