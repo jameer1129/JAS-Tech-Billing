@@ -194,9 +194,11 @@
 .jv-active .jv-orb{width:72px;height:72px}
 .jv-active .jv-mute,.jv-active .jv-end{display:grid}
 /* orb rings */
-[data-f=preparing] .jv-orb:before,[data-f=connecting] .jv-orb:before,[data-f=muted] .jv-orb:before{opacity:1;border-style:dashed;animation:jvSpin 3s linear infinite}
-[data-f=preparing] .jv-orb:before{border-color:#ff6b73}
-/* preparing: orb + dashed ring together measure ~56px, same footprint as the idle button */
+[data-f=connecting] .jv-orb:before,[data-f=muted] .jv-orb:before{opacity:1;border-style:dashed;animation:jvSpin 3s linear infinite}
+[data-f=connecting] .jv-orb:before{animation-duration:6s}
+/* Preparing breathes softly instead of spinning; retain the compact footprint. */
+[data-f=preparing] .jv-orb{animation:jvPrepareGlow 1s ease-in-out infinite}
+@keyframes jvPrepareGlow{0%,100%{box-shadow:0 0 8px 2px #fd444944,inset 0 1px 2px #ffffff12,inset 0 -6px 12px #0008}50%{box-shadow:0 0 18px 5px #fd444977,inset 0 1px 2px #ffffff12,inset 0 -6px 12px #0008}}
 .jv-wrap:not(.jv-active)[data-f=preparing] .jv-orb{scale:.9}
  [data-f=thinking] .jv-orb:before{opacity:.95;border-color:var(--c2) transparent;animation:jvSpin 1.1s linear infinite}
 [data-f=listening] .jv-orb:before,[data-f=listening] .jv-orb:after,[data-f=speaking] .jv-orb:before,[data-f=speaking] .jv-orb:after{animation:jvRip 2s cubic-bezier(.16,1,.3,1) infinite}
@@ -210,7 +212,15 @@
 .jv-closing :is(.jv-mute,.jv-end,.jv-state){animation:jvPopOut .25s forwards}
 @property --jv-a{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes jvRing{to{--jv-a:360deg}}
-.jv-wrap:not(.jv-active)[data-f=ready] .jv-orb{border:2.5px solid transparent;background:radial-gradient(circle at 30% 24%,#26324d,#0a0f1c 70%) padding-box,conic-gradient(from var(--jv-a),#2f8cff,#14e6f0,#7b4dff,#ff3fd0,#2f8cff) border-box;box-shadow:0 0 14px rgba(47,140,255,.45),0 0 24px rgba(255,63,208,.28);animation:jvRing 4.5s linear infinite}
+/* Active voice: reuse the Ready ring, with a softer counter-rotating screen reflection. */
+.jv-screen-glow{position:fixed;inset:0;z-index:2147483646;pointer-events:none;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
+.jv-screen-glow.on{opacity:1;visibility:visible;transition-delay:0s}
+/* A single inward glow: strongest at the edge, fading smoothly into the page. */
+.jv-screen-glow:before{--jv-a:inherit;content:'';position:absolute;inset:0;pointer-events:none;background:conic-gradient(from var(--jv-a),#2f8cff,#14e6f0,#7b4dff,#ff3fd0,#2f8cff);mask-image:linear-gradient(to right,rgba(0,0,0,.85),rgba(0,0,0,.42) 4px,rgba(0,0,0,.15) 12px,transparent 30px,transparent calc(100% - 30px),rgba(0,0,0,.15) calc(100% - 12px),rgba(0,0,0,.42) calc(100% - 4px),rgba(0,0,0,.85)),linear-gradient(to bottom,rgba(0,0,0,.85),rgba(0,0,0,.42) 4px,rgba(0,0,0,.15) 12px,transparent 30px,transparent calc(100% - 30px),rgba(0,0,0,.15) calc(100% - 12px),rgba(0,0,0,.42) calc(100% - 4px),rgba(0,0,0,.85));mask-composite:add}
+.jv-screen-glow.on{animation:jvRing 4.5s linear infinite}
+.jv-screen-glow.jv-paused{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.jv-screen-glow{animation:none!important}}
+.jv-wrap:not(.jv-active)[data-f=ready] .jv-orb{border:3px solid transparent;background:radial-gradient(circle at 30% 24%,#26324d,#0a0f1c 70%) padding-box,conic-gradient(from var(--jv-a),#2f8cff,#14e6f0,#7b4dff,#ff3fd0,#2f8cff) border-box;box-shadow:0 0 14px rgba(47,140,255,.45),0 0 24px rgba(255,63,208,.28);animation:jvRing 4.5s linear infinite}
 /* ready: soft swirling colour wash behind the robot, turning with the ring */
 .jv-in svg{position:relative}
 .jv-wrap:not(.jv-active)[data-f=ready] .jv-in:before{content:"";position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(circle at 30% 30%,#2f8cffd9,transparent 55%),radial-gradient(circle at 72% 68%,#ff3fd0b3,transparent 55%),radial-gradient(circle at 72% 24%,#7b4dffc4,transparent 50%),radial-gradient(circle at 28% 76%,#14e6f099,transparent 50%),#0b1226;animation:jvSpinRev 7s linear infinite}
@@ -298,7 +308,11 @@
     const wrap=document.createElement('div');wrap.className='jv-wrap';wrap.dataset.s='idle';wrap.dataset.f='ready';
     wrap.innerHTML='<button type="button" class="jv-mute" aria-label="Mute microphone" aria-pressed="false" title="Mute microphone"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button><button type="button" class="jv-orb" aria-label="Start voice assistant"><span class="jv-question" aria-hidden="true">?</span><span class="jv-in" aria-hidden="true">'+ROBOT+'</span></button><button type="button" class="jv-end" aria-label="End voice conversation" title="End conversation"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><div class="jv-state" role="status" aria-live="off"><i class="jv-state-icon fa-solid fa-link" aria-hidden="true"></i><span class="jv-state-label" style="font-size:12px">Connecting</span><span class="jv-state-dots" aria-hidden="true"><b></b><b></b><b></b></span></div>';
     (document.getElementById('navDock')||document.body).appendChild(wrap);
-    ui={sheet:wrap,orb:wrap.querySelector('.jv-orb'),mute:wrap.querySelector('.jv-mute'),end:wrap.querySelector('.jv-end')};
+    const screenGlow=document.createElement('div');
+    screenGlow.className='jv-screen-glow';
+    screenGlow.setAttribute('aria-hidden','true');
+    document.body.appendChild(screenGlow);
+    ui={screenGlow,sheet:wrap,orb:wrap.querySelector('.jv-orb'),mute:wrap.querySelector('.jv-mute'),end:wrap.querySelector('.jv-end')};
     const picker = document.createElement('div');
     picker.id = 'jv-voices';
     picker.className = 'jv-voices';
@@ -361,6 +375,7 @@
     window.addEventListener('pagehide',()=>stopSession('idle', true));
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden)muteForBackground();else resumeFromBackground();   // leaving the page only MUTES; coming back unmutes
+      screenGlow.classList.toggle('jv-paused',document.hidden);
       wrap.classList.toggle('jv-paused',document.hidden);   // freeze every animation while the app is hidden
       if(!document.hidden){ wrap.style.display='none'; void wrap.offsetHeight; wrap.style.display=''; }   // fresh repaint on return
     });
@@ -474,6 +489,7 @@
       ui.sheet.dataset.s=s;
     }
     updateVoiceStatusLabel(ui.sheet.dataset.s);
+    ui.screenGlow?.classList.toggle('on',!!(active||starting));
     setActiveLayout(!!(active||starting));
     ui.mute.querySelector('i').className='fa-solid '+(muted?'fa-microphone-slash':'fa-microphone');
     ui.mute.setAttribute('aria-pressed',String(muted));
