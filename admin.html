@@ -39,7 +39,7 @@ body.dark-theme .badge--rejected{background:rgba(255,69,58,.14);color:var(--dang
   display:flex;
   flex-direction:column;
   justify-content:space-between;
-  border-radius:16px;
+  border-radius:var(--radius-card);
   color:var(--primary-text);
 }
 .admin-stat::after{
@@ -116,7 +116,7 @@ body.dark-theme #viewAdmin .admin-panel .card__heading i{background:rgba(23,105,
   justify-content:center;
   text-align:center;
   border:1.5px dashed var(--line);
-  border-radius:14px;
+  border-radius:var(--radius-card);
   background:rgba(23,105,255,.04);
 }
 .admin-empty__icon{
@@ -421,7 +421,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 
 /* description blocks */
 .adm-blocks{display:flex;flex-direction:column;gap:10px;}
-.adm-blk{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);}
+.adm-blk{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);}
 .adm-blk__top{display:flex;align-items:center;gap:6px;}
 .adm-blk__type{flex:1;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--primary-text);}
 .adm-blk__row{display:flex;gap:8px;align-items:flex-start;}
@@ -431,7 +431,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-blk--heading input{font-weight:700;font-size:15px;}
 .adm-iconpick{flex:0 0 auto;width:44px;height:44px;border-radius:var(--radius-sm);border:1.5px dashed var(--line);background:var(--surface);color:var(--primary-text);display:grid;place-items:center;font-size:20px;cursor:pointer;}
 .adm-iconpick.has-icon{border-style:solid;border-color:var(--primary-text);}
-.adm-empty-blocks{padding:12px;text-align:center;font-size:12px;color:var(--muted);border:1.5px dashed var(--line);border-radius:var(--radius-sm);}
+.adm-empty-blocks{padding:12px;text-align:center;font-size:12px;color:var(--muted);border:1.5px dashed var(--line);border-radius:14px;}
 
 /* icon picker */
 .adm-pk .adm-pk-grid{align-content:start;}

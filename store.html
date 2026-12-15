@@ -47,6 +47,7 @@ a { color:inherit }
 .heart.saved { color:var(--danger) }
 .count { position:absolute;right:0;top:0;background:var(--primary);color:var(--surface);font-size:9px;min-width:15px;height:15px;border-radius:20px;display:grid;place-items:center;padding:0 3px }
 .main { width:100%;flex:1;padding-top:24px;padding-bottom:24px;margin:0 auto }
+body:has(#detail:not([hidden])) { background:var(--surface) }
 body:has(.footer[hidden]) .main { padding-bottom:0 }
 .search { display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:0 14px;color:var(--muted) }
 .search input { border:0;background:none;min-width:0;flex:1;height:48px;outline:none;color:var(--text) }
@@ -58,7 +59,7 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px }
 .card { border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative;min-width:0;background:var(--surface);transition:border-color .2s }
 .card>a { display:block;text-decoration:none }
-.card .heart { position:absolute;top:7px;right:7px;background:var(--surface);z-index:1;width:32px;height:32px;font-size:14px }
+.card .heart { position:absolute;top:7px;right:7px;z-index:1;width:32px;height:32px;font-size:14px }
 .photo { aspect-ratio:1;display:grid;place-items:center;background:var(--surface);position:relative;overflow:hidden }
 .photo img { width:100%;height:100%;object-fit:contain;position:absolute;inset:0 }
 .photo .placeholder { color:var(--muted);font-size:28px }
@@ -78,7 +79,7 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .state h2 { font-size:17px;color:var(--text) }
 .detail { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px }
 .gallery { min-width:0;width:100%;max-width:480px;margin:0 auto }
-.gallery-main { position:relative;cursor:zoom-in;touch-action:pan-y pinch-zoom;display:block;width:100%;max-width:100%;padding:0;border:0;background:var(--surface);border-radius:14px;overflow:hidden }
+.gallery-main { position:relative;cursor:zoom-in;touch-action:pan-y pinch-zoom;display:block;width:100%;max-width:100%;padding:0;border:0;background:var(--surface);border-radius:18px;overflow:hidden }
 .image-counter { position:absolute;right:10px;bottom:10px;z-index:1;background:#000;color:#fff;border-radius:20px;padding:5px 10px;font-size:12px;pointer-events:none }
 .zoom-view { border:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;background:#fff;color:#000;overflow:hidden }
 .zoom-view::backdrop { background:#000 }
@@ -90,16 +91,21 @@ html:has(.zoom-view[open]) { overflow:hidden }
 .zoom-stage .failed-photo { position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:80px;color:var(--muted) }
 body.failed .search,body.failed .list-head,body.failed .footer { display:none }
 .footer .links button { display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--primary);font-size:19px }
-.gallery .photo { border:1px solid var(--line);border-radius:14px;width:100% }
+.gallery-main .photo { border-radius:18px;width:100% }
+.gallery > .sk-photo { border-radius:18px }
 .thumbs { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-width:0;max-width:100%;padding:8px 0 }
 .thumbs:empty { display:none }
 .thumb { width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:0;overflow:hidden;background:var(--surface) }
 .thumb.active { border:2px solid var(--primary) }
 .info { display:flex;flex-direction:column;gap:15px;min-width:0 }
 .info h2 { font-size:28px;overflow-wrap:anywhere }
-.info .price { font-size:28px }
+.info .price { font-size:28px;color:var(--primary) }
+.info .category-label { display:inline-flex;align-items:center;gap:6px;align-self:flex-start;background:var(--primary-soft);color:var(--primary);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:500 }
+.info .category-label .vector { width:14px;height:14px }
+.info .warranty { align-self:flex-start;background:#F3E8FF;color:#9333EA;border-radius:10px;padding:10px 12px;font-weight:500;line-height:1.5 }
 .info .price del { font-size:16px }
-.info .stock { font-size:14px }
+.info .stock { display:flex;align-items:center;gap:6px;font-size:14px;margin-top:-9px }
+.info .stock::before { content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none }
 .description { border-top:1px solid var(--line);padding-top:18px;display:grid;gap:12px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap }
 .description h3 { font-size:17px;font-weight:700 }
 .description p,.description .spec { font-size:15px;font-weight:400 }
@@ -138,7 +144,7 @@ body.failed .search,body.failed .list-head,body.failed .footer { display:none }
 .bar .actions { gap:10px }
 .bar button:focus-visible { outline-color:#ffffffb3 }
 @media (hover:hover) { .bar .actions .icon-btn:hover { background:#ffffff30 } }
-.bar .actions .icon-btn { color:#fff;width:44px;height:44px;font-size:24px;border:0;background:rgba(255,255,255,.14);border-radius:50% }
+.bar .actions .icon-btn { color:#fff;width:42px;height:42px;font-size:22px;border:0;background:rgba(255,255,255,.14);border-radius:50% }
 .search:focus-within { border-color:var(--primary) }
 .search input:focus-visible { outline:none }
 .search input::-webkit-search-cancel-button { display:none }
@@ -658,7 +664,7 @@ async function loadDetail(id, token) { $('detail').innerHTML = head('Product Det
 } try {
     let p = details.get(id);
     if (!p) {
-        const { data, error } = await db.from('store_products').select(COLS + ',description,store_categories(name)').eq('is_visible', true).eq('id', id).maybeSingle();
+        const { data, error } = await db.from('store_products').select(COLS + ',description,store_categories(name,icon)').eq('is_visible', true).eq('id', id).maybeSingle();
         if (error)
             throw error;
         p = data;
@@ -690,7 +696,7 @@ function blocks(p) {
     }).join('');
 }
 function imageCounter(count) { return count > 1 ? `<span class="image-counter">${imageIndex + 1} / ${count}</span>` : ''; }
-function renderDetail() { const p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="muted">${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}<button class="btn explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); }
+function renderDetail() { const p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="category-label">${icon(p.store_categories.icon?.name)}${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec warranty"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}<button class="btn explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); }
 let wishRows = [];
 async function loadWishlist(token) { $('wishlist').innerHTML = head('Wishlist') + `<div class="grid">${skeleton(4)}</div>`; try {
     const ids = [...saved];
