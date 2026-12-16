@@ -7,8 +7,15 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#012587">
-<title>Invoice</title>
-<meta name="description" content="View and download your invoice.">
+<title>JAS Tech Invoice</title>
+<meta name="description" content="Securely view and download your invoice.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JAS Tech">
+<meta property="og:title" content="JAS Tech Invoice">
+<meta property="og:description" content="Securely view and download your invoice.">
+<meta property="og:image" content="https://jameer1129.github.io/JAS-Tech-Billing/assets/logo/main-logo.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:alt" content="JAS Tech logo">
 <link rel="icon" href="assets/icons/app-icon.webp">
 <link rel="apple-touch-icon" href="assets/icons/app-icon.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -329,9 +336,6 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
     const name=companyName();
     document.querySelectorAll('[data-company]').forEach(el=>{el.textContent=name;});
     document.querySelectorAll('[data-company-alt]').forEach(el=>{el.alt=name;if(CONFIG.assets?.horizontalLogo)el.src=CONFIG.assets.horizontalLogo;});
-    document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(link=>{if(CONFIG.assets?.appIcon)link.href=CONFIG.assets.appIcon;});
-    document.querySelector('meta[name=description]').content=`View and download your invoice from ${name}.`;
-    document.title=(name===DEFAULT_COMPANY?'':name+' - ')+'Invoice';
   }
   const reduceMotion=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const RING_C=691.15;

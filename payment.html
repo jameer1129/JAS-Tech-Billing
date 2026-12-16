@@ -7,8 +7,15 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
-<title>Payment Portal</title>
-<meta name="description" content="View payment options and pay using your preferred method.">
+<title>JAS Tech Payment Portal</title>
+<meta name="description" content="Pay securely using UPI or bank transfer.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JAS Tech">
+<meta property="og:title" content="JAS Tech Payment Portal">
+<meta property="og:description" content="Pay securely using UPI or bank transfer.">
+<meta property="og:image" content="https://jameer1129.github.io/JAS-Tech-Billing/assets/logo/main-logo.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:alt" content="JAS Tech logo">
 <link rel="icon" href="assets/icons/app-icon.webp">
 <link rel="apple-touch-icon" href="assets/icons/app-icon.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -136,18 +143,18 @@ button{cursor:pointer;background:none;border:none;}
 .qr{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:16px;}
 .qr__plate{
   width:min(100%,300px);aspect-ratio:1/1;
-  background:#fff;border-radius:18px;padding:10px;
+  background:#fff;border-radius:18px;padding:4px;
   display:flex;align-items:center;justify-content:center;position:relative;
 }
 .qr__canvas{width:100% !important;height:100% !important;display:block;border-radius:8px;}
 .qr__empty{
-  position:absolute;inset:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  position:absolute;inset:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   text-align:center;color:#555;font-size:13px;padding:16px;background:#fff;border-radius:10px;
 }
 .qr__empty i{font-size:34px;color:#bbb;}
 .qr__caption{font-size:12px;color:var(--muted);text-align:center;}
 .skeleton{
-  position:absolute;inset:10px;border-radius:10px;
+  position:absolute;inset:4px;border-radius:10px;
   background:linear-gradient(90deg,#eee 25%,#f7f7f7 50%,#eee 75%);background-size:200% 100%;
   animation:shimmer 1.2s infinite linear;
 }
@@ -414,8 +421,8 @@ button{cursor:pointer;background:none;border:none;}
   }
   async function drawQr(text){
     const canvas=document.createElement('canvas');
-    /* 'H' level so the QR still scans with the logo covering its centre */
-    await QRCode.toCanvas(canvas,text,{width:560,margin:4,errorCorrectionLevel:'H'});
+    /* Medium error correction; retain the four-module quiet zone. */
+    await QRCode.toCanvas(canvas,text,{width:560,margin:4,errorCorrectionLevel:'M'});
     const logo=await loadLogo();
     if(!logo)return canvas;
     const ctx=canvas.getContext('2d');
@@ -600,10 +607,7 @@ button{cursor:pointer;background:none;border:none;}
     upiId=String(pay.upiId||'').trim();
     if(upiId&&!UPI_REGEX.test(upiId)){console.warn('payment.upiId looks invalid:',upiId);upiId='';}
 
-    document.title=(pay.pageTitle||'Payment Portal')+(company.name?' · '+company.name:'');
     $('brandSub').textContent=pay.pageTitle||'Payment Portal';
-    document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(link=>{if(CONFIG.assets?.appIcon)link.href=CONFIG.assets.appIcon;});
-    document.querySelector('meta[name=description]').content=company.name?`View payment options for ${company.name}.`:'View payment options and pay using your preferred method.';
 
     /* brand: logo on a white plate, falls back to the company name */
     const logoSrc=(CONFIG.assets&&CONFIG.assets.horizontalLogo)||'';
