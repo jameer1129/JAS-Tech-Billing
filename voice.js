@@ -305,12 +305,13 @@
 @media(prefers-reduced-motion:reduce){.jv-wrap *,.jv-orb:before,.jv-orb:after,.jv-in:before{animation:none!important}}
 `+Object.entries(ST).map(([k,v])=>`[data-f=${k}]{--ac:${v[0]};--c2:${v[1]}}[data-f=${k}] .f-${k}{display:inline}`+(OA[k]?`[data-f=${k}] .jv-orb{animation:${OA[k]}}`:'')+(HA[k]?`[data-f=${k}] .hd{animation:${HA[k]} ease-in-out infinite}`:'')).join('');
     document.head.appendChild(style);
-    const wrap=document.createElement('div');wrap.className='jv-wrap';wrap.dataset.s='idle';wrap.dataset.f='ready';
+    const wrap=document.createElement('div');wrap.className='jv-wrap';wrap.dataset.s='idle';wrap.dataset.f='ready';wrap.setAttribute('data-html2canvas-ignore','');
     wrap.innerHTML='<button type="button" class="jv-mute" aria-label="Mute microphone" aria-pressed="false" title="Mute microphone"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button><button type="button" class="jv-orb" aria-label="Start voice assistant"><span class="jv-question" aria-hidden="true">?</span><span class="jv-in" aria-hidden="true">'+ROBOT+'</span></button><button type="button" class="jv-end" aria-label="End voice conversation" title="End conversation"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><div class="jv-state" role="status" aria-live="off"><i class="jv-state-icon fa-solid fa-link" aria-hidden="true"></i><span class="jv-state-label" style="font-size:12px">Connecting</span><span class="jv-state-dots" aria-hidden="true"><b></b><b></b><b></b></span></div>';
     (document.getElementById('navDock')||document.body).appendChild(wrap);
     const screenGlow=document.createElement('div');
     screenGlow.className='jv-screen-glow';
     screenGlow.setAttribute('aria-hidden','true');
+    screenGlow.setAttribute('data-html2canvas-ignore','');
     document.body.appendChild(screenGlow);
     ui={screenGlow,sheet:wrap,orb:wrap.querySelector('.jv-orb'),mute:wrap.querySelector('.jv-mute'),end:wrap.querySelector('.jv-end')};
     const picker = document.createElement('div');

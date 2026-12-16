@@ -64,11 +64,7 @@ if ('launchQueue' in window) {
 <link rel="icon" href="assets/icons/app-icon.webp">
 <link rel="apple-touch-icon" href="assets/icons/app-icon.webp">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
 <style>
 :root{
   --primary: #012587;
@@ -2629,7 +2625,6 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
 #viewNewBill .customer-fields .field--icon input,#viewNewBill .customer-fields .field--icon textarea{padding-left:46px;}
 .customer-suggestions{border-radius:0 0 18px 18px;}
 </style>
-<link rel="stylesheet" href="./invoice-engine.css">
 <script src="./invoice-engine.js"></script>
 </head>
 <body>
@@ -3819,10 +3814,62 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
   </section>
 </div>
 <script>
-// PDF libraries (html2pdf.js) load on demand and warm up inside invoice-engine.js.
+/* ---------- On-demand third-party libraries (ONE shared loader) ----------
+   loadExternal() downloads a script or stylesheet only when it is first needed.
+   - Simultaneous callers share one request.
+   - A file that loaded successfully is never requested or removed again.
+   - A failed file is removed and forgotten, so the next call retries just that file.
+   Cropper (profile photo + Admin product photos), confetti and QRCode all use it. */
+const externalLoads = {};
+function loadExternal(url, type, isReady){
+  if (isReady && isReady()) return Promise.resolve();
+  if (externalLoads[url]) return externalLoads[url];
+  externalLoads[url] = new Promise((resolve, reject) => {
+    const node = document.createElement(type === 'style' ? 'link' : 'script');
+    if (type === 'style') { node.rel = 'stylesheet'; node.href = url; } else { node.src = url; }
+    node.onload = () => {
+      if (isReady && !isReady()) { node.remove(); reject(new Error('Library unavailable: ' + url)); return; }
+      resolve();
+    };
+    node.onerror = () => { node.remove(); reject(new Error('Download failed: ' + url)); };
+    document.head.appendChild(node);
+  }).catch(err => { delete externalLoads[url]; throw err; });
+  return externalLoads[url];
+}
+// Cropper needs BOTH its stylesheet and script; both start together and both must succeed.
+const CROPPER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.';
+function loadCropper(){
+  return Promise.all([
+    loadExternal(CROPPER_URL + 'css', 'style'),
+    loadExternal(CROPPER_URL + 'js', 'script', () => !!window.Cropper)
+  ]);
+}
+function loadConfetti(){
+  return loadExternal('https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js',
+    'script', () => typeof window.confetti === 'function');
+}
+function loadQrCode(){
+  return loadExternal('https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js',
+    'script', () => !!(window.QRCode && QRCode.toCanvas));
+}
+
+// PDF libraries (html2pdf.js) and the invoice images are prepared in the background once
+// a bill has products (see renderProducts), not merely because the user logged in.
+// The engine reuses finished and in-progress downloads, so calling this again is cheap;
+// it repeats only when the document type or the QR/signature/watermark choice changes,
+// so the images for the selected Invoice or Quotation mode are the ones prepared.
+let html2PdfWarmupKey = '';
 function scheduleHtml2PdfWarmup(){
-  try { InvoiceEngine.configure(CONFIG); InvoiceEngine.warmup(getCurrentInvoiceEngineData()); }
-  catch (e) { InvoiceEngine.warmup(); }
+  let key = '';
+  try { key = [activeDocType(), state.showWatermark, state.showQr, state.showSignature].join('|'); } catch (e) {}
+  if (key && key === html2PdfWarmupKey) return;
+  try {
+    InvoiceEngine.configure(CONFIG);
+    InvoiceEngine.warmup(getCurrentInvoiceEngineData());
+    html2PdfWarmupKey = key;
+  } catch (e) {
+    try { InvoiceEngine.warmup(); } catch (err) {}
+  }
 }
 const MAX_NETWORK_WAIT_MS = 30000;
 let bootDeadline = null;
@@ -4381,6 +4428,8 @@ function applyConfig(){
       });
       navigator.serviceWorker.ready.then((reg) => {
         reg.active?.postMessage({ type: 'GET_VERSION' });
+        // Billing prepares its own offline files (the worker skips any already cached).
+        reg.active?.postMessage({ type: 'PREPARE_BILLING' });
       });
     }
   }
@@ -6374,7 +6423,6 @@ function enterApp(){
   adminProfileChanged();
   showScreen('app');
   loadAi();
-  scheduleHtml2PdfWarmup();
   let openReminders = false;
   try {
     openReminders = sessionStorage.getItem('jas_open_reminders') === '1';
@@ -7682,6 +7730,7 @@ function renderProducts(){
   }
   el.emptyState.classList.add('hide');
   el.productTableWrap.classList.remove('hide');
+  scheduleHtml2PdfWarmup(); // products exist (added, restored draft, copied bill, voice): prepare PDF in the background
   el.productTableBody.innerHTML = products.map((p, idx) => {
     const metaHtml = buildProductMetaHtml(p);
     return `
@@ -7744,7 +7793,7 @@ function getCurrentInvoiceEngineData(){
 }
 function renderInvoiceTemplate(targetContainerId = 'invoiceRoot'){
   InvoiceEngine.configure(CONFIG);
-  return InvoiceEngine.renderInvoiceTemplate(getCurrentInvoiceEngineData(), targetContainerId);
+  return InvoiceEngine.renderPreparedInvoice(getCurrentInvoiceEngineData(), targetContainerId);
 }
 function fitInvoiceToSinglePage(){
   return InvoiceEngine.fitInvoiceToSinglePage('invoiceRoot');
@@ -7791,7 +7840,9 @@ function initPreviewZoom() {
   }, { passive: false });
   body.addEventListener('touchend', () => { pinch = null; });
 }
-function openPreviewModal(){
+let preparingPreview = false;
+async function openPreviewModal(){
+  if (preparingPreview) return;
   if(!validateField(el.customerName)){
     showToast('Enter customer name before generating preview PDF.', 'warning');
     markError(el.customerName, false);
@@ -7803,9 +7854,22 @@ function openPreviewModal(){
     return;
   }
   if (!validateServiceCharge()) return;
+  preparingPreview = true;
+  showActionLoader('Preparing preview…');
+  try {
+    await renderInvoiceTemplate('previewScaleContainer');
+  } catch (err) {
+    console.error(err);
+    clearPreviewScaleContainer();
+    if (loadedBillForPrint !== null || isPreviousBillMode) restoreDraftAfterPreviousBill();
+    showToast(err?.message || 'Could not prepare preview. Please try again.', 'error');
+    return;
+  } finally {
+    preparingPreview = false;
+    hideActionLoader();
+  }
   showOverlay(el.previewModalOverlay);
-  renderInvoiceTemplate('previewScaleContainer');
-  fitInvoiceToSinglePage();
+  InvoiceEngine.fitInvoiceToSinglePage('previewScaleContainer');
   previewZoom.z = 1;                       // every preview opens fit-to-width
   handlePreviewLayoutScaling();
   el.previewModalBody.scrollTop = 0;
@@ -7902,11 +7966,7 @@ let _pdfActionDidSave = false;
 // draft. Downloading/sharing a previous bill must never reset or save over
 // the user's actual in-progress draft — it must be restored instead.
 let _pdfForPreviousBill = false;
-/* ---- PDF safety check -------------------------------------------------
-   Never save or generate an invoice unless every image it needs can be
-   loaded (from the service-worker cache or the server) and the invoice
-   stylesheet is present. Images are embedded into the PDF page as data
-   URLs by the invoice engine, so the PDF builder makes no image requests. */
+/* PDF asset preparation and validation belong to InvoiceEngine. */
 async function generatePdfBlob(){
   const root = document.getElementById('invoiceRoot');
   try {
@@ -7921,8 +7981,6 @@ async function handlePreviewDownload(){
     showToast('Add at least one product before downloading.', 'warning');
     return;
   }
-  // Check first, while the preview is still open, so the user can retry.
-  if (!(await InvoiceEngine.ensureAssetsAvailable(getCurrentInvoiceEngineData(), msg => showToast(msg, 'error')))) return;
   await hideOverlay(el.previewModalOverlay);
   clearPreviewScaleContainer();
   if (loadedBillForPrint !== null) {
@@ -7934,6 +7992,13 @@ async function handlePreviewDownload(){
 }
 function triggerPdfConfirmConfetti(){
   navigator.vibrate?.([120, 60, 120]); // haptic with the confetti (Android; iOS ignores it)
+  // Never blocks anything: if the library is not there (offline / failed), the celebration is skipped.
+  loadConfetti().then(play).catch(() => {});
+  function play() {
+    setTimeout(shoot, 100);
+    setTimeout(shoot, 300);
+    setTimeout(shoot, 500);
+  }
   function shoot() {
     confetti({
       ticks: 75,
@@ -7947,9 +8012,6 @@ function triggerPdfConfirmConfetti(){
       shapes: ['square', 'circle', 'star'],
     });
   }
-  setTimeout(shoot, 100);
-  setTimeout(shoot, 300);
-  setTimeout(shoot, 500);
 }
 
 // Full-screen flow: openDocScreen() = blue "Generating…", showDocReady() = green "Ready!".
@@ -8003,7 +8065,7 @@ async function openInvoiceQr(invoiceNo){
     const base=new URL(CONFIG.public_invoice_url || './invoice.html',location.href);
     base.searchParams.set('t',data);
     el.btnInvoiceQrCopy.dataset.url = base;
-    if(!window.QRCode || !QRCode.toCanvas) throw new Error('QR generator unavailable');
+    await loadQrCode(); // throws (handled below, as before) if the QR library cannot be downloaded
     await QRCode.toCanvas(el.invoiceQrCanvas,base.toString(),{
       width:560,
       margin:1,
@@ -8157,13 +8219,9 @@ function closePdfActionModal(){
 async function handleSaveChoice(saveToDb){
   if (!el.saveChoiceModalOverlay.classList.contains('hide')) await closeSaveChoiceModal();
   openDocScreen(); // stays up through image check, save and PDF build
+  loadConfetti().catch(() => {}); // background; the "Ready!" celebration uses it if it arrived
   let didSave = false;
   try {
-    // Do this BEFORE saving, so a bill is never saved without a valid PDF.
-    if (!(await InvoiceEngine.ensureAssetsAvailable(getCurrentInvoiceEngineData(), msg => showToast(msg, 'error')))) {
-      hideOverlay(el.docScreen);
-      return;
-    }
     if (saveToDb) {
       const { grandTotal } = calculateTotals(state.products, getActiveServiceCharge());
       if (Math.abs(grandTotal) > MAX_BILL_TOTAL) {
@@ -8191,10 +8249,16 @@ async function handleSaveChoice(saveToDb){
   } catch(err){
     hideOverlay(el.docScreen);
     console.error(err);
+    if (_pdfForPreviousBill) {
+      _pdfForPreviousBill = false;
+      restoreDraftAfterPreviousBill();
+    }
     if (didSave) {
       showToast('The invoice was saved successfully, but PDF generation failed.', 'warning');
     } else if (err?.message?.includes('Daily invoice limit reached')) {
       showToast('Daily invoice limit reached. No more official invoices can be created today.', 'warning');
+    } else if (err?.message?.startsWith('Invoice images could not be loaded')) {
+      showToast(err.message, 'error');
     } else if (saveToDb) {
       showToast('Could not save invoice. Please try again.', 'error');
     } else {
@@ -8470,6 +8534,7 @@ async function reprintBill(invoiceNo){
       return;
     }
     loadedBillForPrint = invoiceNo;
+    scheduleHtml2PdfWarmup(); // this path fills state.products directly (no renderProducts): prepare PDF + invoice images now
     hideActionLoader();
     openPreviewModal();
   } catch (error) {
@@ -8815,6 +8880,7 @@ function openFeedbackModal(){
   el.feedbackText.value = '';
   el.feedbackCount.textContent = '0';
   el.feedbackText.classList.remove('input-error');
+  loadConfetti().catch(() => {}); // background, for the "thank you" celebration after sending
   showOverlay(el.feedbackModalOverlay);
   setTimeout(() => el.feedbackText.focus(), 50);
 }
@@ -9175,8 +9241,9 @@ function closeProfileAvatarCropper(){
   profileAvatarCropFile = null;
   syncPopOpenState();
 }
-function openProfileAvatarCropper(file){
-  if (!window.Cropper) {
+async function openProfileAvatarCropper(file){
+  try { await loadCropper(); }
+  catch (e) {
     showToast('Image crop tool could not load. Check your internet connection and try again.', 'error', 6000);
     return;
   }
@@ -9224,7 +9291,7 @@ async function handleProfileAvatarUpload(file){
   if (file.size > 5 * 1024 * 1024) {
     showToast('Profile pictures must be 5 MB or smaller.', 'error'); return;
   }
-  openProfileAvatarCropper(file);
+  await openProfileAvatarCropper(file);
 }
 async function saveCroppedProfileAvatar(){
   if (!profileAvatarCropper || !profileAvatarCropFile) return;

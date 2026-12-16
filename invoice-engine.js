@@ -65,7 +65,8 @@
   /* Loads every image the invoice needs. Returns the list of paths that
      could NOT be loaded (empty array = all good). */
   async function preloadAssets(data){
-    const paths=neededAssetPaths(data);
+    const paths=neededAssetPaths(data).filter(path=>!assetDataUrls[path]);
+    if(!paths.length)return [];
     const results=await Promise.all(paths.map(loadAssetAsDataUrl));
     return paths.filter((_,i)=>!results[i]);
   }
@@ -351,19 +352,46 @@
     if(!root){root=document.createElement('div');root.id=rootId;root.className='invoice-render';wrapper.appendChild(root);}
   }
 
+  /* The engine owns its stylesheet; share loading and retry after failure. */
+  const stylesheetUrl=new URL('./invoice-engine.css',document.currentScript?.src||location.href).href;
+  let stylesheetLoadPromise=null;
+  function loadStylesheet(){
+    if(stylesheetLoadPromise)return stylesheetLoadPromise;
+    const existing=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(link=>link.href===stylesheetUrl);
+    if(existing?.sheet)return Promise.resolve(existing);
+    const link=existing||document.createElement('link');
+    link.rel='stylesheet';
+    link.href=stylesheetUrl;
+    stylesheetLoadPromise=new Promise((resolve,reject)=>{
+      link.addEventListener('load',()=>resolve(link),{once:true});
+      link.addEventListener('error',()=>{
+        link.remove();
+        stylesheetLoadPromise=null;
+        reject(new Error('Invoice stylesheet could not be loaded.'));
+      },{once:true});
+      if(!existing)document.head.appendChild(link);
+    });
+    return stylesheetLoadPromise;
+  }
+  loadStylesheet().catch(()=>{});
+
   /* One check for everything an invoice needs: the stylesheet + every image.
      Returns the list of missing things (empty array = all good). */
   async function checkAssets(data){
     const missing=[];
-    const cssLink=document.querySelector('link[rel="stylesheet"][href*="invoice-engine.css"]');
-    if(!cssLink||!cssLink.sheet)missing.push('invoice-engine.css');
-    try{missing.push(...await preloadAssets(data));}
-    catch(e){console.warn('Invoice asset check failed:',e);missing.push('(asset check error)');}
+    const [cssReady,images]=await Promise.all([
+      loadStylesheet().then(()=>true,()=>false),
+      preloadAssets(data).catch(e=>{
+        console.warn('Invoice asset check failed:',e);
+        return ['(asset check error)'];
+      })
+    ]);
+    if(!cssReady)missing.push('invoice-engine.css');
+    missing.push(...images);
     return missing;
   }
 
-  /* THE shared safety check, used by index.html and invoice.html before any
-     PDF is made: true only if the stylesheet and every image are ready. */
+  /* Shared readiness check for preview and PDF rendering. */
   const ASSETS_ERROR_MESSAGE='Invoice images could not be loaded, so the PDF was not created. Please check your internet and try again.';
   async function ensureAssetsAvailable(data,onFail){
     const missing=await checkAssets(data);
@@ -372,6 +400,11 @@
       if(typeof onFail==='function'){try{onFail(ASSETS_ERROR_MESSAGE,missing);}catch(e){}}
     }
     return missing.length===0;
+  }
+
+  async function renderPreparedInvoice(data,targetContainerId){
+    if(!(await ensureAssetsAvailable(data)))throw new Error(ASSETS_ERROR_MESSAGE);
+    renderInvoiceTemplate(data,targetContainerId);
   }
 
   /* Starts the html2pdf download during idle time so the first PDF is fast.
@@ -401,13 +434,12 @@
     setTimeout(()=>URL.revokeObjectURL(url),3000);
   }
 
+  const stylesheetText=new Map();
   async function buildPdfBlob(data,targetContainerId,wrapperId){
     const root=document.getElementById(targetContainerId),wrapper=document.getElementById(wrapperId);
     if(!root||!wrapper)throw new Error('Invoice PDF render target not found.');
 
-    if(!(await ensureAssetsAvailable(data)))throw new Error('Invoice images could not be loaded.');
-
-    renderInvoiceTemplate(data,targetContainerId);
+    await renderPreparedInvoice(data,targetContainerId);
     await waitForImages(root);
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     fitInvoiceToSinglePage(targetContainerId);
@@ -416,13 +448,20 @@
     // The invoice stylesheet is read once (from the service-worker cache) and
     // injected into html2canvas's page copy as a <style> tag, so the copy does
     // not request invoice-engine.css from the server again.
-    const cssLink=document.querySelector('link[rel="stylesheet"][href*="invoice-engine.css"]');
+    const cssLink=await loadStylesheet();
     let inlineCss='';
     if(cssLink){
-      try{
-        const cssRes=await fetch(cssLink.href);
-        if(cssRes.ok)inlineCss=await cssRes.text();
-      }catch(e){inlineCss='';}
+      const href=cssLink.href;
+      inlineCss=stylesheetText.get(href)||'';
+      if(!inlineCss){
+        try{
+          const cssRes=await fetch(href);
+          if(cssRes.ok){
+            inlineCss=await cssRes.text();
+            if(inlineCss)stylesheetText.set(href,inlineCss);
+          }
+        }catch(e){inlineCss='';}
+      }
     }
 
     const qrData=normalizeData(data);
@@ -449,7 +488,7 @@
         // (logos in the loader / app bar) so it does not request them again.
         ignoreElements:(el)=>{
           if(inlineCss&&el.tagName==='LINK'&&cssLink&&el.href===cssLink.href)return true;
-          return el.tagName==='IMG'&&!/^data:/i.test(el.getAttribute('src')||'')&&!el.closest('#'+wrapperId+', .html2pdf__container');
+          return (el.localName==='img'||el.localName==='image')&&!el.closest('#'+wrapperId+', .html2pdf__container');
         },
         onclone:(clonedDoc)=>{
           if(!inlineCss)return;
@@ -495,6 +534,7 @@
     warmup,
     downloadBlob,
     renderInvoiceTemplate,
+    renderPreparedInvoice,
     generatePdfBlob,
     fitInvoiceToSinglePage,
     formatCurrency,

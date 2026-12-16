@@ -1,11 +1,12 @@
 /* =========================================================
    BILLING — service-worker.js
    Cache First Strategy
+   One worker for all pages; Billing files only for Billing
    Safe Activation Handoff
    + 30-day sliding image cache (products and avatars)
    ========================================================= */
 
-const CACHE_VERSION = "v3.4.5";
+const CACHE_VERSION = "v3.4.9";
 const CACHE_PREFIX = "jas-tech-billing-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -18,17 +19,24 @@ const IMAGE_CACHE = CACHE_PREFIX + "images";
 const DAY = 24 * 60 * 60 * 1000;
 const EXPIRY = 30 * DAY;
 
-// Static assets and demand-cached CDN hosts
-const STATIC_ASSETS = [
+// One service worker and one cache serve every page (Billing, Store, Payment, Invoice).
+// COMMON_ASSETS is all a public visitor ever downloads at install.
+// Anything else is cached the first time a page asks for it, then reused by every page.
+const COMMON_ASSETS = ["./config.json"];
+
+// Billing-only files. Billing itself asks for them (PREPARE_BILLING message), and an
+// update re-downloads them only for people who already have Billing cached.
+// invoice-engine.js/.css are loaded by index.html at startup (the engine also does the
+// bill totals maths), so they stay here. logo-qr.webp is the push-notification badge.
+const BILLING_ASSETS = [
+  "./index.html",
+  "./manifest.json",
+  "./invoice-engine.js",
+  "./invoice-engine.css",
   "./assets/icons/app-icon.webp",
+  "./assets/icons/app-icon-maskable.webp",
   "./assets/logo/logo.webp",
   "./assets/logo/logo-qr.webp",
-  "./assets/logo/main-logo.webp",
-  "./assets/logo/horizontal-logo.webp",
-  "./assets/signature/signature.webp",
-  "./assets/icons/app-icon-maskable.webp",
-  "./assets/icons/pay-qr.webp",
-  "./assets/icons/whatsapp-qr.webp",
 ];
 
 const CDN_HOSTS = [
@@ -38,13 +46,13 @@ const CDN_HOSTS = [
   "fonts.gstatic.com",
 ];
 
-const CRITICAL_ASSETS = [
-  "./index.html",
-  "./config.json",
-  "./invoice-engine.js",
-  "./invoice-engine.css",
-  "./manifest.json",
-];
+// The billing entry point: the scope root and index.html share ONE cached copy.
+const SCOPE_URL = self.registration.scope;
+const INDEX_URL = new URL("index.html", SCOPE_URL).href;
+const isBillingEntry = (url) => {
+  const key = url.origin + url.pathname;
+  return key === SCOPE_URL || key === INDEX_URL;
+};
 
 // IndexedDB helpers for image timestamps
 let timestampDB;
@@ -86,22 +94,37 @@ function stableImageKey(url) {
   return u.origin + u.pathname;
 }
 
+// One lock per image URL. An operation may call hold(promise) to keep the lock until
+// its background cache writes finish, so a second request or the daily cleanup can
+// never run in the middle of a write (and never downloads the same image twice).
 const imageTasks = new Map();
 function withImageKey(key, operation) {
   const previous = imageTasks.get(key) || Promise.resolve();
-  const task = previous.catch(() => {}).then(operation);
-  imageTasks.set(key, task);
-  return task.finally(() => {
-    if (imageTasks.get(key) === task) imageTasks.delete(key);
+  let background = Promise.resolve();
+  const task = previous.then(() => operation((promise) => { background = promise; }));
+  const lock = task.catch(() => {}).then(() => background).catch(() => {});
+  imageTasks.set(key, lock);
+  lock.then(() => {
+    if (imageTasks.get(key) === lock) imageTasks.delete(key);
   });
+  return task;
 }
 
-function cachedImage(request) {
+function cachedImage(request, event) {
   const key = stableImageKey(request.url);
-  return withImageKey(key, () => readImage(request, key));
+  return withImageKey(key, (hold) => readImage(request, key, event, hold));
 }
 
-async function readImage(request, key) {
+// Runs a cache/timestamp write in the background. It never rejects.
+function backgroundWrite(event, hold, write) {
+  const done = Promise.resolve().then(write).catch((err) => {
+    console.warn("Image cache write failed:", err);
+  });
+  hold(done);
+  event.waitUntil(done);
+}
+
+async function readImage(request, key, event, hold) {
   const now = Date.now();
   let cache;
   let cached;
@@ -111,7 +134,7 @@ async function readImage(request, key) {
     const lastUsed = await getTimestamp(key);
     if (cached && lastUsed && now - lastUsed < EXPIRY) {
       if (now - lastUsed >= DAY) {
-        await setTimestamp(key, now).catch(() => {});
+        backgroundWrite(event, hold, () => setTimestamp(key, now));
       }
       return cached;
     }
@@ -128,19 +151,19 @@ async function readImage(request, key) {
   } catch (err) {
     // Offline or network failure: show the saved copy, even if it is old.
     if (cached) {
-      await setTimestamp(key, now).catch(() => {});
+      backgroundWrite(event, hold, () => setTimestamp(key, now));
       return cached;
     }
     if (request.mode !== "no-cors") throw err;
     return fetch(new Request(request, { credentials: "omit" }));
   }
   if (cache && response.ok) {
-    try {
-      await cache.put(key, response.clone());
-      await setTimestamp(key, now);
-    } catch (err) {
-      console.warn("Image cache write failed:", err);
-    }
+    // Return the image now; save it and its timestamp in the background.
+    const copy = response.clone();
+    backgroundWrite(event, hold, async () => {
+      await cache.put(key, copy);
+      await setTimestamp(key, Date.now());
+    });
   }
   return response;
 }
@@ -175,22 +198,39 @@ function maybeCleanImageCache() {
   return cleanupTask;
 }
 
-// Critical asset installation
-async function cacheCriticalAssets(cache) {
+// Downloads a list of files into the cache. Any failure rejects, so an incomplete set
+// is never reported as installed. fresh=true bypasses the browser HTTP cache (updates);
+// fresh=false reuses what the page just downloaded (first visit, no duplicate request).
+// Files already cached are skipped when skipExisting is true.
+async function precache(cache, assets, { fresh, skipExisting }) {
   await Promise.all(
-    CRITICAL_ASSETS.map(async (asset) => {
-      const response = await fetch(new Request(asset, { cache: "reload" }));
-      if (response.ok) {
-        await cache.put(asset, response);
-        return;
+    assets.map(async (asset) => {
+      if (skipExisting && await cache.match(asset)) return;
+      const response = await fetch(new Request(asset, { cache: fresh ? "reload" : "default" }));
+      if (!response.ok || response.redirected) {
+        throw new Error(`HTTP ${response.status} for ${asset}`);
       }
-      if (response.status === 404) {
-        console.warn(`Service worker: "${asset}" not found (404), skipping.`);
-        return;
-      }
-      throw new Error(`HTTP ${response.status} for ${asset}`);
+      await cache.put(asset, response);
     })
   );
+}
+
+// True when an older version of this app already stored the Billing page.
+async function hadBillingCache() {
+  const keys = await caches.keys();
+  for (const key of keys) {
+    if (!key.startsWith(CACHE_PREFIX) || key === CACHE_NAME || key === IMAGE_CACHE) continue;
+    const old = await caches.open(key);
+    if (await old.match(INDEX_URL)) return true;
+  }
+  return false;
+}
+
+// Called by Billing (index.html) once the worker is ready. Safe to call on every start:
+// files that are already cached are not downloaded again.
+async function prepareBilling() {
+  const cache = await caches.open(CACHE_NAME);
+  await precache(cache, BILLING_ASSETS, { fresh: false, skipExisting: true });
 }
 
 self.addEventListener("message", (event) => {
@@ -200,6 +240,12 @@ self.addEventListener("message", (event) => {
   // Optional: request daily cleanup
   if (event.data?.type === "CLEAN_IMAGE_CACHE") {
     event.waitUntil(maybeCleanImageCache());
+  }
+  // Billing prepares its own files (first visit, evicted cache, or after an update).
+  if (event.data?.type === "PREPARE_BILLING") {
+    event.waitUntil(prepareBilling().catch((err) => {
+      console.warn("Billing cache preparation failed:", err);
+    }));
   }
 });
 
@@ -235,7 +281,7 @@ self.addEventListener("notificationclick", (event) => {
 
   const target = new URL(
     event.notification.data?.url || "./index.html?mode=reminders",
-    self.registration.scope
+    SCOPE_URL
   ).href;
 
   event.waitUntil(
@@ -245,8 +291,9 @@ self.addEventListener("notificationclick", (event) => {
         includeUncontrolled: true,
       });
 
+      // Only the billing window understands OPEN_REMINDERS (not store/payment/invoice).
       for (const client of windows) {
-        if (client.url.startsWith(self.registration.scope)) {
+        if (isBillingEntry(new URL(client.url))) {
           await client.focus().catch(() => {});
           client.postMessage({
             type: "OPEN_REMINDERS",
@@ -262,21 +309,24 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      await cacheCriticalAssets(cache);
-
-      await Promise.allSettled(
-        STATIC_ASSETS.map((asset) =>
-          cache.add(asset).catch((error) => {
-            console.warn(`Service worker failed to cache "${asset}":`, error);
-          })
-        )
-      );
-    })
-  );
-
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const billingUser = await hadBillingCache();
+    const cache = await caches.open(CACHE_NAME);
+    // Everyone: config.json only. Billing users also get the new Billing files, so an
+    // update never leaves them with an incomplete Billing cache; if any download
+    // fails the install fails and the previous working version stays in charge.
+    const assets = billingUser ? [...COMMON_ASSETS, ...BILLING_ASSETS] : COMMON_ASSETS;
+    // Updates (an older cache exists) must bypass the HTTP cache; a first visit reuses
+    // the copy the page just downloaded.
+    const hasOldCache = (await caches.keys()).some(
+      (key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME && key !== IMAGE_CACHE
+    );
+    await precache(cache, assets, { fresh: hasOldCache, skipExisting: false });
+    // Only now, with every file downloaded, does this version take over (the update
+    // popup in index.html then reloads the page). A failed download above rejects the
+    // install, so the previous complete version stays active instead.
+    self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
@@ -295,7 +345,7 @@ self.addEventListener("activate", (event) => {
 });
 
 // Cache failures must not prevent successful network responses.
-async function cacheFirst(requestOrUrl, staticPage = false) {
+async function cacheFirst(requestOrUrl, staticPage = false, event = null) {
   const request = typeof requestOrUrl === "string"
     ? new Request(requestOrUrl) : requestOrUrl;
   let cache;
@@ -310,11 +360,11 @@ async function cacheFirst(requestOrUrl, staticPage = false) {
     const response = await fetch(request);
     if (cache && (staticPage ? response.ok && !response.redirected :
       response.ok || response.type === "opaque")) {
-      try {
-        await cache.put(request, response.clone());
-      } catch (err) {
+      const copy = response.clone();
+      const write = cache.put(request, copy).catch((err) => {
         console.warn("Cache write failed:", err);
-      }
+      });
+      if (event) event.waitUntil(write);
     }
     return response;
   } catch {
@@ -339,10 +389,12 @@ self.addEventListener("fetch", (event) => {
 
   // Supabase: cache only managed images; all other requests use the network.
   if (url.hostname === "supabase.co" || url.hostname.endsWith(".supabase.co")) {
+    // A signed URL without its token was never issued by the app: let the server answer it.
+    if (url.pathname.includes("/object/sign/") && !url.searchParams.has("token")) return;
     if ((/^\/storage\/v1\/object\/(sign|public)\/store-product-images\//.test(url.pathname) ||
         url.pathname.startsWith("/storage/v1/object/public/profile-avatars/")) &&
       (event.request.destination === "image" || /\.(png|jpe?g|gif|svg|webp|ico)$/i.test(url.pathname))) {
-      const image = cachedImage(event.request);
+      const image = cachedImage(event.request, event);
       event.respondWith(image);
       event.waitUntil(image.catch(() => {}).then(maybeCleanImageCache));
     }
@@ -352,7 +404,7 @@ self.addEventListener("fetch", (event) => {
   // CDN resources and manifest — cache first
   if (CDN_HOSTS.includes(url.hostname) ||
       (url.origin === self.location.origin && url.pathname.endsWith("/manifest.json"))) {
-    event.respondWith(cacheFirst(event.request));
+    event.respondWith(cacheFirst(event.request, false, event));
     return;
   }
 
@@ -362,56 +414,25 @@ self.addEventListener("fetch", (event) => {
     url.pathname.endsWith(".html") ||
     url.pathname.endsWith("config.json")
   ) {
-    const pageKey = url.origin + url.pathname;
-    if (SINGLE_COPY_URLS.has(pageKey)) {
-      event.respondWith(cacheFirst(pageKey, true));
+    // Scope root and index.html share one cached template.
+    const pageKey = isBillingEntry(url) ? INDEX_URL : url.origin + url.pathname;
+    if (pageKey === INDEX_URL || SINGLE_COPY_URLS.has(pageKey)) {
+      event.respondWith(cacheFirst(pageKey, true, event));
       return;
     }
 
-    event.respondWith(
-      (async () => {
-        if (event.request.mode === "navigate") {
-          const shellCache = await caches.open(CACHE_NAME).catch(() => null);
-          const shell =
-            (await shellCache?.match(event.request, { ignoreSearch: true }).catch(() => null));
-          if (shell) return shell;
-          if (!url.pathname.endsWith(".html")) {
-            const index = await shellCache?.match("./index.html").catch(() => null);
-            if (index) return index;
-          }
-        }
-        return cacheFirst(event.request);
-      })().then(async (response) => {
-        if (response && response.ok) {
-          return response;
-        }
-
-        const isNavigationOrHtml =
-          event.request.mode === "navigate" ||
-          url.pathname.endsWith(".html");
-
-        if (!isNavigationOrHtml) {
-          return response;
-        }
-
-        const cache = await caches.open(CACHE_NAME).catch(() => null);
-        return (await cache?.match("./index.html").catch(() => null)) || response;
-      })
-    );
-
+    // Other pages (e.g. admin.html) use their own cached copy, or fail honestly.
+    // They are never replaced with the billing page.
+    event.respondWith(cacheFirst(event.request, false, event));
     return;
   }
 
-  // Local scripts, styles, fonts and regular images — cache first.
-  const destination = event.request.destination;
-  if ((url.origin === self.location.origin &&
-      (["script", "style", "font"].includes(destination) ||
-        (/\.(js|css)$/.test(url.pathname) || /\.(woff2?|ttf|otf|eot)$/i.test(url.pathname)))) ||
-      destination === "image" || /\.(png|jpe?g|gif|svg|webp|ico)$/i.test(url.pathname)) {
-    event.respondWith(cacheFirst(event.request));
-    return;
+  // Local scripts, styles, fonts and images — cache first.
+  // Other websites' images are left to the browser and are not stored.
+  if (url.origin === self.location.origin &&
+      (["script", "style", "font", "image"].includes(event.request.destination) ||
+        /\.(js|css|woff2?|ttf|otf|eot|png|jpe?g|gif|svg|webp|ico)$/i.test(url.pathname))) {
+    event.respondWith(cacheFirst(event.request, false, event));
   }
-
-  // Everything else — network only
-  event.respondWith(fetch(event.request).catch(() => Response.error()));
+  // Everything else: the browser handles it normally.
 });

@@ -11,7 +11,6 @@
 <meta name="description" content="View and download your invoice.">
 <link rel="icon" href="assets/icons/app-icon.webp">
 <link rel="apple-touch-icon" href="assets/icons/app-icon.webp">
-<link rel="stylesheet" href="./invoice-engine.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -168,7 +167,6 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
 <script src="./invoice-engine.js" defer></script>
 </head>
 <body>
@@ -466,10 +464,32 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
     });
   }
 
-  /* celebration confetti (visual only) */
+  /* celebration confetti (visual only). The library is downloaded in the background when
+     the PDF starts; a failed download is forgotten so the next attempt retries. */
+  let confettiLoad=null;
+  function loadConfetti(){
+    if(typeof window.confetti==='function')return Promise.resolve();
+    if(confettiLoad)return confettiLoad;
+    confettiLoad=new Promise((resolve,reject)=>{
+      const sc=document.createElement('script');
+      sc.src='https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js';
+      sc.onload=()=>typeof window.confetti==='function'?resolve():(sc.remove(),reject(new Error('Confetti unavailable')));
+      sc.onerror=()=>{sc.remove();reject(new Error('Confetti download failed'));};
+      document.head.appendChild(sc);
+    }).catch(err=>{confettiLoad=null;throw err;});
+    return confettiLoad;
+  }
+  const successVisible=()=>$('stateSuccess')?.classList.contains('active');
   function triggerConfetti(){
-    if(reduceMotion||typeof window.confetti!=='function')return;
+    if(reduceMotion)return;
+    loadConfetti().then(play).catch(()=>{}); /* never affects the download */
+    function play(){
+      setTimeout(shoot, 100);
+      setTimeout(shoot, 300);
+      setTimeout(shoot, 500);
+    }
     function shoot() {
+      if(!successVisible()||typeof window.confetti!=='function')return;
       confetti({
         ticks: 75,
         decay: 0.95,
@@ -482,9 +502,6 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
         shapes: ['square', 'circle', 'star'],
       });
     }
-    setTimeout(shoot, 100);
-    setTimeout(shoot, 300);
-    setTimeout(shoot, 500);
   }
 
   let downloading=false;
@@ -493,10 +510,9 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
     downloading=true;
     showState('stateGenerating');
     startFakeProgress();
+    if(!reduceMotion)loadConfetti().catch(()=>{}); /* background; skipped silently if it fails */
 
     try{
-      /* Same safety check as the employee app: images + stylesheet first. */
-      if(!(await InvoiceEngine.ensureAssetsAvailable(invoiceData)))throw new Error('Invoice images could not be loaded.');
       const result=await InvoiceEngine.generatePdfBlob(invoiceData,'invoiceRoot','pdfWrapper');
 
       /* Finish the visible progress first, then request the browser download. */

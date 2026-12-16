@@ -2044,9 +2044,15 @@ async function deleteProduct(id) {
    IMAGE PIPELINE — square crop (the app's Cropper.js) → WebP
    ===================================================================== */
 let CR = null;
-function cropFile(file, { index = 1, total = 1 } = {}) {
+// Every product-photo operation (add, replace, re-crop) comes through here, so Cropper
+// is downloaded (by index.html's shared loadCropper) only when a photo is actually cropped.
+async function cropFile(file, opts) {
+  try { await loadCropper(); }
+  catch (e) { toast('Image crop tool could not load. Check your internet connection.', 'error', 6000); return { action: 'cancel' }; }
+  return cropFileReady(file, opts);
+}
+function cropFileReady(file, { index = 1, total = 1 } = {}) {
   return new Promise(resolve => {
-    if (!window.Cropper) { toast('Image crop tool could not load. Check your internet connection.', 'error', 6000); resolve({ action: 'cancel' }); return; }
     if (CR) finishCrop({ action: 'cancel' });
     const img = $('admCropImage');
     CR = { resolve, cropper: null, url: URL.createObjectURL(file), busy: false };
