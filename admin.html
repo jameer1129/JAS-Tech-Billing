@@ -315,7 +315,8 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
 #admVisitRow.hide{display:none;}
 .adm-visit-info{display:flex;align-items:center;gap:12px;min-width:0;}
 .adm-visit-info .pdf-option__icon{width:44px;height:44px;flex:none;border:0;border-radius:13px;font-size:20px;background:color-mix(in srgb,var(--primary-text) 12%,transparent);color:var(--primary-text);}
-.adm-visit-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.adm-visit-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.adm-visit-actions .btn{padding-inline:6px;gap:5px;font-size:12px;}
 @media(max-width:480px){.adm-home{gap:10px;}.adm-home__card{padding:14px 12px;}.adm-home__txt small{font-size:11px;}}
 
 /* toolbar + adaptive dropdowns */
@@ -545,7 +546,8 @@ img.adm-managed-img.is-loaded{visibility:visible;}
         <span class="adm-home__txt"><b>Visit Store</b><small>Public product catalogue</small></span>
       </div>
       <div class="adm-visit-actions">
-        <button type="button" class="btn btn--outline" id="admShareStore"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Share Store</button>
+        <button type="button" class="btn btn--outline" id="admShareStore"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Share</button>
+        <button type="button" class="btn btn--outline" id="admStoreQr"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> Show QR</button>
         <button type="button" class="btn btn--primary" id="admVisit"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Open Store</button>
       </div>
     </div>
@@ -2519,6 +2521,10 @@ function bindUi() {
     if (!u) return;
     try { history.replaceState({ ...history.state, jasStoreReturn: currentSession.user.id }, ''); } catch (e) {}
     window.location.assign(u);
+  });
+  on('admStoreQr', 'click', () => {
+    const url = storeUrl();
+    if (url) openStoreQr(url);
   });
   on('admShareStore', 'click', async () => {
     const url = storeUrl();

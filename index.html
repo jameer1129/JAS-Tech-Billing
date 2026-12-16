@@ -8048,43 +8048,64 @@ function showDocReady(saved){
   setStatusBar('--success');
   triggerPdfConfirmConfetti();
 }
+let qrRequest = 0;
+let qrMode = 'invoice';
 async function openInvoiceQr(invoiceNo){
   if(!invoiceNo || !supabaseClient || !CONFIG) return;
-  if(!el.invoiceQrModalOverlay || !el.invoiceQrCanvas) return;
-  el.invoiceQrNumber.textContent = `Invoice #${invoiceNo}`;
-  el.invoiceQrStatus.textContent = 'Preparing QR code…';
-  el.invoiceQrCanvas.getContext('2d')?.clearRect(0,0,el.invoiceQrCanvas.width,el.invoiceQrCanvas.height);
-  el.invoiceQrCanvas.classList.add('hide');
-  el.invoiceQrSkeleton?.classList.remove('hide');
-  el.btnInvoiceQrCopy.classList.add('hide');
-  showOverlay(el.invoiceQrModalOverlay);
-  try{
+  return openSharedQr('invoice', `Invoice #${invoiceNo}`, async () => {
     const {data,error}=await supabaseClient.rpc('get_or_create_invoice_public_token',{p_invoice_no:invoiceNo});
     if(error) throw error;
     if(!data) throw new Error('Token unavailable');
     const base=new URL(CONFIG.public_invoice_url || './invoice.html',location.href);
     base.searchParams.set('t',data);
-    el.btnInvoiceQrCopy.dataset.url = base;
+    return base.href;
+  });
+}
+function openStoreQr(url){
+  if(!url || !CONFIG) return;
+  return openSharedQr('store', 'JAS TECH STORE', () => url);
+}
+async function openSharedQr(mode, label, resolveUrl){
+  if(!el.invoiceQrModalOverlay || !el.invoiceQrCanvas) return;
+  const request = ++qrRequest;
+  qrMode = mode;
+  const store = mode === 'store';
+  const kind = store ? 'store' : 'invoice';
+  document.getElementById('invoiceQrModalTitle').textContent = store ? 'Store QR' : 'Invoice QR';
+  el.btnInvoiceQrClose.classList.toggle('hide', store);
+  el.invoiceQrNumber.textContent = label;
+  el.invoiceQrStatus.textContent = 'Preparing QR code…';
+  el.invoiceQrCanvas.classList.add('hide');
+  el.invoiceQrSkeleton?.classList.remove('hide');
+  el.btnInvoiceQrCopy.classList.add('hide');
+  delete el.btnInvoiceQrCopy.dataset.url;
+  showOverlay(el.invoiceQrModalOverlay);
+  try{
+    const base = await resolveUrl();
+    if (request !== qrRequest) return;
+    const canvas = document.createElement('canvas');
     await loadQrCode(); // throws (handled below, as before) if the QR library cannot be downloaded
-    await QRCode.toCanvas(el.invoiceQrCanvas,base.toString(),{
+    if (request !== qrRequest) return;
+    await QRCode.toCanvas(canvas,base.toString(),{
       width:560,
       margin:1,
       errorCorrectionLevel:'M'
     });
-    el.invoiceQrCanvas.style.width = '280px';
-    el.invoiceQrCanvas.style.height = '280px';
-    const qrCtx = el.invoiceQrCanvas.getContext('2d');
+    canvas.style.width = '280px';
+    canvas.style.height = '280px';
+    const qrCtx = canvas.getContext('2d');
     if (!qrCtx) throw new Error('QR canvas context unavailable');
 
   const qrLogo = new Image();
   qrLogo.decoding = 'async';
-  qrLogo.src = CONFIG.payment?.qrLogo || 'assets/logo/logo-qr.webp';
 
   await new Promise((resolve, reject) => {
     qrLogo.onload = resolve;
     qrLogo.onerror = () => reject(new Error('QR logo unavailable'));
+    qrLogo.src = CONFIG.payment?.qrLogo || 'assets/logo/logo-qr.webp';
   });
-  const qrSize = el.invoiceQrCanvas.width;
+  if (request !== qrRequest) return;
+  const qrSize = canvas.width;
 
   const logoSize = Math.round(qrSize * 0.22);
 
@@ -8166,19 +8187,27 @@ async function openInvoiceQr(invoiceNo){
 
   qrCtx.restore();
 
+    if (request !== qrRequest) return;
+    const target = el.invoiceQrCanvas;
+    target.width = canvas.width;
+    target.height = canvas.height;
+    target.style.width = canvas.style.width;
+    target.style.height = canvas.style.height;
+    target.getContext('2d').drawImage(canvas, 0, 0);
+    el.btnInvoiceQrCopy.dataset.url = base;
     el.invoiceQrSkeleton?.classList.add('hide');
-    el.invoiceQrCanvas.classList.remove('hide');
+    target.classList.remove('hide');
     el.btnInvoiceQrCopy.classList.remove('hide');
-    el.invoiceQrStatus.textContent='Scan this QR to open the invoice download page.';
+    el.invoiceQrStatus.textContent = store ? 'Scan this QR code to explore our store.' : 'Scan this QR to open the invoice download page.';
   }catch(err){
-    console.error('Invoice QR error:',err);
+    if (request !== qrRequest) return;
+    console.error('QR error:',err);
     el.invoiceQrSkeleton?.classList.add('hide');
-    el.invoiceQrCanvas.classList.remove('hide');
-    el.invoiceQrStatus.textContent='Could not prepare the invoice QR. Please try again.';
-    showToast('Could not prepare the invoice QR. Please try again.','error');
+    el.invoiceQrStatus.textContent=`Could not prepare the ${kind} QR. Please try again.`;
+    showToast(el.invoiceQrStatus.textContent,'error');
   }
 }
-function closeInvoiceQr(){ hideOverlay(el.invoiceQrModalOverlay); }
+function closeInvoiceQr(){ ++qrRequest; hideOverlay(el.invoiceQrModalOverlay); }
 function openSaveChoiceModal(){
   if(!validateField(el.customerName)){
     showToast('Enter customer name before downloading.', 'warning');
@@ -10443,7 +10472,7 @@ function bindEvents(){
   el.btnPdfDownload.addEventListener('click', downloadPdfBlob);
   el.btnPdfShare.addEventListener('click', sharePdfBlob);
   el.btnPdfQr.addEventListener('click', () => openInvoiceQr(state.invoiceNumber));
-  el.btnInvoiceQrDone.addEventListener('click', () =>{closeInvoiceQr();closePdfActionModal();});
+  el.btnInvoiceQrDone.addEventListener('click', () =>{closeInvoiceQr();if(qrMode === 'invoice') closePdfActionModal();});
   el.btnInvoiceQrClose.addEventListener('click', () =>{closeInvoiceQr();});
   el.btnInvoiceQrCopy.addEventListener('click', () => navigator.clipboard.writeText(el.btnInvoiceQrCopy.dataset.url)
     .then(() => showToast('Link copied.','success'), () => showToast('Could not copy the link.','error')));
