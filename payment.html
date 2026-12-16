@@ -422,7 +422,7 @@ button{cursor:pointer;background:none;border:none;}
   async function drawQr(text){
     const canvas=document.createElement('canvas');
     /* Medium error correction; retain the four-module quiet zone. */
-    await QRCode.toCanvas(canvas,text,{width:560,margin:4,errorCorrectionLevel:'M'});
+    await QRCode.toCanvas(canvas,text,{width:560,margin:1.5,errorCorrectionLevel:'M'});
     const logo=await loadLogo();
     if(!logo)return canvas;
     const ctx=canvas.getContext('2d');
