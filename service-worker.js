@@ -6,7 +6,7 @@
    + 30-day sliding image cache (products and avatars)
    ========================================================= */
 
-const CACHE_VERSION = "v3.4.55555555";
+const CACHE_VERSION = "v3.4.5";
 const CACHE_PREFIX = "jas-tech-billing-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
