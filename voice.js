@@ -444,7 +444,7 @@
   let pendingVoiceState=null;
   function updateVoiceStatusLabel(s){
     const state=ui.sheet?.querySelector('.jv-state');if(!state)return;
-    const labels={preparing:['Preparing','fa-spinner'],connecting:['Connecting','fa-link'],listening:['Listening','fa-microphone'],thinking:['Thinking','fa-brain'],transition:['Thinking','fa-brain'],speaking:['Speaking','fa-volume-high'],muted:['Muted','fa-microphone-slash'],error:['Error','fa-triangle-exclamation']};
+    const labels={preparing:['Preparing','fa-hourglass-half fa-flip'],connecting:['Connecting','fa-link'],listening:['Listening','fa-microphone'],thinking:['Thinking','fa-brain'],transition:['Thinking','fa-brain'],speaking:['Speaking','fa-volume-high'],muted:['Muted','fa-microphone-slash'],error:['Error','fa-triangle-exclamation']};
     const item=labels[s]||['','fa-circle'];
     state.querySelector('.jv-state-label').textContent=item[0];
     state.querySelector('.jv-state-icon').className='jv-state-icon fa-solid '+item[1];
