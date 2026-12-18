@@ -818,6 +818,7 @@ as $$
   into v_token
   from public.bills
   where invoice_no = trim(p_invoice_no)
+    and deleted_at is null
   for update;
     if not found then
       raise exception 'Invoice not found.';
@@ -852,6 +853,7 @@ as $$
   into v_bill
   from public.bills b
   where b.public_token = trim(p_token)
+    and b.deleted_at is null
   limit 1;
   if not found then
     return null;

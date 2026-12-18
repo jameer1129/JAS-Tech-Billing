@@ -379,7 +379,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
     try{InvoiceEngine.configure(CONFIG);}catch(e){throw codedError('CONFIG_ERROR','Configuration could not be applied.');}
   }
 
-  async function loadInvoice(){
+  async function fetchInvoiceData(){
     if(!CONFIG)await loadConfig();
     const token=getToken();
     if(!token)throw codedError('MISSING_TOKEN','This invoice link is missing the secure token.');
@@ -394,7 +394,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
     const client=supabase.createClient(CONFIG.supabase.url,CONFIG.supabase.publishableKey,{
       auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
       global:{fetch:async(url,opts)=>{
-        try{return await timedFetch(url,opts);}
+        try{return await timedFetch(url,{...opts,cache:'no-store'});}
         catch(e){netFailed=true;throw e;}
       }}
     });
@@ -416,7 +416,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
 
     if(!data)throw codedError('INVALID_INVOICE','This invoice link is invalid, expired, or no longer available.');
 
-    invoiceData={
+    return {
       invoiceNumber:data.invoice_no||'AUTO',
       dateStr:formatBillDate(data.bill_date),
       customer:{name:data.customer_name||'',address:data.customer_address||'',mobile:data.customer_phone||''},
@@ -428,6 +428,10 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
       showQr:data.show_qr!==false,
       showSignature:data.show_signature!==false
     };
+  }
+
+  async function loadInvoice(){
+    invoiceData=await fetchInvoiceData();
     $('invoiceTitle').textContent=invoiceData.invoiceNumber;
     showState('stateInvoice');
     Promise.resolve().then(()=>InvoiceEngine.warmup(invoiceData)).catch(err=>console.warn('Invoice warmup failed:',err));
@@ -601,6 +605,10 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
     showState('stateError');
   }
 
+  function invoiceErrorCode(err){
+    return ['INVALID_INVOICE','MISSING_TOKEN','NETWORK_ERROR','CONFIG_ERROR','SERVER_ERROR'].includes(err?.code)?err.code:'SERVER_ERROR';
+  }
+
   async function start(){
     invoiceData=null;
     showState('stateLoading');
@@ -608,16 +616,16 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
       await loadInvoice();
     }catch(err){
       console.error(err);
-      setErrorState(['INVALID_INVOICE','MISSING_TOKEN','NETWORK_ERROR','CONFIG_ERROR','SERVER_ERROR'].includes(err.code)?err.code:'SERVER_ERROR');
+      setErrorState(invoiceErrorCode(err));
     }
   }
 
   $('btnDownload').addEventListener('click',downloadInvoice);
   $('btnCopy').addEventListener('click',copyInvoiceNumber);
   $('btnRetry').addEventListener('click',()=>{
-    /* Download / network problems: really retry. Bad or missing link: go back. */
+    /* Retry available links; only an incomplete link needs rescanning. */
     if(lastErrorCode==='DOWNLOAD_ERROR'&&invoiceData)downloadInvoice();
-    else if(lastErrorCode==='NETWORK_ERROR'||lastErrorCode==='CONFIG_ERROR'||lastErrorCode==='SERVER_ERROR')start();
+    else if(lastErrorCode==='INVALID_INVOICE'||lastErrorCode==='NETWORK_ERROR'||lastErrorCode==='CONFIG_ERROR'||lastErrorCode==='SERVER_ERROR')start();
     else handleDone();
   });
   $('btnDone').addEventListener('click',handleDone);
