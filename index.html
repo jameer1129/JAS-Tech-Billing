@@ -932,9 +932,9 @@ body.dark-theme #invoiceQrCanvas{filter: invert(1);}
   display: flex;
   flex-direction: column;
 }
-.modal--preview .modal__header,#adminPreviewOverlay .modal__header{border-bottom:1px solid var(--line);}
-#adminPreviewOverlay .modal__footer{border-top:1px solid var(--line);padding-top:12px;}
-#adminPreviewOverlay .modal__body{padding:12px 20px;}
+.modal--preview .modal__header{border-bottom:1px solid var(--line);}
+.modal--preview .modal__footer{border-top:1px solid var(--line);padding-top:12px;}
+.modal--preview .modal__body{padding:12px 20px;}
 .modal--preview .modal__header h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .modal--preview .modal__body{
   padding: 20px 0;
@@ -2608,7 +2608,6 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
 .btn:not(.btn--sm),.date-filter-btn{min-height:var(--btn-h);}
 .bills-filter-toggle{width:var(--btn-h);height:var(--btn-h);flex-basis:var(--btn-h);}
 .bills-search-input-wrap{display:flex;min-height:var(--btn-h);}
-#adminPreviewOverlay .modal__footer:not(:has(button:not(.hide))){display:none;}
 /* ---------- Rounded controls (same soft shape as the active bottom tab); also styles the Admin module ---------- */
 .btn,.page-btn,.kebab-btn,.bills-filter-toggle,.date-filter-btn,
 .field input,.field select,.field--icon,.date-picker__input,

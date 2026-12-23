@@ -395,7 +395,7 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
 .adm-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;}
 .adm-ph{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:1.5px solid var(--line);background:var(--bg);}
 .adm-ph.is-main{border-color:var(--primary-text);}
-.adm-ph img{width:100%;height:100%;object-fit:cover;}
+.adm-ph img{width:100%;height:100%;object-fit:contain;}
 .adm-img-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:24px;pointer-events:none;}
 .adm-pv-main .adm-img-placeholder{font-size:40px;}
 .adm-pv-thumbs button{position:relative;}
@@ -458,15 +458,20 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 
 /* crop + preview */
 #adminCropOverlay .cropper-view-box,#adminCropOverlay .cropper-face{border-radius:0;}
+.adm-ratios{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px 12px;}
+.adm-ratios button{min-width:52px;min-height:34px;padding:0 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;}
+.adm-ratios button[aria-pressed="true"]{border-color:var(--primary-text);color:var(--primary-text);background:color-mix(in srgb,var(--primary-text) 10%,transparent);}
+.adm-pcard__foot .adm-card-menu{margin-left:auto;}
+.adm-price__none{font-size:14px;font-weight:600;color:var(--primary-text);}
 .adm-crop-count{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted);}
 .adm-pv-name{margin:0;font-size:18px;line-height:1.25;font-weight:700;color:var(--text);overflow-wrap:anywhere;}
 .adm-pv-tags{display:flex;flex-wrap:wrap;gap:6px;}
 .adm-pv-short{margin:0;font-size:13.5px;line-height:1.55;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;}
 .adm-pv-desc{display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.55;color:var(--text);}
 .adm-pv-desc p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;}
-.adm-pv-desc h4{margin:6px 0 0;font-size:15px;font-weight:700;overflow-wrap:anywhere;}
+.adm-pv-desc h4{margin:6px 0 0;font-size:15px;font-weight:700;color:var(--primary-text);overflow-wrap:anywhere;}
 .adm-pv-li{display:flex;gap:10px;align-items:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;}
-.adm-pv-li>.adm-ico,.adm-pv-li>i{flex:0 0 18px;width:18px;height:14px;margin-top:4px;color:var(--text);font-size:14px;text-align:center;}
+.adm-pv-li>.adm-ico,.adm-pv-li>i{flex:0 0 18px;width:18px;height:14px;margin-top:4px;color:var(--primary-text);font-size:14px;text-align:center;}
 .adm-pv-li>.adm-ico{-webkit-mask-size:14px 14px;mask-size:14px 14px;}
 .adm-pv-li>i.dot{font-size:6px;line-height:14px;}
 .adm-pv-off{padding:2px 8px;border-radius:8px;background:rgba(31,146,84,.13);color:var(--success);font-size:12px;font-weight:700;}
@@ -487,16 +492,16 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-pv-thumbs{display:flex;flex-wrap:wrap;gap:8px;}
 .adm-pv-thumbs button{width:52px;height:52px;padding:0;border-radius:10px;overflow:hidden;border:2px solid transparent;background:var(--surface);cursor:pointer;}
 .adm-pv-thumbs button.is-on{border-color:var(--primary-text);}
-.adm-pv-thumbs img{width:100%;height:100%;object-fit:cover;}
-/* preview picture: square, centred, never cropped oddly */
+.adm-pv-thumbs img{width:100%;height:100%;object-fit:contain;}
+/* preview picture: takes the main photo's shape, never cut */
 .adm-pv-main{position:relative;width:min(100%,340px);aspect-ratio:1/1;margin:0 auto;border-radius:var(--radius-sm);overflow:hidden;background:var(--surface);display:flex;align-items:center;justify-content:center;color:var(--primary-text);font-size:48px;}
-.adm-pv-main img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.adm-pv-main img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
 .adm-pv-thumbs{justify-content:center;}
 
 /* product card: whole card opens the preview */
 .adm-pcard{cursor:pointer;}
 .adm-pcard__img{flex:0 0 88px;width:88px;height:88px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);color:var(--primary-text);font-size:26px;}
-.adm-pcard__img img{width:100%;height:100%;object-fit:cover;display:block;}
+.adm-pcard__img img{width:100%;height:100%;object-fit:contain;display:block;}
 /* red X on the product search button (same red as History) */
 #btnAdmFilterToggle.is-clear{color:#ef4444;border-color:#ef4444;}
 #btnAdmFilterToggle.is-clear:hover{background:rgba(239,68,68,.08);}
@@ -709,17 +714,15 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 
       
       <div class="adm-label"><span>Pricing</span></div>
-      <label class="pdf-option">
-        <span class="pdf-option__icon"><i class="fa-solid fa-percent"></i></span>
-        <span class="pdf-option__copy"><span class="pdf-option__title">Discount</span><span class="pdf-option__description">Show a crossed-out original price</span></span>
-        <span class="pdf-option__switch"><input type="checkbox" id="admPDiscount"><span class="pdf-option__switch-track"></span></span>
-      </label>
+      <div class="adm-inline"><label class="adm-dd-slot"><select id="admPriceMode" aria-label="Pricing"><option value="none">Price on request</option><option value="normal">Show normal price</option><option value="disc">Show price with discount</option></select></label></div>
+      <div class="field-group hide" id="admPriceWrap">
       <div class="field-group field-group--pair" id="admPricePair">
         <div class="field field--icon"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i><input type="text" inputmode="decimal" id="admPPrice" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Price *" aria-label="Price"></div>
         <div class="field field--icon hide" id="admSaleWrap"><i class="fa-solid fa-tag" aria-hidden="true"></i><input type="text" inputmode="decimal" id="admPSale" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Selling price *" aria-label="Selling price"></div>
       </div>
       <div class="adm-err" id="admErrPrice"></div><div class="adm-err" id="admErrSale"></div>
       <p class="rem-hint hide" id="admOffHint"></p>
+      </div>
       
       <div class="adm-label"><span>Stock</span></div>
       <label class="pdf-option">
@@ -830,7 +833,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
   </div>
 </div>
 
-<!-- Square photo crop (the app's Cropper.js + crop styles) -->
+<!-- Photo crop (the app's Cropper.js + crop styles) -->
 <div class="profile-avatar-crop-overlay" id="adminCropOverlay" hidden data-admin-portal>
   <section class="profile-avatar-crop-modal" role="dialog" aria-modal="true" aria-labelledby="admCropTitle">
     <header class="profile-avatar-crop-header">
@@ -844,6 +847,14 @@ img.adm-managed-img.is-loaded{visibility:visible;}
         <button type="button" class="profile-avatar-crop-tool" id="btnAdmCropIn" title="Zoom in" aria-label="Zoom in"><i class="fa-solid fa-plus"></i></button>
         <button type="button" class="profile-avatar-crop-tool" id="btnAdmCropRotate" title="Rotate" aria-label="Rotate"><i class="fa-solid fa-rotate-right"></i></button>
       </div>
+    </div>
+    <div class="adm-ratios" id="admRatios" role="group" aria-label="Photo shape">
+      <button type="button" data-ratio="0">Original</button>
+      <button type="button" data-ratio="1">1:1</button>
+      <button type="button" data-ratio="0.8">4:5</button>
+      <button type="button" data-ratio="0.75">3:4</button>
+      <button type="button" data-ratio="1.3333333">4:3</button>
+      <button type="button" data-ratio="1.7777778">16:9</button>
     </div>
     <footer class="profile-avatar-crop-footer">
       <button type="button" class="btn btn--ghost" id="btnAdmCropCancel">Cancel</button>
@@ -1929,7 +1940,7 @@ function stockBadge(n) {
   return n <= 5 ? `<span class="badge badge--pending">Only ${n} left</span>` : `<span class="badge badge--approved">${n} in stock</span>`;
 }
 const pctOff = (price, sale) => Math.max(1, Math.round((1 - Number(sale) / Number(price)) * 100));
-const priceHtml = p => p.sale_price != null ? `<b>${money(p.sale_price)}</b><s>${money(p.price)}</s><span class="badge badge--approved">${pctOff(p.price, p.sale_price)}% off</span>` : `<b>${money(p.price)}</b>`;
+const priceHtml = p => p.price == null ? '<span class="adm-price__none">Price on request</span>' : p.sale_price != null ? `<b>${money(p.sale_price)}</b><s>${money(p.price)}</s><span class="badge badge--approved">${pctOff(p.price, p.sale_price)}% off</span>` : `<b>${money(p.price)}</b>`;
 function fillCategoryFilter() {
   const sel = $('admFCat');
   if (!sel) return;
@@ -1948,7 +1959,7 @@ async function loadProducts(reset) {
     await getCategories().catch(() => null); fillCategoryFilter();
     const run = () => {
       let q = sb().from('store_products').select('id,category_id,name,short_description,images,price,sale_price,stock_status,warranty,is_visible,display_order,created_at', { count: 'exact' });
-      for (const [k, asc] of SORTS[$('admFSort').value] || SORTS.default) q = q.order(k, { ascending: asc });
+      for (const [k, asc] of SORTS[$('admFSort').value] || SORTS.default) q = q.order(k, k === 'price' ? { ascending: asc, nullsFirst: false } : { ascending: asc });
       q = q.order('id', { ascending: false });
       const term = sanitizeSearchTerm(P.q);
       if (term) q = q.or(`name.ilike.${term}%,name.ilike.% ${term}%`);
@@ -1977,14 +1988,15 @@ async function loadProducts(reset) {
 function productCard(p) {
   const cat = S.catById.get(p.category_id), main = p.images?.[0];
   const img = imagePlaceholder() + (main ? `<img class="adm-managed-img" data-path="${esc(main)}" alt="" loading="lazy" decoding="async">` : '');
-  const tags = (cat ? `<span class="badge badge--cat">${cat.icon?.name ? iconEl(cat.icon.name) : ''}<span class="adm-cat-label">${esc(cat.name)}</span></span>` : '');
+  const tags = (cat ? `<span class="badge badge--cat">${cat.icon?.name ? iconEl(cat.icon.name) : ''}<span class="adm-cat-label">${esc(cat.name)}</span></span>` : '')
+    + `<span class="badge badge--employee" title="Display priority" aria-label="Display priority ${Number(p.display_order) || 0}"><i class="fa-solid fa-arrow-up-wide-short" aria-hidden="true"></i>${Number(p.display_order) || 0}</span>`;
   return `<article class="bill-card adm-pcard${p.is_visible ? '' : ' is-hidden'}" data-id="${esc(p.id)}">
     <div class="adm-pcard__top">
       <div class="adm-pcard__img">${img}${p.is_visible ? '' : '<span class="adm-pcard__hidden-icon" role="img" aria-label="Hidden product"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i></span>'}${stockBadge(p.stock_status)}</div>
       <div class="adm-pcard__body">
         <b class="adm-pcard__name">${esc(p.name)}</b>
         ${p.short_description ? `<p class="adm-pcard__sub">${esc(p.short_description)}</p>` : ''}
-        ${tags ? `<div class="adm-pcard__tags">${tags}</div>` : ''}
+        <div class="adm-pcard__tags">${tags}</div>
       </div>
     </div>
     <div class="adm-pcard__foot"><div class="adm-price">${priceHtml(p)}</div>${menuBtn}</div>
@@ -2045,7 +2057,22 @@ async function deleteProduct(id) {
 /* =====================================================================
    IMAGE PIPELINE — square crop (the app's Cropper.js) → WebP
    ===================================================================== */
-let CR = null;
+let CR = null, CROP_RATIO = 0; // 0 = original / free shape
+function applyRatio(r) {
+  CROP_RATIO = r;
+  qsa('#admRatios button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.ratio) === r)));
+  const c = CR?.cropper; if (!c) return;
+  c.setAspectRatio(r || NaN);
+  if (!r) c.setCropBoxData(c.getCanvasData()); // select the whole photo
+}
+// rotate, then refit the whole photo so nothing is left outside the stage
+function rotateCrop() {
+  const c = CR?.cropper; if (!c) return;
+  c.clear(); c.rotate(90);
+  const box = c.getContainerData(), cv = c.getCanvasData(), k = Math.min(box.width / cv.width, box.height / cv.height);
+  c.setCanvasData({ width: cv.width * k, left: (box.width - cv.width * k) / 2, top: (box.height - cv.height * k) / 2 });
+  c.crop(); applyRatio(CROP_RATIO);
+}
 // Every product-photo operation (add, replace, re-crop) comes through here, so Cropper
 // is downloaded (by index.html's shared loadCropper) only when a photo is actually cropped.
 async function cropFile(file, opts) {
@@ -2065,8 +2092,7 @@ function cropFileReady(file, { index = 1, total = 1 } = {}) {
     syncPopOpenState();
     img.onload = () => {
       if (!CR) return;
-      CR.cropper = new Cropper(img, { aspectRatio: 1, viewMode: 1, dragMode: 'move', autoCropArea: 0.92, responsive: true, restore: false, guides: true, center: true, highlight: false, cropBoxMovable: true, cropBoxResizable: true, toggleDragModeOnDblclick: false, background: false, minCropBoxWidth: 80, minCropBoxHeight: 80 });
-      $('btnAdmCropUse').disabled = false;
+      CR.cropper = new Cropper(img, { aspectRatio: CROP_RATIO || NaN, ready: () => { applyRatio(CROP_RATIO); $('btnAdmCropUse').disabled = false; }, viewMode: 1, dragMode: 'move', autoCropArea: 1, responsive: true, restore: false, guides: true, center: true, highlight: false, cropBoxMovable: true, cropBoxResizable: true, toggleDragModeOnDblclick: false, background: false, minCropBoxWidth: 40, minCropBoxHeight: 40 });
     };
     img.onerror = () => { toast('Could not open this image. Choose another one.', 'error'); finishCrop({ action: 'skip' }); };
     img.src = CR.url;
@@ -2128,7 +2154,7 @@ function readForm() {
   const ed = S.ed;
   return {
     name: $('admPName').value, cat: $('admPCat').value, short: $('admPShort').value,
-    disc: $('admPDiscount').checked, price: $('admPPrice').value, sale: $('admPSale').value,
+    priceOn: $('admPriceMode').value !== 'none', disc: $('admPriceMode').value === 'disc', price: $('admPPrice').value, sale: $('admPSale').value,
     stockOn: $('admStockOn').checked, stock: $('admStockMode').value, qty: $('admPQty').value,
     warrOn: $('admPWarrantyOn').checked, warr: $('admPWarranty').value, vis: $('admPVisible').checked, order: $('admPOrder').value,
     blocks: ed ? ed.blocks.map(b => [b.type, b.text, b.type === 'icon' ? b.icon : '']) : [], photos: ed ? ed.photos.map(p => p.key) : []
@@ -2137,6 +2163,7 @@ function readForm() {
 const isEditorDirty = () => !!S.ed && JSON.stringify(readForm()) !== S.ed.snap;
 function updateForm() {
   const v = readForm();
+  $('admPriceWrap').classList.toggle('hide', !v.priceOn);
   $('admSaleWrap').classList.toggle('hide', !v.disc);
   $('admPricePair').classList.toggle('field-group--pair', v.disc);
   $('admPPrice').placeholder = v.disc ? 'Original price *' : 'Price *';
@@ -2152,26 +2179,33 @@ function clearErrors() {
   qsa('#adminProductEditorOverlay .adm-err').forEach(e => { e.textContent = ''; });
   qsa('#adminProductEditorOverlay .input-error').forEach(e => e.classList.remove('input-error'));
 }
-async function openProductEditor(id) {
+async function openProductEditor(id, { clone = false } = {}) {
   if (S.ed) return;
-  let row = null;
-  showActionLoader(id ? 'Loading product…' : 'Opening…');
-  try { await getCategories().catch(() => {}); if (id) row = await fetchFullProduct(id); }
+  let row = null, copies = [];
+  showActionLoader(clone ? 'Copying product…' : id ? 'Loading product…' : 'Opening…');
+  try { await getCategories().catch(() => {}); if (id) row = await fetchFullProduct(id);
+    // a clone needs its own photo files, so deleting either product never breaks the other
+    if (clone) copies = await Promise.all((row.images || []).map(async path => {
+      const { data, error } = await sb().storage.from(BUCKET).download(path);
+      return error || !data ? null : { key: uid(), kind: 'new', blob: data, url: URL.createObjectURL(data), src: data };
+    }));
+  }
   catch (err) { console.error(err); hideActionLoader(); toast('Could not load the product. Please try again.', 'error'); return; }
   hideActionLoader();
   const ed = S.ed = {
-    mode: row ? 'edit' : 'create', id: row ? row.id : uid(), orig: row, snap: '', replaceKey: null,
+    mode: row && !clone ? 'edit' : 'create', id: row && !clone ? row.id : uid(), orig: clone ? null : row, snap: '', replaceKey: null,
     blocks: (Array.isArray(row?.description) ? row.description : []).map(normBlock),
-    photos: (row?.images || []).map(p => ({ key: uid(), kind: 'existing', path: p, url: urlOf(p) }))
+    photos: clone ? copies.filter(Boolean) : (row?.images || []).map(p => ({ key: uid(), kind: 'existing', path: p, url: urlOf(p) }))
   };
-  $('admPTitle').textContent = row ? 'Edit Product' : 'Add Product';
-  $('btnAdmPSave').innerHTML = `<i class="fa-solid fa-check"></i> ${row ? 'Save changes' : 'Save'}`;
+  $('admPTitle').textContent = row && !clone ? 'Edit Product' : 'Add Product';
+  $('btnAdmPSave').innerHTML = `<i class="fa-solid fa-check"></i> ${row && !clone ? 'Save changes' : 'Save'}`;
   $('admPName').value = row?.name || '';
   fillCatSelect(row?.category_id || '');
   $('admPShort').value = row?.short_description || '';
   const disc = !!row && row.sale_price != null;
-  $('admPDiscount').checked = disc;
-  $('admPPrice').value = row ? Number(row.price).toFixed(2) : '';
+  $('admPriceMode').value = !row || row.price == null ? 'none' : disc ? 'disc' : 'normal';
+  enhanceSelect($('admPriceMode')); syncDD($('admPriceMode'));
+  $('admPPrice').value = row && row.price != null ? Number(row.price).toFixed(2) : '';
   $('admPSale').value = disc ? Number(row.sale_price).toFixed(2) : '';
   $('admStockOn').checked = !row || row.stock_status != null;
   $('admStockMode').value = row && row.stock_status != null ? (row.stock_status === 0 ? 'out' : row.stock_status < 0 ? 'in' : 'qty') : 'in';
@@ -2186,6 +2220,7 @@ async function openProductEditor(id) {
   showOverlay($('adminProductEditorOverlay'));
   $('admPBody').scrollTop = 0;
   if (!row) setTimeout(() => $('admPName').focus(), 150);
+  if (copies.includes(null)) toast('Some photos could not be copied. Please add them again.', 'warning', 5000);
 
 }
 function disposePhotos(ed) { (ed?.photos || []).forEach(p => { if (p.kind === 'new' && p.url) URL.revokeObjectURL(p.url); }); }
@@ -2314,8 +2349,8 @@ function validateEditor() {
   const v = readForm(), errs = {};
   const name = v.name.trim();
   if (!name) errs.Name = 'Product name is required.';
-  const price = parseMoney(v.price);
-  if (!(price > 0 && price <= MAX_PRICE)) errs.Price = 'Enter a valid price above 0 (up to 2 decimals).';
+  const price = v.priceOn ? parseMoney(v.price) : null;
+  if (v.priceOn && !(price > 0 && price <= MAX_PRICE)) errs.Price = 'Enter a valid price above 0 (up to 2 decimals).';
   let sale = null;
   if (v.disc) {
     sale = parseMoney(v.sale);
@@ -2423,7 +2458,7 @@ function blocksHtml(blocks) {
 }
 let PV = { imgs: [], id: null, name: '', visible: false };
 function previewHtml(d) {
-  const price = d.sale != null ? `<b>${money(d.sale)}</b><s>${money(d.price)}</s><span class="adm-pv-off">${pctOff(d.price, d.sale)}% off</span>` : `<b>${d.price > 0 ? money(d.price) : '—'}</b>`;
+  const price = d.price === null ? '<span class="adm-price__none">Price on request</span>' : d.sale != null ? `<b>${money(d.sale)}</b><s>${money(d.price)}</s><span class="adm-pv-off">${pctOff(d.price, d.sale)}% off</span>` : `<b>${d.price > 0 ? money(d.price) : '—'}</b>`;
   const first = d.imgs[0], src = m => m.path ? `data-path="${esc(m.path)}"` : `src="${esc(m.url)}"`;
   return `
     <div class="adm-pv-main" id="admPvMain">${imagePlaceholder()}${first ? `<img class="adm-managed-img" ${src(first)} alt="">` : ''}</div>
@@ -2449,12 +2484,12 @@ async function previewSaved(id) {
   try {
     const r = await fetchFullProduct(id); hideActionLoader();
     const cat = S.catById.get(r.category_id);
-    showPreview({ name: r.name, price: Number(r.price), sale: r.sale_price != null ? Number(r.sale_price) : null, stock: r.stock_status, warranty: r.warranty, short: r.short_description, blocks: Array.isArray(r.description) ? r.description : [], visible: r.is_visible, catName: cat?.name || '', catIcon: cat?.icon?.name, imgs: (r.images || []).map(p => ({ path: p })) }, id);
+    showPreview({ name: r.name, price: r.price != null ? Number(r.price) : null, sale: r.sale_price != null ? Number(r.sale_price) : null, stock: r.stock_status, warranty: r.warranty, short: r.short_description, blocks: Array.isArray(r.description) ? r.description : [], visible: r.is_visible, catName: cat?.name || '', catIcon: cat?.icon?.name, imgs: (r.images || []).map(p => ({ path: p })) }, id);
   } catch (err) { console.error(err); hideActionLoader(); toast('Could not load the preview.', 'error'); }
 }
 function previewFromEditor() {
   const ed = S.ed; if (!ed) return;
-  const v = readForm(), price = parseMoney(v.price), sale = v.disc ? parseMoney(v.sale) : null;
+  const v = readForm(), price = v.priceOn ? parseMoney(v.price) : null, sale = v.disc ? parseMoney(v.sale) : null;
   showPreview({
     name: v.name.trim(), price, sale: v.disc && sale > 0 && sale < price ? sale : null,
     stock: !v.stockOn ? null : v.stock === 'out' ? 0 : v.stock === 'qty' ? (Number(v.qty) > 0 ? Number(v.qty) : -1) : -1,
@@ -2549,8 +2584,8 @@ function bindUi() {
     const id = card.dataset.id, a = e.target.closest('[data-a="menu"]');
     if (!a) { previewSaved(id); return; }
     const p = S.prod.items.find(x => x.id === id);
-    openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, { k: 'toggle', i: p?.is_visible ? 'fa-eye-slash' : 'fa-eye', t: p?.is_visible ? 'Hide' : 'Show' }, ...(p?.is_visible ? [{ k: 'share', i: 'fa-share-nodes', t: 'Share' }] : []), '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }],
-      k => { if (k === 'edit') openProductEditor(id); else if (k === 'toggle') toggleVisibility(id); else if (k === 'share') shareProduct(id, p?.name); else if (k === 'delete') deleteProduct(id); });
+    openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, { k: 'clone', i: 'fa-clone', t: 'Clone' }, { k: 'toggle', i: p?.is_visible ? 'fa-eye-slash' : 'fa-eye', t: p?.is_visible ? 'Hide' : 'Show' }, ...(p?.is_visible ? [{ k: 'share', i: 'fa-share-nodes', t: 'Share' }] : []), '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }],
+      k => { if (k === 'edit') openProductEditor(id); else if (k === 'clone') openProductEditor(id, { clone: true }); else if (k === 'toggle') toggleVisibility(id); else if (k === 'share') shareProduct(id, p?.name); else if (k === 'delete') deleteProduct(id); });
   });
 
   // categories
@@ -2592,7 +2627,7 @@ function bindUi() {
     S.ed.blocks.push(b); renderBlocks(b.k);
   });
   on('btnAdmPNewCat', 'click', () => { const ed = S.ed; if (!ed) return; openCategoryEditor(null, saved => { if (S.ed === ed) fillCatSelect(saved.id); }); });
-  ['admPDiscount', 'admStockOn', 'admStockMode', 'admPWarrantyOn'].forEach(i => on(i, 'change', updateForm));
+  ['admPriceMode', 'admStockOn', 'admStockMode', 'admPWarrantyOn'].forEach(i => on(i, 'change', updateForm));
   ['admPPrice', 'admPSale'].forEach(i => on(i, 'input', e => { e.target.value = e.target.value.replace(/[^\d.,]/g, ''); e.target.classList.remove('input-error'); $(i === 'admPPrice' ? 'admErrPrice' : 'admErrSale').textContent = ''; updateForm(); }));
   ['admPQty', 'admPOrder'].forEach(i => on(i, 'input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, i === 'admPQty' ? 5 : 10); e.target.classList.remove('input-error'); $(i === 'admPQty' ? 'admErrQty' : 'admErrOrder').textContent = ''; }));
   on('admPName', 'input', e => { e.target.classList.remove('input-error'); $('admErrName').textContent = ''; });
@@ -2624,7 +2659,10 @@ function bindUi() {
   // crop + confirm
   on('btnAdmCropIn', 'click', () => CR?.cropper?.zoom(0.1));
   on('btnAdmCropOut', 'click', () => CR?.cropper?.zoom(-0.1));
-  on('btnAdmCropRotate', 'click', () => CR?.cropper?.rotate(90));
+  on('btnAdmCropRotate', 'click', rotateCrop);
+  on('admRatios', 'click', e => { const b = e.target.closest('[data-ratio]'); if (b && CR && !CR.busy) applyRatio(Number(b.dataset.ratio)); });
+  // the preview frame follows the shape of the first (main) photo
+  $('admPvBody').addEventListener('load', e => { const f = e.target.closest('#admPvMain'); if (f && !f.style.aspectRatio && e.target.naturalHeight) f.style.aspectRatio = String(Math.min(1.78, Math.max(0.75, e.target.naturalWidth / e.target.naturalHeight))); }, true);
   on('btnAdmCropUse', 'click', useCrop);
   on('btnAdmCropSkip', 'click', () => finishCrop({ action: 'skip' }));
   on('btnAdmCropCancel', 'click', () => finishCrop({ action: 'cancel' }));

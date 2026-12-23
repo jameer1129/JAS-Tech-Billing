@@ -63,7 +63,7 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .card:not([aria-hidden]) { display:grid;grid-template-columns:minmax(0,1fr);animation:card-in .32s cubic-bezier(.2,.8,.2,1) backwards }
 .card>a { display:block;text-decoration:none;grid-area:1/1 }
 .card .heart { grid-area:1/1;align-self:end;justify-self:end;margin:0 6px 3px 0;z-index:1;width:32px;height:32px;font-size:14px;transition:transform .2s cubic-bezier(.2,.8,.2,1),color .15s }
-.card-body .price:last-child,.card-body .stock { padding-right:30px;overflow-wrap:anywhere }
+.card-body>:last-child,.card-body .stock { padding-right:30px;overflow-wrap:anywhere }
 .photo { aspect-ratio:1;display:grid;place-items:center;background:var(--surface);position:relative;overflow:hidden }
 .photo img { width:100%;height:100%;object-fit:contain;position:absolute;inset:0;transition:opacity .2s cubic-bezier(.2,.8,.2,1),transform .4s cubic-bezier(.2,.8,.2,1) }
 .photo .placeholder { color:var(--muted);font-size:28px }
@@ -99,7 +99,7 @@ html:has(.zoom-view[open]) { overflow:hidden }
 body.failed .bar,body.failed .footer,body.failed .back-top,body.failed .search,body.failed .categories,body.failed .list-head,body.failed #products,body.failed .more,body.failed .view-head { display:none }
 body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-top:24px;padding-bottom:24px }
 .footer .links button { display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:14px;background:#fff;color:var(--primary);font-size:19px }
-.gallery-main .photo { border-radius:18px;width:100% }
+.gallery-main .photo { border-radius:18px;width:100%;aspect-ratio:var(--ratio,1) }
 .gallery > .sk-photo { border-radius:18px }
 .thumbs { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-width:0;max-width:100%;padding:8px 0 }
 .thumbs:empty { display:none }
@@ -133,6 +133,7 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .wish-count-label { display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:13px;font-weight:500;color:var(--muted) }
 .wish-count-label strong { color:var(--primary);font-weight:700 }
 .wish-summary { display:grid;gap:14px;padding:18px;margin-top:8px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 4px 16px rgba(16,27,53,.06) }
+.total[hidden] { display:none }
 .total { display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:18px;font-weight:700 }
 .total span:last-child { color:var(--primary) }
 .skeleton { background:linear-gradient(100deg,var(--skeleton) 25%,var(--surface) 50%,var(--skeleton) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:7px }
@@ -330,6 +331,13 @@ html { overflow-anchor:none }
 body:has(#home[hidden]) .bar .search { opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-10px) scale(.96) }
 .brand small::before { content:"";display:inline-block;width:14px;height:2px;margin-right:6px;vertical-align:middle;border-radius:2px;background:#8fc0ff }
 .bar #wishOpen:has(.count:not([hidden])) i { font-weight:900;color:var(--danger) }
+/* cards: equal layout with or without a price; price and stock sit at the bottom */
+.card>a { display:flex;flex-direction:column }
+.card-body { display:flex;flex-direction:column;flex:1 }
+.card-body .price { margin-top:auto }
+.card .price,.wish-row .price { line-height:24px;min-height:24px;align-items:center }
+.card .price.request,.wish-row .price.request { font-size:14px;font-weight:600 }
+.info .price.request { font-size:20px;font-weight:600 }
 </style>
 </head>
 <body>
@@ -421,7 +429,9 @@ const PAGE = 12, BUCKET = 'store-product-images', TTL = 3600, WISH_KEY = 'jas-te
 const COLS = 'id,category_id,name,short_description,images,price,sale_price,stock_status,warranty,display_order,created_at';
 const uuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const money = v => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(Number(v));
-const effective = p => p.sale_price != null ? Number(p.sale_price) : Number(p.price);
+const effective = p => { const v = Number(p.sale_price ?? p.price); return v > 0 ? v : null; }; // null = no price: show nothing about it
+const sum = list => list.reduce((s, p) => s + (effective(p) ?? 0), 0);
+const priced = list => list.some(p => effective(p) != null);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const base = new URL(location.pathname, location.origin);
 const productURL = id => { const u = new URL(base); u.searchParams.set('product', id); return u.href; };
@@ -450,7 +460,7 @@ catch {
 } syncHearts(); return ok; }
 function syncHearts() { $('wishCount').textContent = saved.size; $('wishCount').hidden = !saved.size; document.querySelectorAll('[data-heart]').forEach(b => { const on = saved.has(b.dataset.heart); b.classList.toggle('saved', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Remove from wishlist' : 'Save to wishlist'); const i = b.firstElementChild; if (i) { i.classList.toggle('fa-solid', on); i.classList.toggle('fa-regular', !on); } else b.innerHTML = `<i class="ui-icon ${on ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i>`; }); }
 function heart(id) { const on = saved.has(id); return `<button class="icon-btn heart${on ? ' saved' : ''}" data-heart="${esc(id)}" aria-pressed="${on}" aria-label="${on ? 'Remove from wishlist' : 'Save to wishlist'}"><i class="ui-icon ${on ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i></button>`; }
-function price(p) { return `<div class="price">${money(effective(p))}${p.sale_price != null ? `<del>${money(p.price)}</del>` : ''}</div>`; }
+function price(p) { return effective(p) == null ? '<div class="price request">Price on request</div>' : `<div class="price">${money(effective(p))}${p.sale_price != null ? `<del>${money(p.price)}</del>` : ''}</div>`; }
 function stock(p) { const s = p.stock_status; return s == null ? '' : `<span class="stock${s === 0 ? ' out' : ''}">${s === 0 ? 'Out of stock' : s === -1 ? 'In stock' : `${Number(s).toLocaleString('en-IN')} in stock`}</span>`; }
 function icon(name) { if (typeof name !== 'string' || !/^[a-z0-9-]+:[a-z0-9-]+$/.test(name))
     return ''; const [prefix, n] = name.split(':'); return `<span class="vector" aria-hidden="true" style="-webkit-mask-image:url('https://api.iconify.design/${prefix}/${n}.svg');mask-image:url('https://api.iconify.design/${prefix}/${n}.svg')"></span>`; }
@@ -489,7 +499,9 @@ async function flushImages() { imageFlush = false; const els = [...imageQueue].f
     const img = new Image();
     img.alt = el.dataset.alt || '';
     img.decoding = 'async';
-    img.onload = () => { img.classList.add('loaded'); el.classList.remove('loading'); el.querySelector('.placeholder')?.remove(); };
+    img.onload = () => { img.classList.add('loaded'); el.classList.remove('loading'); el.querySelector('.placeholder')?.remove();
+        // detail gallery takes the main photo's shape (limited so very tall or wide photos stay usable)
+        if (el.closest('.gallery') && el.dataset.path === current?.images?.[0]) el.closest('.gallery').style.setProperty('--ratio', Math.min(1.78, Math.max(0.75, img.naturalWidth / img.naturalHeight))); };
     img.onerror = () => { img.remove(); imageError(el); };
     img.src = url;
     el.append(img);
@@ -578,12 +590,12 @@ async function checked(q) { const { data, error } = await q; if (error)
     throw error; return data || []; }
 async function batch(start, sort) { if (sort === 'low' || sort === 'high') {
     const asc = sort === 'low';
-    const [normal, sale] = await Promise.all([checked(query().is('sale_price', null).order('price', { ascending: asc }).order('id').range(start[0], start[0] + PAGE)), checked(query().not('sale_price', 'is', null).order('sale_price', { ascending: asc }).order('id').range(start[1], start[1] + PAGE))]);
+    const [normal, sale] = await Promise.all([checked(query().is('sale_price', null).order('price', { ascending: asc, nullsFirst: false }).order('id').range(start[0], start[0] + PAGE)), checked(query().not('sale_price', 'is', null).order('sale_price', { ascending: asc }).order('id').range(start[1], start[1] + PAGE))]);
     let i = 0, j = 0;
     const out = [];
     while (out.length < PAGE && (i < normal.length || j < sale.length)) {
         const a = normal[i], b = sale[j];
-        const cmp = a && b ? ((effective(a) - effective(b)) * (asc ? 1 : -1) || a.id.localeCompare(b.id)) : 0;
+        const cmp = a && b ? (effective(a) == null ? 1 : (effective(a) - effective(b)) * (asc ? 1 : -1) || a.id.localeCompare(b.id)) : 0;
         if (!b || (a && cmp <= 0))
             out.push(normal[i++]);
         else
@@ -794,7 +806,7 @@ function renderWishlist() {
     const list = wishRows.filter(p => saved.has(p.id));
     const rows = list.map((p, i) => `<article class="wish-row" style="animation-delay:${Math.min(i, 8) * 40}ms"><a href="${esc(productURL(p.id))}" data-product="${p.id}">${photo(p.images?.[0], p.name)}</a><a class="copy" href="${esc(productURL(p.id))}" data-product="${p.id}"><h2>${esc(p.name)}</h2>${p.short_description ? `<p class="short">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}</a>${heart(p.id)}</article>`).join('');
     $('wishlist').innerHTML = head('Wishlist', list.length ? '<button class="btn secondary" data-action="clear-wish">Clear all</button>' : '') + (list.length
-        ? `<p class="wish-count-label"><i class="ui-icon fa-solid fa-heart" aria-hidden="true" style="color:var(--danger)"></i><span><strong>${list.length}</strong> saved product${list.length === 1 ? '' : 's'}</span></p><div class="wish-list">${rows}</div><div class="wish-summary"><div class="total"><span>Estimated total</span><span>${money(list.reduce((s, p) => s + effective(p), 0))}</span></div><button class="btn chat" data-action="chat-all"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Enquire All on WhatsApp</button><button class="btn explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div>`
+        ? `<p class="wish-count-label"><i class="ui-icon fa-solid fa-heart" aria-hidden="true" style="color:var(--danger)"></i><span><strong>${list.length}</strong> saved product${list.length === 1 ? '' : 's'}</span></p><div class="wish-list">${rows}</div><div class="wish-summary"><div class="total"${priced(list) ? '' : ' hidden'}><span>Estimated total</span><span>${money(sum(list))}</span></div><button class="btn chat" data-action="chat-all"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Enquire All on WhatsApp</button><button class="btn explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div>`
         : state('Your wishlist is empty.', 'Save products you like and enquire together.', 'browse', 'Explore Products'));
     observe($('wishlist'));
     syncHearts();
@@ -803,7 +815,7 @@ function removeWishRow(row) {
     const box = $('wishlist'), list = wishRows.filter(p => saved.has(p.id));
     const label = box.querySelector('.wish-count-label span'), total = box.querySelector('.total span:last-child');
     if (label) label.innerHTML = `<strong>${list.length}</strong> saved product${list.length === 1 ? '' : 's'}`;
-    if (total) total.textContent = money(list.reduce((s, p) => s + effective(p), 0));
+    if (total) { total.textContent = money(sum(list)); total.parentElement.hidden = !priced(list); }
     row.dataset.leaving = '1';
     row.style.overflow = 'hidden';
     row.style.pointerEvents = 'none';
@@ -857,9 +869,9 @@ function chat(message) { if (!phone) {
     return;
 } window.open(url, '_blank', 'noopener'); }
 function enquiry(list) {
-    const items = list.map((p, i) => `*${list.length > 1 ? `${i + 1}) ` : ''}${p.name.trim()}*\nPrice: ${money(effective(p))}\n${productURL(p.id)}`).join('\n\n');
-    const total = list.length > 1 ? `\n\n*Estimated total: ${money(list.reduce((s, p) => s + effective(p), 0))}*` : '';
-    return `Hi ${config?.company?.name || 'our store'},\n\nI'm interested in ${list.length === 1 ? 'this product' : 'the following products'}:\n\n${items}${total}\n\nPlease confirm availability and the best price.`;
+    const items = list.map((p, i) => `*${list.length > 1 ? `${i + 1}) ` : ''}${p.name.trim()}*${effective(p) == null ? '' : `\nPrice: ${money(effective(p))}`}\n${productURL(p.id)}`).join('\n\n');
+    const total = list.length > 1 && priced(list) ? `\n\n*Estimated total: ${money(sum(list))}*` : '';
+    return `Hi ${config?.company?.name || 'our store'},\n\nI'm interested in ${list.length === 1 ? 'this product' : 'the following products'}:\n\n${items}${total}\n\nPlease confirm availability${priced(list) ? ' and the best price' : ''}.`;
 }
 function browse() {
     if (view === 'home') return;
