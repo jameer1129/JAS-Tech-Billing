@@ -520,7 +520,7 @@ async function boot() { if (db)
     $('logo').src = config.assets.mainLogo; const raw =  config.company?.whatsapp || config.company?.phone || ''; const digits = String(raw).replace(/[^0-9]/g, ''); phone = /^[1-9]\d{7,14}$/.test(digits) && digits.length !== 10 ? digits : '';
     $('footerAddress').textContent = (Array.isArray(config.company?.addressLines) ? config.company.addressLines : []).join(', ');
     const address = $('footerAddress').textContent.trim();
-    if (address) $('footerMap').href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(name + ', ' + address);
+    if (address) $('footerMap').href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(address);
     const call = String(config.company?.phone || '').replace(/[^0-9+]/g, '');
     if (/^\+?\d{7,15}$/.test(call)) { $('footerCall').href = 'tel:' + call; $('footerCall').hidden = false; }
     if (phone) { $('footerWhatsApp').href = 'https://wa.me/' + phone; $('footerWhatsApp').hidden = false; }
