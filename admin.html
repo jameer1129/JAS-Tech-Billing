@@ -664,7 +664,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
       <select id="admFCat" aria-label="Category"><option value="">All categories</option></select>
       <select id="admFStock" aria-label="Stock"><option value="">All stock</option><option value="in">In stock</option><option value="qty">Available quantity</option><option value="out">Out of stock</option><option value="none">No stock status</option></select>
       <select id="admFVis" aria-label="Visibility"><option value="">All visibility</option><option value="visible">Visible</option><option value="hidden">Hidden</option></select>
-      <select id="admFSort" aria-label="Sort"><option value="default">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="low">Price low–high</option><option value="high">Price high–low</option></select>
+      <select id="admFSort" aria-label="Sort"><option value="default">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="low">Price low–high</option><option value="high">Price high–low</option><option value="request">Price on request</option></select>
     </div>
     <button type="button" class="btn btn--primary" id="btnAdmAddProduct"><i class="fa-solid fa-plus"></i> Add product</button>
     <div>
@@ -1949,7 +1949,7 @@ function fillCategoryFilter() {
   sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
   syncDD(sel);
 }
-const SORTS = { default: [['display_order', false], ['created_at', false]], new: [['created_at', false]], old: [['created_at', true]], low: [['price', true]], high: [['price', false]] };
+const SORTS = { default: [['display_order', false], ['created_at', false]], new: [['created_at', false]], old: [['created_at', true]], low: [['price', true]], high: [['price', false]], request: [['price', true], ['display_order', false], ['created_at', false]] };
 async function loadProducts(reset) {
   const gen = ++S.gen, P = S.prod;
   if (reset) P.page = 1;
@@ -1959,7 +1959,7 @@ async function loadProducts(reset) {
     await getCategories().catch(() => null); fillCategoryFilter();
     const run = () => {
       let q = sb().from('store_products').select('id,category_id,name,short_description,images,price,sale_price,stock_status,warranty,is_visible,display_order,created_at', { count: 'exact' });
-      for (const [k, asc] of SORTS[$('admFSort').value] || SORTS.default) q = q.order(k, k === 'price' ? { ascending: asc, nullsFirst: false } : { ascending: asc });
+      for (const [k, asc] of SORTS[$('admFSort').value] || SORTS.default) q = q.order(k, k === 'price' ? { ascending: asc, nullsFirst: $('admFSort').value === 'request' } : { ascending: asc });
       q = q.order('id', { ascending: false });
       const term = sanitizeSearchTerm(P.q);
       if (term) q = q.or(`name.ilike.${term}%,name.ilike.% ${term}%`);

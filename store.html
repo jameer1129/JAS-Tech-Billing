@@ -338,6 +338,19 @@ body:has(#home[hidden]) .bar .search { opacity:0;visibility:hidden;pointer-event
 .card .price,.wish-row .price { line-height:24px;min-height:24px;align-items:center }
 .card .price.request,.wish-row .price.request { font-size:14px;font-weight:600 }
 .info .price.request { font-size:20px;font-weight:600 }
+.list-head { position:relative }
+.list-tools { display:flex;gap:8px;flex:none }
+.price-menu { position:static }
+.price-panel { position:absolute;right:0;top:calc(100% + 8px);width:min(320px,100%);z-index:5;display:grid;gap:12px;padding:16px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 32px rgba(16,27,53,.18) }
+.price-panel strong { font-size:15px }
+.price-inputs,.price-chips,.price-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px }
+.price-inputs label { display:grid;gap:5px;font-size:12px;color:var(--muted) }
+.price-inputs input { width:100%;min-width:0;height:44px;padding:0 12px;font:inherit;font-size:16px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px }
+.price-inputs input:focus { outline:2px solid var(--primary);border-color:transparent }
+.price-chips button { min-height:36px;font:inherit;font-size:12px;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:999px;cursor:pointer }
+.price-chips button[aria-pressed="true"] { border-color:var(--primary);color:var(--primary);background:var(--primary-soft) }
+.price-actions .btn { width:100%;justify-content:center;min-height:44px;margin:0 }
+@media (max-width:420px) { .list-tools .sort-menu summary>.ui-icon:not(.chevron-down) { display:none } }
 </style>
 </head>
 <body>
@@ -366,6 +379,29 @@ body:has(#home[hidden]) .bar .search { opacity:0;visibility:hidden;pointer-event
     </nav>
     <div class="list-head">
       <h1 id="listTitle">All Products</h1>
+      <div class="list-tools">
+      <details class="sort-menu price-menu" id="priceMenu">
+        <summary aria-label="Filter by price"><i class="ui-icon fa-solid fa-indian-rupee-sign" aria-hidden="true"></i>
+          <span id="priceLabel">Price</span><i class="ui-icon chevron-down fa-solid fa-chevron-down" aria-hidden="true"></i>
+        </summary>
+        <form class="price-panel" id="priceForm" novalidate>
+          <strong>Price range</strong>
+          <div class="price-inputs">
+            <label>Minimum (₹)<input id="priceMin" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+            <label>Maximum (₹)<input id="priceMax" type="text" inputmode="numeric" autocomplete="off" placeholder="1,00,00,000"></label>
+          </div>
+          <div class="price-chips">
+            <button type="button" data-range="0-20000">Under ₹20K</button>
+            <button type="button" data-range="20000-40000">₹20K – ₹40K</button>
+            <button type="button" data-range="40000-60000">₹40K – ₹60K</button>
+            <button type="button" data-range="60000-">Above ₹60K</button>
+          </div>
+          <div class="price-actions">
+            <button type="button" class="btn secondary" id="priceClear">Clear</button>
+            <button type="submit" class="btn">Apply</button>
+          </div>
+        </form>
+      </details>
       <details class="sort-menu" id="sortMenu">
         <summary aria-label="Sort products"><i class="ui-icon arrow-down-wide-short fa-solid fa-arrow-down-wide-short" aria-hidden="true"></i>
           <span id="sortLabel">Default</span><i class="ui-icon chevron-down fa-solid fa-chevron-down" aria-hidden="true"></i>
@@ -381,8 +417,11 @@ body:has(#home[hidden]) .bar .search { opacity:0;visibility:hidden;pointer-event
           </button>
           <button type="button" data-sort="high" aria-pressed="false">Price: High to Low<i class="ui-icon check fa-solid fa-check" aria-hidden="true"></i>
           </button>
+          <button type="button" data-sort="request" aria-pressed="false">Price on request<i class="ui-icon check fa-solid fa-check" aria-hidden="true"></i>
+          </button>
         </div>
       </details>
+      </div>
     </div>
     <div id="products" class="grid">
     </div>
@@ -436,6 +475,9 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const base = new URL(location.pathname, location.origin);
 const productURL = id => { const u = new URL(base); u.searchParams.set('product', id); return u.href; };
 let sortMode = 'default', pageFailed = false;
+const PRICE_LIMIT = 10000000; // 1 crore
+let minPrice = 0, maxPrice = null; // null = no upper limit
+const priceActive = () => sortMode !== 'request' && (minPrice > 0 || maxPrice != null);
 let db, config, phone = '', cats = [], cat = '', rows = [], offsets = [0, 0], hasMore = false, busy = false, seq = 0, viewSeq = 0, homeReady = false, catReady = false, current = null, imageIndex = 0, searchTimer, toastTimer, bootPromise, view = 'home';
 const details = new Map(), signed = new Map(), signing = new Map();
 let saved = new Set();
@@ -585,6 +627,11 @@ function query() { let q = db.from('store_products').select(COLS).eq('is_visible
     q = q.eq('category_id', cat);
     const term = $('search').value.replace(/[%,()*"\\_]/g, ' ').replace(/\s+/g, ' ').trim();
     if (term) q = q.or(`name.ilike.${term}%,name.ilike.% ${term}%,short_description.ilike.${term}%,short_description.ilike.% ${term}%`);
+    if (sortMode === 'request') q = q.is('price', null); // only products without a price
+    if (priceActive()) { // compare the price the customer pays: sale price if there is one
+        const hi = maxPrice ?? PRICE_LIMIT;
+        q = q.or(`and(sale_price.is.null,price.gte.${minPrice},price.lte.${hi}),and(sale_price.gte.${minPrice},sale_price.lte.${hi})`);
+    }
     return q; }
 async function checked(q) { const { data, error } = await q; if (error)
     throw error; return data || []; }
@@ -602,7 +649,7 @@ async function batch(start, sort) { if (sort === 'low' || sort === 'high') {
             out.push(sale[j++]);
     }
     return { out, next: [start[0] + i, start[1] + j], more: i < normal.length || j < sale.length };
-} let q = query(); if (sort === 'default')
+} let q = query(); if (sort === 'default' || sort === 'request')
     q = q.order('display_order', { ascending: false }); const asc = sort === 'old'; q = q.order('created_at', { ascending: asc }).order('id', { ascending: asc }); const data = await checked(q.range(start[0], start[0] + PAGE)); return { out: data.slice(0, PAGE), next: [start[0] + Math.min(PAGE, data.length), 0], more: data.length > PAGE }; }
 function updateFooter() {
     $('footer').hidden = view === 'home' && (busy || hasMore && !pageFailed || !homeReady && !pageFailed);
@@ -637,7 +684,7 @@ async function loadProducts(reset = true) {
         $('products').insertAdjacentHTML('beforeend', added.map(card).join(''));
         homeReady = true;
         if (!rows.length)
-            $('homeState').innerHTML = ($('search').value.trim() ? state('No matching products found.', 'No products match “' + $('search').value.trim() + '”.', 'clear-search', 'Clear Search') : state(cat ? 'No products available in this category.' : 'No products available.'));
+            $('homeState').innerHTML = sortMode === 'request' && !$('search').value.trim() ? state('No price-on-request products.') : priceActive() ? state('No products in this price range.', 'Try a wider range.', 'clear-price', 'Clear Price') : ($('search').value.trim() ? state('No matching products found.', 'No products match “' + $('search').value.trim() + '”.', 'clear-search', 'Clear Search') : state(cat ? 'No products available in this category.' : 'No products available.'));
         observe($('products'));
         syncHearts();
     }
@@ -887,6 +934,31 @@ $('brand').onclick = browse;
 $('shareStore').onclick = () => share(true);
 $('wishOpen').onclick = () => { if (view !== 'wishlist')
     navigate('wishlist'); };
+const priceMenu = $('priceMenu'), minInput = $('priceMin'), maxInput = $('priceMax');
+const digits = v => v.replace(/\D/g, '').slice(0, 8);
+const amount = v => digits(v) === '' ? null : Math.min(PRICE_LIMIT, Number(digits(v)));
+const inr = n => n == null ? '' : n.toLocaleString('en-IN');
+const short = n => n >= 1e7 ? `₹${+(n / 1e7).toFixed(2)}Cr` : n >= 1e5 ? `₹${+(n / 1e5).toFixed(2)}L` : n >= 1e3 ? `₹${+(n / 1e3).toFixed(1)}K` : `₹${n}`;
+function syncPrice() { // inputs, chips and button text follow the applied range
+    minInput.value = minPrice ? inr(minPrice) : ''; maxInput.value = inr(maxPrice);
+    $('priceLabel').textContent = !priceActive() ? 'Price' : maxPrice == null ? `${short(minPrice)}+` : minPrice ? `${short(minPrice)}–${short(maxPrice)}` : `≤ ${short(maxPrice)}`;
+    priceMenu.classList.toggle('active', priceActive());
+    priceMenu.querySelectorAll('[data-range]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.range === `${minPrice}-${maxPrice ?? ''}`)));
+}
+function setPrice(min, max) {
+    if (max != null && min > max) [min, max] = [max, min];
+    if (max === PRICE_LIMIT) max = null;
+    const changed = min !== minPrice || max !== maxPrice;
+    minPrice = min; maxPrice = max; syncPrice(); priceMenu.open = false;
+    if (changed) loadProducts();
+}
+$('priceForm').onsubmit = e => { e.preventDefault(); setPrice(amount(minInput.value) ?? 0, amount(maxInput.value)); };
+$('priceClear').onclick = () => setPrice(0, null);
+[minInput, maxInput].forEach(i => i.oninput = () => { i.value = digits(i.value) ? inr(amount(i.value)) : ''; });
+priceMenu.querySelectorAll('[data-range]').forEach(b => b.onclick = () => { const [a, z] = b.dataset.range.split('-'); setPrice(Number(a), z ? Number(z) : null); });
+priceMenu.ontoggle = () => { if (priceMenu.open) syncPrice(); };
+document.addEventListener('click', e => { if (!priceMenu.contains(e.target)) priceMenu.open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && priceMenu.open) { priceMenu.open = false; priceMenu.querySelector('summary').focus({ preventScroll: true }); } });
 const sortMenu = $('sortMenu');
 function closeSortMenu() { sortMenu.open = false; }
 function changeSort(b) {
@@ -894,6 +966,8 @@ function changeSort(b) {
     sortMenu.querySelector('summary').focus({preventScroll:true});
     if (sortMode === b.dataset.sort) return;
     sortMode = b.dataset.sort;
+    priceMenu.hidden = sortMode === 'request'; // a price range means nothing for unpriced products
+    priceMenu.open = false;
     sortMenu.classList.toggle('active', sortMode !== 'default');
     $('sortLabel').textContent = b.textContent.trim();
     sortMenu.querySelectorAll('[data-sort]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sort === sortMode));
@@ -979,6 +1053,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-hear
                 break;
             case 'retry-cats':
         loadCats();
+        break;
+    case 'clear-price':
+        setPrice(0, null);
         break;
     case 'clear-search':
         $('clearSearch').click();
