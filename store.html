@@ -23,7 +23,7 @@
 <script>if (new URLSearchParams(location.search).has('product')) document.documentElement.classList.add('opening-product');</script>
 <style>
 :root { --primary:#012587;--bg:#FFFFFF;--surface:#FFFFFF;--text:#111827;--muted:#5B6475;--line:#E7EBF3;--primary-soft:#EEF2FC;--skeleton:#EDF0F6;--danger:#E5484D;--success:#178A4C;
-  --shadow:0 1px 2px rgba(1,37,135,.06),0 6px 18px rgba(1,37,135,.08);--shadow-lift:0 12px 28px rgba(1,37,135,.14);--shadow-pop:0 16px 40px rgba(1,37,135,.18) }
+  --shadow:0 1px 2px rgba(1,37,135,.06),0 6px 18px rgba(1,37,135,.08);--shadow-lift:0 12px 28px rgba(1,37,135,.14);--shadow-btn:0 6px 16px rgba(1,37,135,.22);--shadow-pop:0 16px 40px rgba(1,37,135,.18) }
 * { box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#B8BEC8 transparent }
 body { margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:14px Roboto,Arial,sans-serif }
 button,input,select { font:inherit }
@@ -76,9 +76,9 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .price del { font-size:12px;color:var(--muted);font-weight:400 }
 .stock { font-size:12px;color:var(--success);font-weight:500 }
 .stock.out { color:var(--danger) }
-.btn { border:0;border-radius:999px;min-height:48px;padding:12px 20px;font-size:15px;line-height:1.4;font-weight:600;background:var(--primary);color:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .15s cubic-bezier(.2,.8,.2,1),opacity .15s,background .2s,box-shadow .2s,border-color .2s,color .2s }
-.btn.secondary { background:var(--surface);color:var(--primary);border:1px solid var(--line) }
-.btn.explore { background:var(--surface);color:var(--primary);width:100%;border:1px solid var(--primary) }
+.btn { box-shadow:var(--shadow-btn); border:0;border-radius:999px;min-height:48px;padding:12px 20px;font-size:15px;line-height:1.4;font-weight:600;background:var(--primary);color:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .15s cubic-bezier(.2,.8,.2,1),opacity .15s,background .2s,box-shadow .2s,border-color .2s,color .2s }
+.btn.secondary { background:var(--surface);color:var(--primary);border:1px solid var(--line);box-shadow:var(--shadow) }
+.btn.explore { background:var(--surface);color:var(--primary);width:100%;border:1px solid var(--primary);box-shadow:var(--shadow) }
 .state { text-align:center;padding:48px 12px;display:grid;justify-items:center;gap:12px;color:var(--muted);}
 .state>.ui-icon { font-size:44px;color:var(--muted) }
 .state h2 { font-size:17px;color:var(--text) }
@@ -156,7 +156,7 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .footer-location { display:flex;align-items:center;gap:14px;text-decoration:none }
 .footer-location > i { width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:14px;background:#ffffff1f;font-size:18px }
 .footer-location[href]:hover { background:#ffffff1f }
-.back-top { position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:9;width:44px;height:44px;border:0;border-radius:50%;background:var(--primary);color:var(--surface);font-size:18px;display:grid;place-items:center;transition:opacity .22s,transform .22s cubic-bezier(.2,.8,.2,1),display .22s allow-discrete }
+.back-top { box-shadow:var(--shadow-btn); position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:9;width:44px;height:44px;border:0;border-radius:50%;background:var(--primary);color:var(--surface);font-size:18px;display:grid;place-items:center;transition:opacity .22s,transform .22s cubic-bezier(.2,.8,.2,1),display .22s allow-discrete }
 .footer-location strong { font-size:14px;font-weight:500 }
 .footer .copyright { border-top:1px solid #ffffff30;padding-top:14px;width:100%;font-size:12px;text-align:center }
 .bar .actions { gap:10px }
@@ -204,7 +204,7 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .category-error .btn { min-height:44px;padding:10px 14px;font-size:14px;flex:none }
 .bar .count { right:-4px;top:-4px;min-width:18px;height:18px;font-size:10px;font-weight:700;background:var(--danger);color:#fff;border:2px solid #fff }
 .categories .chip.active:hover { background:var(--primary);border-color:var(--primary);color:var(--surface) }
-.btn[data-action="browse"] { background:var(--surface);border:1px solid var(--primary);color:var(--primary) }
+.btn[data-action="browse"] { background:var(--surface);border:1px solid var(--primary);color:var(--primary);box-shadow:var(--shadow) }
 @keyframes shimmer {
   to { background-position:-200% 0 }
 }
@@ -266,7 +266,7 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
   .icon-btn:hover { background:var(--primary-soft) }
   .categories .chip:not(.active):hover { background:var(--surface);border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow-lift) }
   .thumb:hover { border-color:var(--primary) }
-  .btn:hover { box-shadow:0 4px 16px rgba(1,37,135,.2) }
+  .btn:hover { box-shadow:var(--shadow-lift) }
 }
 .card:has(>a:active) { transform:scale(.98) }
 @media (min-width:700px) {
@@ -320,7 +320,7 @@ html { overflow-anchor:none }
 .price-inputs label { display:grid;gap:5px;font-size:12px;color:var(--muted) }
 .price-inputs input { width:100%;min-width:0;height:44px;padding:0 12px;font:inherit;font-size:16px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px }
 .price-inputs input:focus { outline:2px solid var(--primary);border-color:transparent }
-.price-chips button { min-height:36px;font:inherit;font-size:12px;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:999px;cursor:pointer }
+.price-chips button { box-shadow:var(--shadow); min-height:36px;font:inherit;font-size:12px;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:999px;cursor:pointer }
 .price-chips button[aria-pressed="true"] { border-color:var(--primary);color:var(--primary);background:var(--primary-soft) }
 .price-actions .btn { width:100%;justify-content:center;min-height:44px;margin:0 }
 @media (max-width:420px) { .list-tools .sort-menu summary>.ui-icon:not(.chevron-down) { display:none } }
