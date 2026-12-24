@@ -352,6 +352,19 @@ body:has(#home[hidden]) .bar .search { opacity:0;visibility:hidden;pointer-event
 .price-chips button[aria-pressed="true"] { border-color:var(--primary);color:var(--primary);background:var(--primary-soft) }
 .price-actions .btn { width:100%;justify-content:center;min-height:44px;margin:0 }
 @media (max-width:420px) { .list-tools .sort-menu summary>.ui-icon:not(.chevron-down) { display:none } }
+.references { display:grid;gap:10px;border-top:1px solid var(--line);padding-top:18px }
+.references h3 { font-size:17px;font-weight:700;color:var(--primary) }
+.references a { display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none }
+.references a>i { flex:none;color:var(--primary) }
+.references a>i:first-child { display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--primary-soft) }
+.references a span { flex:1;min-width:0;display:grid;font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere }
+.references small { font-size:11px;font-weight:400;color:var(--muted) }
+.references p { display:flex;align-items:flex-start;gap:6px;margin:0;font-size:11.5px;line-height:1.5;color:var(--muted) }
+.references p i { margin-top:3px }
+/* heading + buttons share one row when they fit; otherwise the buttons move to the next row */
+.list-head { flex-wrap:wrap }
+.list-head h1 { flex:none;max-width:100% }
+.list-tools { flex-wrap:wrap;max-width:100% }
 </style>
 </head>
 <body>
@@ -795,7 +808,7 @@ async function loadDetail(id, token) { $('detail').innerHTML = head('Product Det
 } try {
     let p = details.get(id);
     if (!p) {
-        const { data, error } = await db.from('store_products').select(COLS + ',description,store_categories(name,icon)').eq('is_visible', true).eq('id', id).maybeSingle();
+        const { data, error } = await db.from('store_products').select(COLS + ',description,reference_links,store_categories(name,icon)').eq('is_visible', true).eq('id', id).maybeSingle();
         if (error)
             throw error;
         p = data;
@@ -826,8 +839,18 @@ function blocks(p) {
         return `<p>${t}</p>`;
     }).join('');
 }
+// reference links: only real web addresses are shown
+function references(p) {
+    const rows = (Array.isArray(p.reference_links) ? p.reference_links : []).map(r => {
+        const name = String(r?.name ?? '').trim();
+        let u; try { u = new URL(r?.url); } catch { return ''; }
+        if (!name || !/^https?:$/.test(u.protocol)) return '';
+        return `<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer"><i class="ui-icon fa-solid fa-link" aria-hidden="true"></i><span>${esc(name)}<small>${esc(u.hostname.replace(/^www\./, ''))}</small></span><i class="ui-icon fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`;
+    }).join('');
+    return rows && `<div class="references"><h3>References</h3>${rows}<p><i class="ui-icon fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>References may vary by seller, condition or availability.</span></p></div>`;
+}
 function imageCounter(count) { return count > 1 ? `<span class="image-counter">${imageIndex + 1} / ${count}</span>` : ''; }
-function renderDetail() { const p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="category-label">${icon(p.store_categories.icon?.name)}${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec warranty"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}<button class="btn explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); }
+function renderDetail() { const p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="category-label">${icon(p.store_categories.icon?.name)}${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec warranty"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}${references(p)}<button class="btn explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); }
 let wishRows = [];
 async function loadWishlist(token) { $('wishlist').innerHTML = head('Wishlist') + `<div class="grid">${skeleton(4)}</div>`; try {
     const ids = [...saved];

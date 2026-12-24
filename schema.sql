@@ -1976,7 +1976,7 @@ CREATE TABLE public.store_products (
 
     images TEXT[] NOT NULL DEFAULT '{}',
 
-    price NUMERIC(12,2) NOT NULL
+    price NUMERIC(12,2)
         CHECK (price > 0 AND price < 'Infinity'::numeric),
 
     sale_price NUMERIC(12,2)
@@ -1991,6 +1991,8 @@ CREATE TABLE public.store_products (
 
     display_order INTEGER NOT NULL DEFAULT 0
         CHECK (display_order >= 0),
+
+    reference_links jsonb not null default '[]'::jsonb,
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -2108,7 +2110,8 @@ GRANT INSERT (
     stock_status,
     warranty,
     is_visible,
-    display_order
+    display_order,
+    reference_links
 )
 ON public.store_products
 TO authenticated;
@@ -2128,7 +2131,8 @@ GRANT UPDATE (
     stock_status,
     warranty,
     is_visible,
-    display_order
+    display_order,
+    reference_links
 )
 ON public.store_products
 TO authenticated;

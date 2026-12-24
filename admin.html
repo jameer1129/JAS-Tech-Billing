@@ -434,6 +434,17 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-iconpick.has-icon{border-style:solid;border-color:var(--primary-text);}
 .adm-empty-blocks{padding:12px;text-align:center;font-size:12px;color:var(--muted);border:1.5px dashed var(--line);border-radius:14px;}
 
+/* reference links */
+#btnAdmAddRef{width:100%;}
+.adm-pv-refs{display:flex;flex-direction:column;gap:8px;}
+.adm-pv-refs h4{margin:6px 0 0;font-size:15px;font-weight:700;color:var(--primary-text);}
+.adm-pv-refs a{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;color:var(--text);text-decoration:none;}
+.adm-pv-refs a>i{color:var(--primary-text);}
+.adm-pv-refs a span{flex:1;min-width:0;display:flex;flex-direction:column;font-weight:700;overflow-wrap:anywhere;}
+.adm-pv-refs small{font-weight:400;font-size:11px;color:var(--muted);}
+.adm-pv-refs p{margin:0;display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:var(--muted);}
+.adm-pv-refs p i{margin-top:2px;}
+
 /* icon picker */
 .adm-pk .adm-pk-grid{align-content:start;}
 @media (min-height:600px){
@@ -664,7 +675,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
       <select id="admFCat" aria-label="Category"><option value="">All categories</option></select>
       <select id="admFStock" aria-label="Stock"><option value="">All stock</option><option value="in">In stock</option><option value="qty">Available quantity</option><option value="out">Out of stock</option><option value="none">No stock status</option></select>
       <select id="admFVis" aria-label="Visibility"><option value="">All visibility</option><option value="visible">Visible</option><option value="hidden">Hidden</option></select>
-      <select id="admFSort" aria-label="Sort"><option value="default">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="low">Price low–high</option><option value="high">Price high–low</option><option value="request">Price on request</option></select>
+      <select id="admFSort" aria-label="Sort"><option value="default">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="low">Price low–high</option><option value="high">Price high–low</option><option value="request">Price on request first</option></select>
     </div>
     <button type="button" class="btn btn--primary" id="btnAdmAddProduct"><i class="fa-solid fa-plus"></i> Add product</button>
     <div>
@@ -757,6 +768,9 @@ img.adm-managed-img.is-loaded{visibility:visible;}
           <span class="pdf-option__copy"><span class="pdf-option__title">Visible in store</span><span class="pdf-option__description">Show this product in the public catalogue</span></span>
           <span class="pdf-option__switch"><input type="checkbox" id="admPVisible" checked><span class="pdf-option__switch-track"></span></span>
         </label>
+        <div class="adm-label"><span>References</span><small id="admRefCount"></small></div>
+        <div class="adm-blocks" id="admRefs"></div>
+        <button type="button" class="btn btn--outline" id="btnAdmAddRef"><i class="fa-solid fa-plus"></i> Add reference</button>
         <div class="adm-label"><span>Description</span><small id="admBlkCount"></small></div>
         <div class="adm-blocks" id="admBlocks"></div>
         <div class="adm-dd adm-dd--menu" id="admAddBlockWrap">
@@ -2154,7 +2168,7 @@ function readForm() {
   const ed = S.ed;
   return {
     name: $('admPName').value, cat: $('admPCat').value, short: $('admPShort').value,
-    priceOn: $('admPriceMode').value !== 'none', disc: $('admPriceMode').value === 'disc', price: $('admPPrice').value, sale: $('admPSale').value,
+    refs: (S.ed?.refs || []).map(r => [r.name, r.url]), priceOn: $('admPriceMode').value !== 'none', disc: $('admPriceMode').value === 'disc', price: $('admPPrice').value, sale: $('admPSale').value,
     stockOn: $('admStockOn').checked, stock: $('admStockMode').value, qty: $('admPQty').value,
     warrOn: $('admPWarrantyOn').checked, warr: $('admPWarranty').value, vis: $('admPVisible').checked, order: $('admPOrder').value,
     blocks: ed ? ed.blocks.map(b => [b.type, b.text, b.type === 'icon' ? b.icon : '']) : [], photos: ed ? ed.photos.map(p => p.key) : []
@@ -2195,6 +2209,7 @@ async function openProductEditor(id, { clone = false } = {}) {
   const ed = S.ed = {
     mode: row && !clone ? 'edit' : 'create', id: row && !clone ? row.id : uid(), orig: clone ? null : row, snap: '', replaceKey: null,
     blocks: (Array.isArray(row?.description) ? row.description : []).map(normBlock),
+    refs: (Array.isArray(row?.reference_links) ? row.reference_links : []).map(r => ({ k: uid(), name: String(r?.name || ''), url: String(r?.url || '') })),
     photos: clone ? copies.filter(Boolean) : (row?.images || []).map(p => ({ key: uid(), kind: 'existing', path: p, url: urlOf(p) }))
   };
   $('admPTitle').textContent = row && !clone ? 'Edit Product' : 'Add Product';
@@ -2215,7 +2230,7 @@ async function openProductEditor(id, { clone = false } = {}) {
   $('admPWarranty').value = row?.warranty || '';
   $('admPVisible').checked = row ? !!row.is_visible : true;
   $('admPOrder').value = String(row?.display_order ?? 0);
-  clearErrors(); updateForm(); renderBlocks(); renderPhotos();
+  clearErrors(); updateForm(); renderBlocks(); renderRefs(); renderPhotos();
   ed.snap = JSON.stringify(readForm());
   showOverlay($('adminProductEditorOverlay'));
   $('admPBody').scrollTop = 0;
@@ -2343,6 +2358,50 @@ function onBlockClick(e) {
 }
 const descriptionJson = blocks => blocks.filter(b => b.text.trim()).map(b => { const o = { type: b.type === 'textarea' ? 'text' : b.type }; if (b.type === 'icon' && b.icon) o.icon = b.icon; o.text = b.text.trim(); return o; });
 
+/* ---- reference links ---- */
+const MAX_REFS = 10, REF_NOTE = 'References may vary by seller, condition or availability.';
+// full web address, or '' when it is not one (https:// is added if missing)
+function cleanUrl(value) {
+  let v = String(value || '').trim();
+  if (!v || /\s/.test(v)) return '';
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v;
+  try { const u = new URL(v); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : ''; } catch { return ''; }
+}
+// app's own auto-capitalisation; names typed with capitals (HP, YouTube) are left as typed
+const refName = v => { const t = String(v || '').trim(); return t === t.toLowerCase() && typeof capitalizeName === 'function' ? capitalizeName(t) : t; };
+const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
+function renderRefs(focusKey) {
+  const ed = S.ed; if (!ed) return;
+  const n = ed.refs.length;
+  $('admRefCount').textContent = n ? `${n} link${n === 1 ? '' : 's'}` : '';
+  $('btnAdmAddRef').disabled = n >= MAX_REFS;
+  $('admRefs').innerHTML = ed.refs.map((r, i) => `
+    <div class="adm-blk" data-k="${r.k}">
+      <div class="adm-blk__top">
+        <span class="adm-blk__type"><i class="fa-solid fa-link"></i> Reference</span>
+        <button type="button" class="row-action-btn" data-ract="up" ${i === 0 ? 'disabled' : ''} aria-label="Move up"><i class="fa-solid fa-arrow-up"></i></button>
+        <button type="button" class="row-action-btn" data-ract="down" ${i === n - 1 ? 'disabled' : ''} aria-label="Move down"><i class="fa-solid fa-arrow-down"></i></button>
+        <button type="button" class="row-action-btn delete" data-ract="del" aria-label="Delete reference"><i class="fa-solid fa-trash-can"></i></button>
+      </div>
+      <div class="adm-blk__row field"><input type="text" id="admRefName-${r.k}" data-rf="name" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Name, e.g. Amazon" aria-label="Reference name" value="${esc(r.name)}"></div>
+      <div class="adm-blk__row field"><input type="text" id="admRefUrl-${r.k}" data-rf="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste link" aria-label="Reference link" value="${esc(r.url)}"></div>
+    </div>`).join('');
+  if (focusKey) $(`admRefName-${focusKey}`)?.focus();
+}
+function onRefClick(e) {
+  const ed = S.ed, el = e.target.closest('.adm-blk'), a = e.target.closest('[data-ract]');
+  if (!ed || S.saving || !el || !a) return;
+  const i = ed.refs.findIndex(r => r.k === el.dataset.k), act = a.dataset.ract; if (i < 0) return;
+  if (act === 'del') ed.refs.splice(i, 1);
+  else { const j = act === 'up' ? i - 1 : i + 1; if (!ed.refs[j]) return; [ed.refs[i], ed.refs[j]] = [ed.refs[j], ed.refs[i]]; }
+  renderRefs();
+}
+function onRefInput(e) {
+  const f = e.target.dataset.rf, r = S.ed?.refs.find(x => x.k === e.target.closest('.adm-blk')?.dataset.k);
+  if (!f || !r) return;
+  r[f] = e.target.value; e.target.classList.remove('input-error');
+}
+
 /* ---- validation + save ---- */
 const parseMoney = s => { const t = String(s).trim().replace(/,/g, ''); return /^\d+(\.\d{1,2})?$/.test(t) ? Number(t) : NaN; };
 function validateEditor() {
@@ -2365,7 +2424,15 @@ function validateEditor() {
   if (v.warrOn && !v.warr.trim()) errs.Warranty = 'Enter the warranty details, or turn Warranty off.';
   const oRaw = v.order.trim(), order = oRaw === '' ? 0 : Number(oRaw);
   if (!/^\d{0,10}$/.test(oRaw) || order > MAX_INT) errs.Order = 'Enter a whole number from 0 upwards.';
-  return { errs, row: { category_id: v.cat || null, name, short_description: v.short.trim(), description: descriptionJson(S.ed.blocks), price, sale_price: v.disc ? sale : null, stock_status: stock, warranty: v.warrOn ? v.warr.trim() : null, is_visible: v.vis, display_order: order } };
+  // references are optional: empty cards are skipped, half-filled or bad ones are flagged
+  const links = [];
+  for (const r of S.ed.refs) {
+    const n = r.name.trim(), url = cleanUrl(r.url);
+    if (!n && !r.url.trim()) continue;
+    if (!n || !url) { errs.Ref = !n ? 'Enter a name for the reference.' : 'Enter a valid web link for the reference.'; ERR_FIELD.Ref = `admRef${!n ? 'Name' : 'Url'}-${r.k}`; break; }
+    links.push({ name: refName(n), url });
+  }
+  return { errs, row: { reference_links: links, category_id: v.cat || null, name, short_description: v.short.trim(), description: descriptionJson(S.ed.blocks), price, sale_price: v.disc ? sale : null, stock_status: stock, warranty: v.warrOn ? v.warr.trim() : null, is_visible: v.vis, display_order: order } };
 }
 const ERR_FIELD = { Name: 'admPName', Price: 'admPPrice', Sale: 'admPSale', Qty: 'admPQty', Warranty: 'admPWarranty', Order: 'admPOrder' };
 function showErrors(errs) {
@@ -2467,7 +2534,11 @@ function previewHtml(d) {
     ${d.short ? `<p class="adm-pv-short">${esc(d.short)}</p>` : ''}
     <div class="adm-price" style="font-size:1.2em">${price}</div>
     <div class="adm-pv-tags">${d.catName ? `<span class="badge badge--cat">${d.catIcon ? iconEl(d.catIcon) : ''}<span class="adm-cat-label">${esc(d.catName)}</span></span>` : ''}${stockBadge(d.stock)}${d.warranty ? `<span class="badge badge--super_admin badge--warranty"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(d.warranty)}</span></span>` : ''}${d.visible ? '' : '<span class="badge badge--employee"><i class="fa-solid fa-eye-slash"></i> Hidden</span>'}</div>
-    ${(d.blocks || []).some(b => String(b.text || '').trim()) ? `<div class="adm-pv-desc">${blocksHtml(d.blocks)}</div>` : ''}`;
+    ${(d.blocks || []).some(b => String(b.text || '').trim()) ? `<div class="adm-pv-desc">${blocksHtml(d.blocks)}</div>` : ''}${refsHtml(d.refs)}`;
+}
+function refsHtml(refs) {
+  const list = (refs || []).map(r => ({ name: refName(r.name), url: cleanUrl(r.url) })).filter(r => r.name && r.url);
+  return list.length ? `<div class="adm-pv-refs"><h4>References</h4>${list.map(r => `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link" aria-hidden="true"></i><span>${esc(r.name)}<small>${esc(hostOf(r.url))}</small></span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`).join('')}<p><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>${REF_NOTE}</p></div>` : '';
 }
 async function showPreview(d, id) {
   PV = { imgs: d.imgs, id: id || null, name: d.name, visible: !!d.visible };
@@ -2484,7 +2555,7 @@ async function previewSaved(id) {
   try {
     const r = await fetchFullProduct(id); hideActionLoader();
     const cat = S.catById.get(r.category_id);
-    showPreview({ name: r.name, price: r.price != null ? Number(r.price) : null, sale: r.sale_price != null ? Number(r.sale_price) : null, stock: r.stock_status, warranty: r.warranty, short: r.short_description, blocks: Array.isArray(r.description) ? r.description : [], visible: r.is_visible, catName: cat?.name || '', catIcon: cat?.icon?.name, imgs: (r.images || []).map(p => ({ path: p })) }, id);
+    showPreview({ name: r.name, price: r.price != null ? Number(r.price) : null, sale: r.sale_price != null ? Number(r.sale_price) : null, stock: r.stock_status, warranty: r.warranty, short: r.short_description, refs: r.reference_links, blocks: Array.isArray(r.description) ? r.description : [], visible: r.is_visible, catName: cat?.name || '', catIcon: cat?.icon?.name, imgs: (r.images || []).map(p => ({ path: p })) }, id);
   } catch (err) { console.error(err); hideActionLoader(); toast('Could not load the preview.', 'error'); }
 }
 function previewFromEditor() {
@@ -2493,7 +2564,7 @@ function previewFromEditor() {
   showPreview({
     name: v.name.trim(), price, sale: v.disc && sale > 0 && sale < price ? sale : null,
     stock: !v.stockOn ? null : v.stock === 'out' ? 0 : v.stock === 'qty' ? (Number(v.qty) > 0 ? Number(v.qty) : -1) : -1,
-    warranty: v.warrOn ? v.warr.trim() : '', short: v.short.trim(), blocks: ed.blocks, visible: v.vis,
+    warranty: v.warrOn ? v.warr.trim() : '', short: v.short.trim(), refs: ed.refs, blocks: ed.blocks, visible: v.vis,
     catName: v.cat ? ($('admPCat').selectedOptions[0]?.text || '') : '', catIcon: S.catById.get(v.cat)?.icon?.name, imgs: ed.photos.map(p => p.url ? { url: p.url } : { path: p.path })
   }, null);
 }
@@ -2626,6 +2697,10 @@ function bindUi() {
     const b = normBlock({ type: t.dataset.addblock, text: '' });
     S.ed.blocks.push(b); renderBlocks(b.k);
   });
+  on('admRefs', 'click', onRefClick);
+  on('admRefs', 'input', onRefInput);
+  on('admRefs', 'focusout', e => { if (e.target.dataset.rf === 'name') { e.target.value = refName(e.target.value); onRefInput(e); } });
+  on('btnAdmAddRef', 'click', () => { const ed = S.ed; if (!ed || S.saving || ed.refs.length >= MAX_REFS) return; const r = { k: uid(), name: '', url: '' }; ed.refs.push(r); renderRefs(r.k); });
   on('btnAdmPNewCat', 'click', () => { const ed = S.ed; if (!ed) return; openCategoryEditor(null, saved => { if (S.ed === ed) fillCatSelect(saved.id); }); });
   ['admPriceMode', 'admStockOn', 'admStockMode', 'admPWarrantyOn'].forEach(i => on(i, 'change', updateForm));
   ['admPPrice', 'admPSale'].forEach(i => on(i, 'input', e => { e.target.value = e.target.value.replace(/[^\d.,]/g, ''); e.target.classList.remove('input-error'); $(i === 'admPPrice' ? 'admErrPrice' : 'admErrSale').textContent = ''; updateForm(); }));
