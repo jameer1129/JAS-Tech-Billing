@@ -109,6 +109,15 @@
       paths[0]?.setAttribute('d', wavePath(t, fxLevel, 5, 0));
       paths[1]?.setAttribute('d', wavePath(t, fxLevel, 4, 2));
     }
+    if (f === 'listening') {
+      const t = still ? 0 : ms / 1000;
+      w.querySelectorAll('.jv-dots circle').forEach((dot, i) => {
+        const q = i / 24 * Math.PI * 2, r = 44.4 + fxLevel * 10.8 * (.6 + .4 * Math.sin(i * 2 + t * 5));
+        dot.setAttribute('cx', (r * Math.cos(q)).toFixed(1));
+        dot.setAttribute('cy', (r * Math.sin(q)).toFixed(1));
+        dot.setAttribute('r', (1.7 + fxLevel * 1.9).toFixed(2));
+      });
+    }
     fxFrame = requestAnimationFrame(drawVoiceFx);
   }
   let readyAnimationTimer = null;
@@ -239,18 +248,21 @@
 /* orb rings */
 [data-f=connecting] .jv-orb:before,[data-f=muted] .jv-orb:before{opacity:1;border-style:dashed;animation:jvSpin 3s linear infinite}
 [data-f=connecting] .jv-orb:before{animation-duration:6s}
-/* Preparing: charging rings that move inward. */
-[data-f=preparing] .jv-orb:before,[data-f=preparing] .jv-orb:after{animation:jvCharge 1.6s linear infinite}
-[data-f=preparing] .jv-orb:after{animation-delay:-.8s}
+/* Preparing: three rings moving inward, evenly spaced and all running from the first frame. */
+.jv-ring{display:none;stroke:var(--c2);stroke-width:2;opacity:.6;animation:jvCharge 1.2s linear -.1s infinite}
+.jv-ring2{animation-delay:-.5s}.jv-ring3{animation-delay:-.9s}
+[data-f=preparing] .jv-ring{display:block}
+[data-f=preparing] .jv-wave path{display:none}
 @keyframes jvCharge{0%{transform:scale(1.42);opacity:0}45%{opacity:.95}100%{transform:scale(.96);opacity:0}}
 .jv-wrap:not(.jv-active)[data-f=preparing] .jv-orb{scale:.9}
  [data-f=thinking] .jv-orb:before{opacity:.95;border-color:var(--c2) transparent;animation:jvSpin 1.1s linear infinite}
-/* Listening: a halo that grows with the user's voice. --jv-lvl (0 to 1) is set by drawVoiceFx. */
-[data-f=listening] .jv-orb:before,[data-f=listening] .jv-orb:after{inset:0;border:0;opacity:1;box-shadow:0 0 0 calc(4px + var(--jv-lvl,0) * 9px) color-mix(in srgb,var(--c2) 40%,transparent)}
-[data-f=listening] .jv-orb:after{box-shadow:0 0 0 calc(8px + var(--jv-lvl,0) * 13px) color-mix(in srgb,var(--c2) 18%,transparent)}
 /* Speaking: a wave ring that follows the assistant's voice. */
 .jv-wave{display:none;position:absolute;left:50%;top:50%;width:166.7%;height:166.7%;transform:translate(-50%,-50%);fill:none;pointer-events:none}
-[data-f=speaking] .jv-wave{display:block}
+:is([data-f=preparing],[data-f=listening],[data-f=speaking]) .jv-wave{display:block}
+/* Listening: 24 dots around the orb; drawVoiceFx moves each dot with the user's voice. */
+.jv-dots{display:none;fill:var(--c2)}
+[data-f=listening] .jv-dots{display:block}
+[data-f=listening] .jv-wave path{display:none}
 [data-f=muted] .jv-orb:after{animation:jvRip 2s ease-out infinite}
 /* ready = slowly rotating blue / cyan / violet / pink ring */
 /* mic, end and status pop out of the orb on open and back into it on close */
@@ -354,7 +366,7 @@
 `+Object.entries(ST).map(([k,v])=>`[data-f=${k}]{--ac:${v[0]};--c2:${v[1]}}[data-f=${k}] .f-${k}{display:inline}`+(OA[k]?`[data-f=${k}] .jv-orb{animation:${OA[k]}}`:'')+(HA[k]?`[data-f=${k}] .hd{animation:${HA[k]} ease-in-out infinite}`:'')).join('');
     document.head.appendChild(style);
     const wrap=document.createElement('div');wrap.className='jv-wrap';wrap.dataset.s='idle';wrap.dataset.f='ready';wrap.setAttribute('data-html2canvas-ignore','');
-    wrap.innerHTML='<button type="button" class="jv-mute" aria-label="Mute microphone" aria-pressed="false" title="Mute microphone"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button><button type="button" class="jv-orb" aria-label="Start voice assistant"><span class="jv-question" aria-hidden="true">?</span><svg class="jv-wave" viewBox="-60 -60 120 120" aria-hidden="true"><path stroke="#1c66fb" stroke-width="3"/><path stroke="#14e6f0" stroke-width="2" opacity=".75"/></svg><span class="jv-in" aria-hidden="true">'+ROBOT+'</span></button><button type="button" class="jv-end" aria-label="End voice conversation" title="End conversation"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><div class="jv-state" role="status" aria-live="off"><i class="jv-state-icon fa-solid fa-link" aria-hidden="true"></i><span class="jv-state-label" style="font-size:12px">Connecting</span><span class="jv-state-dots" aria-hidden="true"><b></b><b></b><b></b></span></div>';
+    wrap.innerHTML='<button type="button" class="jv-mute" aria-label="Mute microphone" aria-pressed="false" title="Mute microphone"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button><button type="button" class="jv-orb" aria-label="Start voice assistant"><span class="jv-question" aria-hidden="true">?</span><svg class="jv-wave" viewBox="-60 -60 120 120" aria-hidden="true"><path stroke="#1c66fb" stroke-width="3"/><path stroke="#14e6f0" stroke-width="2" opacity=".75"/><circle class="jv-ring" r="38"/><circle class="jv-ring jv-ring2" r="38"/><circle class="jv-ring jv-ring3" r="38"/><g class="jv-dots">'+'<circle/>'.repeat(24)+'</g></svg><span class="jv-in" aria-hidden="true">'+ROBOT+'</span></button><button type="button" class="jv-end" aria-label="End voice conversation" title="End conversation"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><div class="jv-state" role="status" aria-live="off"><i class="jv-state-icon fa-solid fa-link" aria-hidden="true"></i><span class="jv-state-label" style="font-size:12px">Connecting</span><span class="jv-state-dots" aria-hidden="true"><b></b><b></b><b></b></span></div>';
     (document.getElementById('navDock')||document.body).appendChild(wrap);
     const screenGlow=document.createElement('div');
     screenGlow.className='jv-screen-glow';
@@ -586,7 +598,7 @@
     let sum=0;for(let i=0;i<f32.length;i+=8)sum+=f32[i]*f32[i];
     const rms=Math.sqrt(sum/Math.ceil(f32.length/8));
     if(rms>.025)activity();
-    micLevel=Math.max(micLevel,Math.min(1,rms*8));
+    micLevel=Math.max(micLevel,Math.min(1,Math.pow(rms*18,.7)));   // the curve lifts quiet speech
     const down = downsampleTo16k(f32, rate);
     const pcm = new Int16Array(down.length);
     for (let i = 0; i < down.length; i++) {
@@ -1560,10 +1572,23 @@ if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}
   let toolChain = Promise.resolve();
   // ids the server cancelled because the user interrupted (barge-in); queued calls with these ids are skipped
   const cancelledCalls = new Set();
+  // Thinking: shown when an app action has had no spoken reply for half a second.
+  let waitTimer = null, replyDue = false;
+  function stopWait() { clearInterval(waitTimer); waitTimer = null; }
+  function startWait() {
+    stopWait(); replyDue = false;
+    const began = Date.now(), sid = sessionId;
+    waitTimer = setInterval(() => {
+      if (sid !== sessionId || farewellInProgress) return stopWait();
+      // Never cover the speaking face while the assistant is still talking.
+      if (Date.now() - began >= 500 && !sources.size && curStatus() !== 'thinking') setStatus('thinking');
+    }, 100);
+  }
+
   function dispatchCalls(calls) {
     if (!calls || !calls.length) return;
     activity();
-    if (!farewellInProgress) turnDone = false;
+    if (!farewellInProgress) { turnDone = false; startWait(); }
     dbg('running tools: ' + calls.map((c) => c.name).join(', '));
     const sid = sessionId;
     toolChain = toolChain.then(async () => {
@@ -1575,9 +1600,10 @@ if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}
       }
       if (!ws || sid !== sessionId) return;   // never answer on a newer session's socket
       const answers = functionResponses.filter((r) => !cancelledCalls.has(r.id));
-      if (!answers.length) return;
+      if (!answers.length) { stopWait(); if (curStatus() === 'thinking') setStatus('listening'); return; }
       send({ toolResponse: { functionResponses: answers } });
       dbg('tool response sent');
+      replyDue = true;   // the next audio is the reply to this action
       // An end_conversation tool call does not automatically make Gemini speak.
       // Ask for the farewell only AFTER the function response has been delivered.
       if (farewellInProgress && !farewellRequestSent && calls.some(c=>c.name==='end_conversation')) {
@@ -1620,7 +1646,7 @@ if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}
     try {
       const sc = msg.serverContent;
       if (sc) {
-        if (sc.interrupted && !farewellInProgress) { stopPlayback(); turnDone = true; setStatus('listening'); }
+        if (sc.interrupted && !farewellInProgress) { stopWait(); stopPlayback(); turnDone = true; setStatus('listening'); }
         if (sc.inputTranscription && sc.inputTranscription.text) { activity();
           if (newUserTurn) { uText = ''; aText = ''; newUserTurn = false; }
           uText += sc.inputTranscription.text;
@@ -1634,6 +1660,7 @@ if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}
             if (p.inlineData && p.inlineData.data) { activity();
               if(farewellInProgress && farewellRequestSent){farewellAudioReceived=true;clearTimeout(farewellFinishTimer);}
               turnDone = false;
+              if (replyDue) stopWait();
               // Playback has been unlocked on the user's tap. If a browser later
               // suspends it, resume without delaying or reordering audio chunks.
               if (outCtx && outCtx.state === 'suspended') outCtx.resume().catch(e => console.warn('[voice] audio resume failed', e));
@@ -1643,6 +1670,7 @@ if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}
           }
         }
         if (sc.turnComplete) {
+          if (replyDue) stopWait();
           if(farewellInProgress){if(farewellRequestSent){farewellTurnComplete=true;finishFarewell();}return;}
           if (greetingPending) { greetingPending = false; clearTimeout(greetingTimer); greetingTimer = null; }
           dbg('you said: "' + uText.slice(0, 80) + '" | assistant said: "' + aText.slice(-160) + '"');
