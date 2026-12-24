@@ -66,7 +66,50 @@
   function paintFace() {
     const w = ui.sheet; if (!w) return;
     const s = w.dataset.s, live = (active || starting || s === 'error') && s !== 'idle' && s !== 'ended';
-    w.dataset.f = live ? (s === 'transition' ? 'thinking' : s) : 'ready';
+    w.dataset.f = live ? s : 'ready';
+    if (!fxFrame && (w.dataset.f === 'listening' || w.dataset.f === 'speaking')) fxFrame = requestAnimationFrame(drawVoiceFx);
+  }
+  // Voice-driven effects: runs only while Listening or Speaking.
+  let fxFrame = 0, mouthLevel = 0, mouthPeak = 0, fxLevel = 0, micLevel = 0, outAnalyser = null;
+  const fxSamples = new Uint8Array(512);
+  function wavePath(t, level, amp, phase) {
+    let d = '';
+    for (let i = 0; i <= 72; i++) {
+      const a = i / 72 * Math.PI * 2;
+      const r = 43 + level * (3 + amp * (Math.sin(3 * a + t * 3 + phase) + .6 * Math.sin(5 * a - t * 4 + phase)));
+      d += (i ? 'L' : 'M') + (r * Math.cos(a)).toFixed(1) + ' ' + (r * Math.sin(a)).toFixed(1);
+    }
+    return d + 'Z';
+  }
+  function drawVoiceFx(ms) {
+    fxFrame = 0;
+    const w = ui.sheet, f = w?.dataset.f;
+    if (f !== 'listening' && f !== 'speaking') { fxLevel = micLevel = 0; return; }
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let target = micLevel;
+    if (f === 'speaking' && outAnalyser) {
+      outAnalyser.getByteTimeDomainData(fxSamples);
+      let sum = 0;
+      for (const v of fxSamples) sum += ((v - 128) / 128) ** 2;
+      target = Math.sqrt(sum / fxSamples.length) * 5;
+    }
+    if (f === 'speaking') {
+      // Compare with the recent peak, so the mouth closes in the dips between syllables.
+      mouthPeak = Math.max(target, mouthPeak * .97, .25);
+      const open = still ? .5 : Math.max(0, Math.min(1, (target / mouthPeak - .25) / .7));
+      mouthLevel += (open - mouthLevel) * .35;   // eased, so it does not jitter
+      w.style.setProperty('--jv-mouth', mouthLevel.toFixed(3));
+    } else mouthLevel = 0;
+    micLevel *= .92;
+    target = still ? .3 : Math.max(.15, Math.min(1, target));
+    fxLevel += (target - fxLevel) * (target > fxLevel ? .35 : .12);   // quick rise, soft fall
+    w.style.setProperty('--jv-lvl', fxLevel.toFixed(3));
+    if (f === 'speaking') {
+      const t = still ? 0 : ms / 1000, paths = w.querySelectorAll('.jv-wave path');
+      paths[0]?.setAttribute('d', wavePath(t, fxLevel, 5, 0));
+      paths[1]?.setAttribute('d', wavePath(t, fxLevel, 4, 2));
+    }
+    fxFrame = requestAnimationFrame(drawVoiceFx);
   }
   let readyAnimationTimer = null;
   function playReadyAnimation() {
@@ -168,7 +211,7 @@
     const HA={preparing:'jvTilt 1.6s',ready:'jvLs 2.8s',connecting:'jvTilt .9s',listening:'jvLs 2s',thinking:'jvTh 2.4s',speaking:'jvTalk 1.3s',muted:'jvSh 2.4s',error:'jvEr .45s'};
     // One primary and one matching secondary shade per state; no extra hues.
     const ST={preparing:['#fd4449','#d92f3a'],ready:['#2f8cff','#1644cb'],connecting:['#14e6f0','#0cc0db'],listening:['#19e6a0','#00c788'],thinking:['#b14dff','#7b1fee'],speaking:['#2f8cff','#1c66fb'],muted:['#ffc300','#ffbe04'],error:['#f73140','#c92836']};
-    const OA={connecting:'jvB 1.4s ease-in-out infinite',listening:'jvL 1.8s ease-in-out infinite',thinking:'jvB 1s ease-in-out infinite',speaking:'jvS .55s ease-in-out infinite alternate',muted:'jvB 2s ease-in-out infinite'};
+    const OA={connecting:'jvB 1.4s ease-in-out infinite',thinking:'jvB 1s ease-in-out infinite',muted:'jvB 2s ease-in-out infinite'};
     const style=document.createElement('style');style.textContent=`
 .jv-wrap{position:absolute;right:0;top:50%;width:56px;height:56px;margin-top:-28px;display:flex;align-items:center;opacity:0;visibility:hidden;pointer-events:none;scale:.55;transition:opacity .35s ease,scale .6s cubic-bezier(.22,.8,.25,1),visibility 0s .6s}
 .jv-wrap.show{opacity:1;visibility:visible;pointer-events:auto;scale:1;transition-delay:0s,0s,0s}
@@ -196,13 +239,18 @@
 /* orb rings */
 [data-f=connecting] .jv-orb:before,[data-f=muted] .jv-orb:before{opacity:1;border-style:dashed;animation:jvSpin 3s linear infinite}
 [data-f=connecting] .jv-orb:before{animation-duration:6s}
-/* Preparing breathes softly instead of spinning; retain the compact footprint. */
-[data-f=preparing] .jv-orb{animation:jvPrepareGlow 1s ease-in-out infinite}
-@keyframes jvPrepareGlow{0%,100%{box-shadow:0 0 8px 2px #fd444944,inset 0 1px 2px #ffffff12,inset 0 -6px 12px #0008}50%{box-shadow:0 0 18px 5px #fd444977,inset 0 1px 2px #ffffff12,inset 0 -6px 12px #0008}}
+/* Preparing: charging rings that move inward. */
+[data-f=preparing] .jv-orb:before,[data-f=preparing] .jv-orb:after{animation:jvCharge 1.6s linear infinite}
+[data-f=preparing] .jv-orb:after{animation-delay:-.8s}
+@keyframes jvCharge{0%{transform:scale(1.42);opacity:0}45%{opacity:.95}100%{transform:scale(.96);opacity:0}}
 .jv-wrap:not(.jv-active)[data-f=preparing] .jv-orb{scale:.9}
  [data-f=thinking] .jv-orb:before{opacity:.95;border-color:var(--c2) transparent;animation:jvSpin 1.1s linear infinite}
-[data-f=listening] .jv-orb:before,[data-f=listening] .jv-orb:after,[data-f=speaking] .jv-orb:before,[data-f=speaking] .jv-orb:after{animation:jvRip 2s cubic-bezier(.16,1,.3,1) infinite}
-[data-f=listening] .jv-orb:after,[data-f=speaking] .jv-orb:after{animation-delay:.7s}
+/* Listening: a halo that grows with the user's voice. --jv-lvl (0 to 1) is set by drawVoiceFx. */
+[data-f=listening] .jv-orb:before,[data-f=listening] .jv-orb:after{inset:0;border:0;opacity:1;box-shadow:0 0 0 calc(4px + var(--jv-lvl,0) * 9px) color-mix(in srgb,var(--c2) 40%,transparent)}
+[data-f=listening] .jv-orb:after{box-shadow:0 0 0 calc(8px + var(--jv-lvl,0) * 13px) color-mix(in srgb,var(--c2) 18%,transparent)}
+/* Speaking: a wave ring that follows the assistant's voice. */
+.jv-wave{display:none;position:absolute;left:50%;top:50%;width:166.7%;height:166.7%;transform:translate(-50%,-50%);fill:none;pointer-events:none}
+[data-f=speaking] .jv-wave{display:block}
 [data-f=muted] .jv-orb:after{animation:jvRip 2s ease-out infinite}
 /* ready = slowly rotating blue / cyan / violet / pink ring */
 /* mic, end and status pop out of the orb on open and back into it on close */
@@ -257,8 +305,9 @@
 [data-f=thinking] .pp{animation:jvTk 3s ease-in-out infinite}
 .m3 circle{fill:var(--ac);transform-box:fill-box;transform-origin:center;animation:jvConnectOuter .68s ease-in-out infinite}
 .m3 circle:nth-child(2){animation-name:jvConnectCenter}
-.m5{transform-origin:50px 57px;animation:jvVis .82s ease-in-out infinite}
+.m5{transform-origin:50px 53px;transform:scaleY(calc(.25 + var(--jv-mouth,0) * .72))}
 .mt{transform-origin:50px 57px;transform:scale(.94,.72)}
+/* Speaking mouth: the top lip stays in place and only the bottom opens with the voice. */
 .jv-voices{position:absolute;bottom:calc(100% + 14px);left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(200px,calc(100vw - 24px));max-height:calc(100dvh - 100% - 165px - env(safe-area-inset-bottom,0px));overflow:auto;display:grid;gap:4px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);box-shadow:0 6px 22px #0003;font-weight:600}
 .jv-voices .theme-option{min-height:40px;padding:0 8px;gap:8px}
 .jv-voices .fa-volume-high{color:var(--primary-text)}
@@ -299,14 +348,13 @@
 @keyframes jvMutedEar{from{opacity:.25;filter:drop-shadow(0 0 1px #ff2d5533)}to{opacity:.85;filter:drop-shadow(0 0 3.5px #ff2d55cc)}}
 @keyframes jvWL{0%{opacity:0;transform:none}25%{opacity:.95}100%{opacity:0;transform:translateX(-7px)}}
 @keyframes jvWR{0%{opacity:0;transform:none}25%{opacity:.95}100%{opacity:0;transform:translateX(7px)}}
-@keyframes jvVis{0%,100%{transform:scale(.92,.35)}18%{transform:scale(1,.8)}34%{transform:scale(.95,.5)}49%{transform:scale(1.04,1)}64%{transform:scale(.9,.28)}81%{transform:scale(1,.73)}}
 @media(min-width:641px){.jv-wrap.jv-active{bottom:135px}}
 .jv-paused *,.jv-paused .jv-orb:before,.jv-paused .jv-orb:after,.jv-paused .jv-in:before,.jv-wrap:not(.show) *,.jv-wrap:not(.show) .jv-orb:before,.jv-wrap:not(.show) .jv-orb:after,.jv-wrap:not(.show) .jv-in:before{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.jv-wrap *,.jv-orb:before,.jv-orb:after,.jv-in:before{animation:none!important}}
 `+Object.entries(ST).map(([k,v])=>`[data-f=${k}]{--ac:${v[0]};--c2:${v[1]}}[data-f=${k}] .f-${k}{display:inline}`+(OA[k]?`[data-f=${k}] .jv-orb{animation:${OA[k]}}`:'')+(HA[k]?`[data-f=${k}] .hd{animation:${HA[k]} ease-in-out infinite}`:'')).join('');
     document.head.appendChild(style);
     const wrap=document.createElement('div');wrap.className='jv-wrap';wrap.dataset.s='idle';wrap.dataset.f='ready';wrap.setAttribute('data-html2canvas-ignore','');
-    wrap.innerHTML='<button type="button" class="jv-mute" aria-label="Mute microphone" aria-pressed="false" title="Mute microphone"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button><button type="button" class="jv-orb" aria-label="Start voice assistant"><span class="jv-question" aria-hidden="true">?</span><span class="jv-in" aria-hidden="true">'+ROBOT+'</span></button><button type="button" class="jv-end" aria-label="End voice conversation" title="End conversation"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><div class="jv-state" role="status" aria-live="off"><i class="jv-state-icon fa-solid fa-link" aria-hidden="true"></i><span class="jv-state-label" style="font-size:12px">Connecting</span><span class="jv-state-dots" aria-hidden="true"><b></b><b></b><b></b></span></div>';
+    wrap.innerHTML='<button type="button" class="jv-mute" aria-label="Mute microphone" aria-pressed="false" title="Mute microphone"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button><button type="button" class="jv-orb" aria-label="Start voice assistant"><span class="jv-question" aria-hidden="true">?</span><svg class="jv-wave" viewBox="-60 -60 120 120" aria-hidden="true"><path stroke="#1c66fb" stroke-width="3"/><path stroke="#14e6f0" stroke-width="2" opacity=".75"/></svg><span class="jv-in" aria-hidden="true">'+ROBOT+'</span></button><button type="button" class="jv-end" aria-label="End voice conversation" title="End conversation"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><div class="jv-state" role="status" aria-live="off"><i class="jv-state-icon fa-solid fa-link" aria-hidden="true"></i><span class="jv-state-label" style="font-size:12px">Connecting</span><span class="jv-state-dots" aria-hidden="true"><b></b><b></b><b></b></span></div>';
     (document.getElementById('navDock')||document.body).appendChild(wrap);
     const screenGlow=document.createElement('div');
     screenGlow.className='jv-screen-glow';
@@ -439,12 +487,9 @@
       setStatus(lastUnmutedStatus === 'speaking' && sources.size ? 'speaking' : 'listening');
     }
   }
-  let transitionTimer=null;
-  let settledVoiceState='idle';
-  let pendingVoiceState=null;
   function updateVoiceStatusLabel(s){
     const state=ui.sheet?.querySelector('.jv-state');if(!state)return;
-    const labels={preparing:['Preparing','fa-hourglass-half fa-flip'],connecting:['Connecting','fa-link'],listening:['Listening','fa-microphone'],thinking:['Thinking','fa-brain'],transition:['Thinking','fa-brain'],speaking:['Speaking','fa-volume-high'],muted:['Muted','fa-microphone-slash'],error:['Error','fa-triangle-exclamation']};
+    const labels={preparing:['Preparing','fa-hourglass-half fa-flip'],connecting:['Connecting','fa-link'],listening:['Listening','fa-microphone'],thinking:['Thinking','fa-brain'],speaking:['Speaking','fa-volume-high'],muted:['Muted','fa-microphone-slash'],error:['Error','fa-triangle-exclamation']};
     const item=labels[s]||['','fa-circle'];
     state.querySelector('.jv-state-label').textContent=item[0];
     state.querySelector('.jv-state-icon').className='jv-state-icon fa-solid '+item[1];
@@ -463,32 +508,7 @@
   function setStatus(s){
     if(!ui.sheet)return;
     if(muted && s!=='idle'&&s!=='ended'&&s!=='error')s='muted';
-    // Purple is a brief 500ms bridge, never the persistent listening state.
-    if(s==='listening'||s==='speaking'){
-      if(pendingVoiceState===s)return; // Repeated PCM packets must not restart the bridge.
-      if(pendingVoiceState!==null){
-        pendingVoiceState=s;
-        if(s===settledVoiceState){clearTimeout(transitionTimer);transitionTimer=null;pendingVoiceState=null;}
-        else return;
-      }else if((settledVoiceState==='listening'&&s==='speaking')||
-               (settledVoiceState==='speaking'&&s==='listening')){
-        pendingVoiceState=s;
-        ui.sheet.dataset.s='transition';
-        transitionTimer=setTimeout(()=>{
-          transitionTimer=null;
-          const target=pendingVoiceState;pendingVoiceState=null;
-          if(!target||!ui.sheet)return;
-          settledVoiceState=target;
-          ui.sheet.dataset.s=target;
-          updateVoiceStatusLabel(target);paintFace();
-        },500);
-      }
-      if(pendingVoiceState===null){settledVoiceState=s;ui.sheet.dataset.s=s;}
-    }else{
-      clearTimeout(transitionTimer);transitionTimer=null;pendingVoiceState=null;
-      settledVoiceState=s;
-      ui.sheet.dataset.s=s;
-    }
+    ui.sheet.dataset.s=s;
     updateVoiceStatusLabel(ui.sheet.dataset.s);
     ui.screenGlow?.classList.toggle('on',!!(active||starting));
     setActiveLayout(!!(active||starting));
@@ -535,7 +555,6 @@
     clearTimeout(farewellTimer);
     farewellTimer=setTimeout(()=>stopSession('idle'),15000);
     turnDone=false;
-    setStatus('thinking');
   }
 
   /* ===================================================================
@@ -567,6 +586,7 @@
     let sum=0;for(let i=0;i<f32.length;i+=8)sum+=f32[i]*f32[i];
     const rms=Math.sqrt(sum/Math.ceil(f32.length/8));
     if(rms>.025)activity();
+    micLevel=Math.max(micLevel,Math.min(1,rms*8));
     const down = downsampleTo16k(f32, rate);
     const pcm = new Int16Array(down.length);
     for (let i = 0; i < down.length; i++) {
@@ -642,7 +662,12 @@ if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}
     }
     const s = outCtx.createBufferSource();
     s.buffer = buf;
-    s.connect(outCtx.destination);
+    if (!outAnalyser || outAnalyser.context !== outCtx) {
+      outAnalyser = outCtx.createAnalyser();
+      outAnalyser.fftSize = 512;
+      outAnalyser.connect(outCtx.destination);
+    }
+    s.connect(outAnalyser);
     const t = Math.max(nextPlayTime, outCtx.currentTime);
     s.start(t);
     nextPlayTime = t + buf.duration;
@@ -1538,7 +1563,7 @@ if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}
   function dispatchCalls(calls) {
     if (!calls || !calls.length) return;
     activity();
-    if (!farewellInProgress) { turnDone = false; setStatus('thinking'); }
+    if (!farewellInProgress) turnDone = false;
     dbg('running tools: ' + calls.map((c) => c.name).join(', '));
     const sid = sessionId;
     toolChain = toolChain.then(async () => {
