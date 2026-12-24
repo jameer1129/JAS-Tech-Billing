@@ -287,18 +287,14 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 ::view-transition-group(root) { animation:none }
 ::view-transition-old(root),::view-transition-new(root) { animation:none;mix-blend-mode:normal;height:auto }
 html[data-nav=forward]::view-transition-new(root) { animation:page-in var(--page-move) both }
-html[data-nav=forward]::view-transition-old(root) { animation:page-under var(--page-move) both }
-html[data-nav=back]::view-transition-old(root) { animation:page-in .3s cubic-bezier(.75,0,.75,.2) reverse both;z-index:1 }
-html[data-nav=back]::view-transition-new(root) { animation:page-under .3s cubic-bezier(.75,0,.75,.2) reverse both }
+html[data-nav=back]::view-transition-old(root) { animation:page-in .2s linear reverse both;z-index:1 }
 @keyframes page-in { from { transform:translateX(100%) } }
-@keyframes page-under { to { transform:translateX(-22%) } }
 /* large screens: a short glide with a fade feels calmer than crossing the whole width */
 @media (min-width:900px) {
   @keyframes page-in { from { transform:translateX(64px);opacity:0 } }
-  @keyframes page-under { to { opacity:.6 } }
   .gallery { position:sticky;top:90px;align-self:start }
 }
-:root { --page-move:.3s cubic-bezier(.25,.8,.25,1) }
+:root { --page-move:.22s cubic-bezier(.3,.3,.4,1) }
 html { overflow-anchor:none }
 .bar .search:focus-within { box-shadow:0 0 0 4px #ffffff59,0 10px 24px rgba(0,12,48,.34) }
 .search-icon { flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#0b3bb5,var(--primary)) }
