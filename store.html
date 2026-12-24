@@ -51,7 +51,7 @@ a { color:inherit }
 .main { width:100%;flex:1;padding-top:24px;padding-bottom:24px;margin:0 auto }
 body:has(.footer[hidden]) .main { padding-bottom:0 }
 .search { display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:0 14px;color:var(--muted);box-shadow:0 4px 16px rgba(16,27,53,.1);transition:border-color .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s cubic-bezier(.2,.8,.2,1) }
-.bar .search { flex:1;min-width:0;max-width:560px;margin-left:auto;height:46px;padding:0 8px 0 6px;gap:10px;border:1px solid #fff;box-shadow:0 6px 18px rgba(0,12,48,.28);transition:height var(--page-move),margin var(--page-move),border-width var(--page-move),opacity var(--page-move),transform var(--page-move),box-shadow .2s,visibility var(--page-move) }
+.bar .search { flex:1;min-width:0;max-width:560px;margin-left:auto;height:46px;padding:0 8px 0 6px;gap:10px;border:1px solid #fff;box-shadow:0 6px 18px rgba(0,12,48,.28);transition:box-shadow .2s }
 .bar .search button:focus-visible { outline-color:var(--primary) }
 .search input { border:0;background:none;min-width:0;flex:1;height:44px;outline:none;color:var(--text) }
 .categories { display:grid;gap:10px;padding:0 0 16px;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible }
@@ -59,9 +59,9 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .list-head,.view-head { display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px }
 .list-head h1,.view-head h1 { font-size:21px;letter-spacing:-.5px }
 .view-head>div:first-child { display:flex;align-items:center;gap:8px }
-.grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px }
+.grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px }
 .card { border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative;min-width:0;background:var(--surface);box-shadow:var(--shadow);transition:border-color .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s cubic-bezier(.2,.8,.2,1),transform .22s cubic-bezier(.2,.8,.2,1) }
-.card:not([aria-hidden]) { display:grid;grid-template-columns:minmax(0,1fr);animation:card-in .32s cubic-bezier(.2,.8,.2,1) backwards }
+.card:not([aria-hidden]) { display:grid;grid-template-columns:minmax(0,1fr) }
 .card>a { display:block;text-decoration:none;grid-area:1/1 }
 .card .heart { grid-area:1/1;align-self:end;justify-self:end;margin:0 6px 3px 0;z-index:1;width:32px;height:32px;font-size:14px;transition:transform .2s cubic-bezier(.2,.8,.2,1),color .15s }
 .card-body>:last-child,.card-body .stock { padding-right:30px;overflow-wrap:anywhere }
@@ -79,7 +79,7 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .btn { border:0;border-radius:999px;min-height:48px;padding:12px 20px;font-size:15px;line-height:1.4;font-weight:600;background:var(--primary);color:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .15s cubic-bezier(.2,.8,.2,1),opacity .15s,background .2s,box-shadow .2s,border-color .2s,color .2s }
 .btn.secondary { background:var(--surface);color:var(--primary);border:1px solid var(--line) }
 .btn.explore { background:var(--surface);color:var(--primary);width:100%;border:1px solid var(--primary) }
-.state { text-align:center;padding:48px 12px;display:grid;justify-items:center;gap:12px;color:var(--muted);animation:fade-in .25s cubic-bezier(.2,.8,.2,1) }
+.state { text-align:center;padding:48px 12px;display:grid;justify-items:center;gap:12px;color:var(--muted);}
 .state>.ui-icon { font-size:44px;color:var(--muted) }
 .state h2 { font-size:17px;color:var(--text) }
 .detail { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px }
@@ -124,7 +124,7 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .spec { display:flex;align-items:flex-start;gap:10px }
 .spec .vector,.spec .ui-icon { margin-top:4px;color:var(--primary) }
 .wish-list { display:flex;flex-direction:column;gap:12px }
-.wish-row { display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow);animation:card-in .32s cubic-bezier(.2,.8,.2,1) both;transition:border-color .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s cubic-bezier(.2,.8,.2,1),transform .22s cubic-bezier(.2,.8,.2,1) }
+.wish-row { display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow);transition:border-color .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s cubic-bezier(.2,.8,.2,1),transform .22s cubic-bezier(.2,.8,.2,1) }
 .wish-row>a { text-decoration:none }
 .wish-row .photo { width:96px;flex:none;border:1px solid var(--line);border-radius:12px;overflow:hidden }
 .wish-row .copy { flex:1;min-width:0;display:grid;gap:6px;text-decoration:none;overflow-wrap:anywhere }
@@ -172,9 +172,7 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .sort-menu summary::-webkit-details-marker { display:none }
 .sort-menu summary .chevron-down { font-size:10px;color:var(--muted);transition:transform .18s }
 .sort-menu[open] summary .chevron-down { transform:rotate(180deg) }
-.sort-options { position:absolute;right:0;top:calc(100% + 7px);width:160px;max-width:calc(100vw - 32px);padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow-pop);animation:fade-in .15s ease }
-.sort-menu::details-content { opacity:0;transition:opacity .18s,content-visibility .18s allow-discrete }
-.sort-menu[open]::details-content { opacity:1 }
+.sort-options { position:absolute;right:0;top:calc(100% + 7px);width:160px;max-width:calc(100vw - 32px);padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow-pop) }
 .sort-options button { display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:0;background:var(--surface);padding:11px 10px;border-radius:8px;font-size:13px;color:var(--text);font-weight:600;transition:background .12s ease,transform .12s }
 .sort-options button[aria-pressed=true] { background:rgba(1,37,135,.06);color:var(--primary);font-weight:600 }
 .sort-options button i { visibility:hidden }
@@ -198,15 +196,13 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .categories .chip.active .vector,.categories .chip.active i { color:#fff }
 .categories .chip:active:not(.active) { transform:scale(.96) }
 .categories .sk-chip { width:auto;height:90px;border-radius:16px }
-.category-error { grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow);animation:fade-in .2s ease-out }
+.category-error { grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow) }
 .category-error>i { font-size:22px;color:var(--primary);flex:none }
 .category-error>div { flex:1;min-width:0 }
 .category-error strong { font-size:13px;color:var(--text) }
 .category-error p { font-size:12px;color:var(--muted);margin-top:3px }
 .category-error .btn { min-height:44px;padding:10px 14px;font-size:14px;flex:none }
 .bar .count { right:-4px;top:-4px;min-width:18px;height:18px;font-size:10px;font-weight:700;background:var(--danger);color:#fff;border:2px solid #fff }
-#wishCount.count-pop { animation:count-pop .3s cubic-bezier(.2,.8,.2,1) }
-@keyframes count-pop { 0% { transform:scale(.65) } 60% { transform:scale(1.2) } 100% { transform:scale(1) } }
 .categories .chip.active:hover { background:var(--primary);border-color:var(--primary);color:var(--surface) }
 .btn[data-action="browse"] { background:var(--surface);border:1px solid var(--primary);color:var(--primary) }
 @keyframes shimmer {
@@ -216,7 +212,6 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
   to { transform:rotate(360deg) }
 }
 @media (max-width:900px) {
-  .grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .detail { gap:22px }
 }
 @media (max-width:600px) {
@@ -252,7 +247,7 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
   .brand strong { line-height:20px;margin-bottom:3px }
   .brand small { display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
   .bar .search { order:3;flex:1 0 100%;max-width:none;margin-top:12px }
-  body:has(#home[hidden]) .bar .search { height:0;margin-top:0;border-width:0;overflow:hidden }}
+}
 @media (max-width:340px) {
   .brand strong { font-size:16px;letter-spacing:1px }
 }
@@ -282,64 +277,35 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 @media (min-width:1100px) {
   .categories { grid-template-columns:repeat(9,minmax(0,1fr)) }
 }
-/* Lightweight interaction motion */
-@keyframes fade-in { from { opacity:0 } to { opacity:1 } }
-@keyframes rise-in { from { opacity:0;transform:translateY(8px) } to { opacity:1;transform:translateY(0) } }
-@keyframes toast-in { from { opacity:0;transform:translate(-50%,10px) } to { opacity:1;transform:translate(-50%,0) } }
-@keyframes card-in { from { opacity:0;transform:translateY(10px) scale(.98) } to { opacity:1;transform:translateY(0) scale(1) } }
-@keyframes soft-pop { 0% { transform:scale(1) } 40% { transform:scale(1.12) } 70% { transform:scale(.96) } 100% { transform:scale(1) } }
-.card:not([aria-hidden]):nth-child(1) { animation-delay:0ms }
-.card:not([aria-hidden]):nth-child(2) { animation-delay:30ms }
-.card:not([aria-hidden]):nth-child(3) { animation-delay:60ms }
-.card:not([aria-hidden]):nth-child(4) { animation-delay:90ms }
-.card:not([aria-hidden]):nth-child(5) { animation-delay:120ms }
-.card:not([aria-hidden]):nth-child(6) { animation-delay:150ms }
-.card:not([aria-hidden]):nth-child(7) { animation-delay:180ms }
-.card:not([aria-hidden]):nth-child(8) { animation-delay:210ms }
-.card:not([aria-hidden]):nth-child(9) { animation-delay:240ms }
-.card:not([aria-hidden]):nth-child(10) { animation-delay:270ms }
-.card:not([aria-hidden]):nth-child(11) { animation-delay:300ms }
-.card:not([aria-hidden]):nth-child(12) { animation-delay:330ms }
-/* product page and wishlist: slide in from the right, slide out to the right */
-.main { overflow-x:clip }
-:root { --page-move:.32s cubic-bezier(.25,.8,.25,1) } /* one timing for the search bar and the page slide */
-.slide-in { animation:slide-in var(--page-move) }
-/* the closing page moves inside the same centred column as the opening one, not across the whole screen */
-.view-ghost { position:fixed;left:0;right:0;max-width:1200px;margin:auto;overflow:hidden;z-index:8;pointer-events:none }
-.view-ghost>.shell { min-height:100vh;background:var(--bg);animation:slide-out var(--page-move) forwards }
-.view-ghost>.shell * { animation:none!important;transition:none!important }
-@keyframes slide-in { from { transform:translateX(100%) } to { transform:translateX(0) } }
-@keyframes slide-out { from { transform:translateX(0) } to { transform:translateX(100%) } }
-.gallery-main img.loaded { animation:fade-in .22s cubic-bezier(.2,.8,.2,1) }
-[data-heart].heart-pop i { animation:count-pop .28s cubic-bezier(.2,.8,.2,1) }
-.categories .chip.new-chip { animation:rise-in .24s cubic-bezier(.2,.8,.2,1) }
-#clearSearch:not([hidden]) { animation:fade-in .15s cubic-bezier(.2,.8,.2,1) }
-.footer .links a:active { transform:scale(.95) }
-.toast:not([hidden]) { animation:toast-in .22s cubic-bezier(.2,.8,.2,1) }
-.toast.leaving { opacity:0;transform:translate(-50%,8px);transition:opacity .2s cubic-bezier(.2,.8,.2,1),transform .2s cubic-bezier(.2,.8,.2,1) }
-.gallery-main:active { transform:scale(.99) }
-.info > * { animation:fade-in .28s cubic-bezier(.2,.8,.2,1) both }
-.info > *:nth-child(1) { animation-delay:40ms }
-.info > *:nth-child(2) { animation-delay:70ms }
-.info > *:nth-child(3) { animation-delay:100ms }
-.info > *:nth-child(4) { animation-delay:130ms }
-.info > *:nth-child(5) { animation-delay:160ms }
-.info > *:nth-child(6) { animation-delay:190ms }
-.info > *:nth-child(7) { animation-delay:220ms }
-.info > *:nth-child(8) { animation-delay:250ms }
-.view-head { animation:fade-in .2s cubic-bezier(.2,.8,.2,1) }
+/* motion */
+@keyframes toast-in { from { opacity:0;transform:translate(-50%,10px) } }
+.toast:not([hidden]) { animation:toast-in .22s ease-out }
+.toast.leaving { opacity:0;transform:translate(-50%,8px);transition:opacity .2s,transform .2s }
+.footer .links a:active,.gallery-main:active { transform:scale(.98) }
 .back-top[hidden] { opacity:0;transform:translateY(14px) }
-#wishOpen.wish-bounce { animation:soft-pop .38s cubic-bezier(.2,.8,.2,1) }
-.footer { position:relative;z-index:9 } /* stays put while only the middle slides */
+/* page change: the whole screen (header included) moves as one */
+::view-transition-group(root) { animation:none }
+::view-transition-old(root),::view-transition-new(root) { animation:none;mix-blend-mode:normal;height:auto }
+html[data-nav=forward]::view-transition-new(root) { animation:page-in var(--page-move) both }
+html[data-nav=forward]::view-transition-old(root) { animation:page-under var(--page-move) both }
+html[data-nav=back]::view-transition-old(root) { animation:page-in .3s cubic-bezier(.75,0,.75,.2) reverse both;z-index:1 }
+html[data-nav=back]::view-transition-new(root) { animation:page-under .3s cubic-bezier(.75,0,.75,.2) reverse both }
+@keyframes page-in { from { transform:translateX(100%) } }
+@keyframes page-under { to { transform:translateX(-22%) } }
+/* large screens: a short glide with a fade feels calmer than crossing the whole width */
+@media (min-width:900px) {
+  @keyframes page-in { from { transform:translateX(64px);opacity:0 } }
+  @keyframes page-under { to { opacity:.6 } }
+  .gallery { position:sticky;top:90px;align-self:start }
+}
+:root { --page-move:.3s cubic-bezier(.25,.8,.25,1) }
 html { overflow-anchor:none }
 .bar .search:focus-within { box-shadow:0 0 0 4px #ffffff59,0 10px 24px rgba(0,12,48,.34) }
-.search-icon { flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#0b3bb5,var(--primary));transition:transform .28s cubic-bezier(.3,1.6,.5,1) }
-.search:focus-within .search-icon { transform:rotate(-12deg) scale(1.06) }
+.search-icon { flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#0b3bb5,var(--primary)) }
 .bar .search input { font-size:16px;text-overflow:ellipsis }
 .bar .search input::placeholder { color:#6b7286 }
 .bar .search #clearSearch { flex:none;width:32px;height:32px;border:0;border-radius:50%;background:var(--primary-soft);color:var(--primary) }
 .bar .search #clearSearch[hidden] { display:none }
-body:has(#home[hidden]) .bar .search { opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-10px) scale(.96) }
 .brand small::before { content:"";display:inline-block;width:14px;height:2px;margin-right:6px;vertical-align:middle;border-radius:2px;background:#8fc0ff }
 .bar #wishOpen:has(.count:not([hidden])) i { font-weight:900;color:var(--danger) }
 /* cards: equal layout with or without a price; price and stock sit at the bottom */
@@ -375,8 +341,8 @@ body:has(#home[hidden]) .bar .search { opacity:0;visibility:hidden;pointer-event
 .list-head { flex-wrap:wrap }
 .list-head h1 { flex:none;max-width:100% }
 .list-tools { flex-wrap:wrap;max-width:100% }
-html.opening-product .bar .search { opacity:0;visibility:hidden;pointer-events:none;transition:none }
-@media (max-width:700px) { html.opening-product .bar .search { height:0;margin-top:0;border-width:0;overflow:hidden } }
+/* search bar belongs to home only; also before the app has loaded a shared product link */
+html.opening-product #home,html.opening-product .bar .search,body:has(#home[hidden]) .bar .search { display:none }
 </style>
 </head>
 <body>
@@ -506,6 +472,7 @@ const PRICE_LIMIT = 10000000; // 1 crore
 let minPrice = 0, maxPrice = null; // null = no upper limit
 const priceActive = () => sortMode !== 'request' && (minPrice > 0 || maxPrice != null);
 let db, config, phone = '', cats = [], cat = '', rows = [], offsets = [0, 0], hasMore = false, busy = false, seq = 0, viewSeq = 0, homeReady = false, catReady = false, current = null, imageIndex = 0, searchTimer, toastTimer, bootPromise, view = 'home';
+const known = new Map(); // product data already shown on cards
 const details = new Map(), signed = new Map(), signing = new Map();
 let saved = new Set();
 try {
@@ -515,7 +482,6 @@ try {
 }
 catch { }
 const motion = (el, frames) => { if (el?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate(frames, { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
-document.addEventListener('animationend', e => { if (e.target.matches('.card')) e.target.style.animation = 'none'; });
 function toast(t) {
     const el = $('toast'); clearTimeout(toastTimer); el.classList.remove('leaving');
     el.textContent = t; el.hidden = false;
@@ -543,7 +509,7 @@ function stateIcon(title) {
     return `<i class="ui-icon fa-solid fa-${name}" aria-hidden="true"></i>`;
 }
 function state(title, msg = '', action = '', label = 'Retry') { return `<div class="state">${stateIcon(title)}<h2>${esc(title)}</h2>${msg ? `<p>${esc(msg)}</p>` : ''}${action ? `<button class="btn secondary" data-action="${action}">${action.startsWith('retry-') ? '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> ' : ''}${esc(label)}</button>` : ''}</div>`; }
-function card(p) { return `<article class="card">${heart(p.id)}<a href="${esc(productURL(p.id))}" data-product="${esc(p.id)}">${photo(p.images?.[0], p.name)}<div class="card-body"><h2>${esc(p.name)}</h2>${p.short_description ? `<p class="short">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}</div></a></article>`; }
+function card(p) { known.set(p.id, p); return `<article class="card">${heart(p.id)}<a href="${esc(productURL(p.id))}" data-product="${esc(p.id)}">${photo(p.images?.[0], p.name)}<div class="card-body"><h2>${esc(p.name)}</h2>${p.short_description ? `<p class="short">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}</div></a></article>`; }
 async function signPaths(paths) { const unique = [...new Set(paths.filter(Boolean))]; const need = unique.filter(p => !(signed.get(p)?.exp > Date.now()) && !signing.has(p)); if (need.length) {
     const task = (async () => { const { data, error } = await db.storage.from(BUCKET).createSignedUrls(need, TTL); if (error)
         throw error; for (const d of data || [])
@@ -635,8 +601,7 @@ async function loadCats() {
 let allCats = false;
 const tabletCats = matchMedia("(min-width:700px) and (width < 1100px)");
 tabletCats.addEventListener("change", () => { if (catReady) renderCats(); });
-function renderCats(animate = false) {
-    const previous = new Set([...$('categories').querySelectorAll('[data-cat]')].map(b => b.dataset.cat));
+function renderCats() {
     const list = [{ id: '', name: 'All' }, ...cats];
     const limit = tabletCats.matches ? 10 : 9;
     const long = list.length > limit;
@@ -647,7 +612,6 @@ function renderCats(animate = false) {
     const tiles = shown.map(categoryTile);
     if (long) tiles.push(`<button class="chip" data-action="more-cats" aria-expanded="${allCats}"><i class="fa-solid fa-${allCats ? 'chevron-up' : 'ellipsis'}" aria-hidden="true"></i><span>${allCats ? 'Less' : 'More'}</span></button>`);
     $('categories').innerHTML = tiles.join('');
-    if (animate) $('categories').querySelectorAll('[data-cat]').forEach(b => { if (!previous.has(b.dataset.cat)) b.classList.add('new-chip'); });
     $('listTitle').textContent = cat ? active?.name || 'Products' : 'All Products';
 }
 function query() { let q = db.from('store_products').select(COLS).eq('is_visible', true); if (cat)
@@ -751,33 +715,31 @@ window.addEventListener('scroll', onViewportChange, { passive: true });
 window.addEventListener('resize', onViewportChange, { passive: true });
 function show(v) { closeSortMenu(); view = v; for (const id of ['home', 'detail', 'wishlist'])
     $(id).hidden = id !== v; document.documentElement.classList.remove('opening-product'); updateFooter(); updateBackTop(); }
-let openingView = false; // true when the person opens a page, false when going back
-function slideViews(next) {
-    const forward = openingView; openingView = false;
-    if (next === view || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    document.querySelector('.view-ghost')?.remove();
-    if (forward && next !== 'home') {
-        const page = $(next);
-        page.classList.add('slide-in');
-        page.addEventListener('animationend', function done(e) { if (e.target === page) { page.classList.remove('slide-in'); page.removeEventListener('animationend', done); } });
-    } else if (view !== 'home') { // going back: a copy of the closing page slides away over the previous one
-        const old = $(view), ghost = document.createElement('div'), inner = document.createElement('div');
-        ghost.className = 'view-ghost';
-        ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
-        ghost.style.top = `${old.getBoundingClientRect().top}px`;
-        inner.className = 'shell';
-        const copy = old.cloneNode(true); copy.classList.remove('slide-in');
-        inner.append(copy); ghost.append(inner); document.body.append(ghost);
-        // keep the closing page just under the header while the search bar grows back
-        const bar = document.querySelector('.bar'), gap = old.getBoundingClientRect().top - bar.getBoundingClientRect().bottom, started = performance.now();
-        (function follow(now) {
-            if (!ghost.isConnected) return;
-            if (now - started > 340) { ghost.remove(); return; }
-            ghost.style.top = `${bar.getBoundingClientRect().bottom + gap}px`;
-            requestAnimationFrame(follow);
-        })(started);
+let openingView = false, started = false; // openingView: true when a page is opened, false when going back
+// draw what is already known at once, so the new page never slides in blank
+function paint(v, s) {
+    show(v);
+    if (v === 'detail') {
+        const p = details.get(s.id) || known.get(s.id);
+        if (p) { current = p; imageIndex = s.imageIndex || 0; renderDetail(); }
+        else $('detail').innerHTML = detailSkeleton();
+    } else if (v === 'wishlist') {
+        const have = new Set(wishRows.map(p => p.id));
+        if (saved.size && [...saved].every(id => have.has(id))) renderWishlist();
+        else $('wishlist').innerHTML = wishSkeleton();
     }
+    window.scrollTo({ top: s.scroll || 0, behavior: 'instant' });
 }
+async function changeView(v, s, browserAnimated) {
+    const forward = openingView; openingView = false;
+    const animate = started && v !== view && !browserAnimated && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    started = true;
+    if (!animate) return paint(v, s);
+    document.documentElement.dataset.nav = forward && v !== 'home' ? 'forward' : 'back';
+    await document.startViewTransition(() => paint(v, s)).updateCallbackDone;
+}
+const detailSkeleton = () => head('Product Details') + `<div class="detail"><div class="gallery"><div class="skeleton sk-photo"></div></div><div>${'<div class="skeleton sk-line"></div>'.repeat(6)}</div></div>`;
+const wishSkeleton = () => head('Wishlist') + `<div class="wish-list">${'<div class="wish-row" aria-hidden="true"><div class="skeleton photo"></div><div class="copy"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div></div>'.repeat(Math.min(saved.size || 1, 4))}</div>`;
 function entry(v, id = null, extra = {}) { return { jasStore: true, view: v, id, scroll: 0, ...extra }; }
 function saveScroll() { if (history.state?.jasStore)
     history.replaceState({ ...history.state, scroll: window.scrollY }, ''); }
@@ -796,12 +758,9 @@ else {
     route();
 } }
 function head(title, extra = '') { return `<div class="view-head"><div><button class="icon-btn" data-action="back" aria-label="Back"><i class="ui-icon arrow-left fa-solid fa-arrow-left" aria-hidden="true"></i></button><h1>${title}</h1></div><div class="actions">${extra}</div></div>`; }
-async function route() { const token = ++viewSeq; const s = history.state || entry('home'); const v = s.view || 'home'; restoringScroll = true;
-    slideViews(v); // before scrolling, so the closing page is copied where it is on screen
-    // Reset before switching to a shorter view; restore catalogue scroll after loading.
-    if (v !== 'home')
-        window.scrollTo({ top: 0, behavior: 'instant' });
-    show(v);
+async function route(browserAnimated) { const token = ++viewSeq; const s = history.state || entry('home'); const v = s.view || 'home'; restoringScroll = true;
+    await changeView(v, s, browserAnimated === true);
+    if (token !== viewSeq) return;
     $('main').setAttribute('aria-busy', 'true'); try {
     await boot();
     document.body.classList.remove('failed');
@@ -821,7 +780,7 @@ async function route() { const token = ++viewSeq; const s = history.state || ent
     if (token === viewSeq)
         requestAnimationFrame(() => {
             if (token !== viewSeq) return;
-            window.scrollTo({ top: s.scroll || 0, behavior: 'instant' });
+            if (v === 'home') window.scrollTo({ top: s.scroll || 0, behavior: 'instant' });
             restoringScroll = false;
             updateBackTop();
             checkMore();
@@ -844,7 +803,8 @@ finally {
     if (token === viewSeq)
         $('main').setAttribute('aria-busy', 'false');
 } }
-async function loadDetail(id, token) { $('detail').innerHTML = head('Product Details') + `<div class="detail"><div class="gallery"><div class="skeleton sk-photo"></div></div><div>${'<div class="skeleton sk-line"></div>'.repeat(6)}</div></div>`; current = null; if (!uuid(id)) {
+async function loadDetail(id, token) { if (current?.id !== id) current = null;
+ if (!uuid(id)) {
     $('detail').innerHTML = head('Product Details') + state('This product is no longer available.', '', 'browse', 'Browse Products');
     return;
 } try {
@@ -863,13 +823,15 @@ async function loadDetail(id, token) { $('detail').innerHTML = head('Product Det
         $('detail').innerHTML = head('Product Details') + state('This product is no longer available.', '', 'browse', 'Browse Products');
         return;
     }
+    const gallery = current?.id === p.id && $('detail').querySelector('.gallery');
     current = p;
     imageIndex = history.state?.imageIndex || 0;
     renderDetail();
+    if (gallery) $('detail').querySelector('.gallery').replaceWith(gallery); // photos already on screen don't reload
 }
 catch {
     if (token === viewSeq)
-        $('detail').innerHTML = head('Product Details') + state('Unable to load product.', 'Please check your connection.', 'retry-route');
+        current = null, $('detail').innerHTML = head('Product Details') + state('Unable to load product.', 'Please check your connection.', 'retry-route');
 } }
 function blocks(p) {
     return (Array.isArray(p.description) ? p.description : []).map(b => {
@@ -894,7 +856,7 @@ function references(p) {
 function imageCounter(count) { return count > 1 ? `<span class="image-counter">${imageIndex + 1} / ${count}</span>` : ''; }
 function renderDetail() { const p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="category-label">${icon(p.store_categories.icon?.name)}${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec warranty"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}${references(p)}<button class="btn explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); }
 let wishRows = [];
-async function loadWishlist(token) { $('wishlist').innerHTML = head('Wishlist') + `<div class="grid">${skeleton(4)}</div>`; try {
+async function loadWishlist(token) { const shown = $('wishlist').querySelector('.wish-row:not([aria-hidden])') ? JSON.stringify(wishRows.filter(p => saved.has(p.id))) : ''; try {
     const ids = [...saved];
     let all = [];
     for (let i = 0; i < ids.length; i += 50)
@@ -909,15 +871,16 @@ async function loadWishlist(token) { $('wishlist').innerHTML = head('Wishlist') 
         toast('Unavailable products removed from wishlist.');
     }
     wishRows = [...saved].map(id => map.get(id)).filter(Boolean);
-    renderWishlist();
+    wishRows.forEach(p => known.set(p.id, p));
+    if (!shown || shown !== JSON.stringify(wishRows)) renderWishlist();
 }
 catch {
-    if (token === viewSeq)
+    if (token === viewSeq && !shown)
         $('wishlist').innerHTML = head('Wishlist') + state('Unable to load wishlist.', 'Your saved products are safe.', 'retry-route');
 } }
 function renderWishlist() {
     const list = wishRows.filter(p => saved.has(p.id));
-    const rows = list.map((p, i) => `<article class="wish-row" style="animation-delay:${Math.min(i, 8) * 40}ms"><a href="${esc(productURL(p.id))}" data-product="${p.id}">${photo(p.images?.[0], p.name)}</a><a class="copy" href="${esc(productURL(p.id))}" data-product="${p.id}"><h2>${esc(p.name)}</h2>${p.short_description ? `<p class="short">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}</a>${heart(p.id)}</article>`).join('');
+    const rows = list.map((p, i) => `<article class="wish-row"><a href="${esc(productURL(p.id))}" data-product="${p.id}">${photo(p.images?.[0], p.name)}</a><a class="copy" href="${esc(productURL(p.id))}" data-product="${p.id}"><h2>${esc(p.name)}</h2>${p.short_description ? `<p class="short">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}</a>${heart(p.id)}</article>`).join('');
     $('wishlist').innerHTML = head('Wishlist', list.length ? '<button class="btn secondary" data-action="clear-wish">Clear all</button>' : '') + (list.length
         ? `<p class="wish-count-label"><i class="ui-icon fa-solid fa-heart" aria-hidden="true" style="color:var(--danger)"></i><span><strong>${list.length}</strong> saved product${list.length === 1 ? '' : 's'}</span></p><div class="wish-list">${rows}</div><div class="wish-summary"><div class="total"${priced(list) ? '' : ' hidden'}><span>Estimated total</span><span>${money(sum(list))}</span></div><button class="btn chat" data-action="chat-all"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Enquire All on WhatsApp</button><button class="btn explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div>`
         : state('Your wishlist is empty.', 'Save products you like and enquire together.', 'browse', 'Explore Products'));
@@ -1063,16 +1026,6 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-hear
     const adding = !saved.has(id);
     adding ? saved.add(id) : saved.delete(id);
     persist();
-    const button = $('wishOpen'), count = $('wishCount');
-    button.classList.remove('wish-bounce');
-    count.classList.remove('count-pop');
-    if (adding) {
-        void button.offsetWidth;
-        button.classList.add('wish-bounce');
-        b.classList.remove('heart-pop'); void b.offsetWidth; b.classList.add('heart-pop');
-        b.firstElementChild.addEventListener('animationend', () => b.classList.remove('heart-pop'), { once: true });
-        count.classList.add('count-pop');
-    }
     const row = view === 'wishlist' && b.closest('.wish-row');
     if (row) removeWishRow(row);
     return;
@@ -1115,7 +1068,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-hear
         break;
     case 'more-cats':
                 allCats = !allCats;
-                renderCats(true);
+                renderCats();
                 break;
             case 'retry-cats':
         loadCats();
@@ -1152,7 +1105,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-hear
         if (cleared) toast('Wishlist cleared.');
         break;
 } });
-window.addEventListener('popstate', () => { if ($('zoomView').open) $('zoomView').close(); route(); });
+window.addEventListener('popstate', e => { if ($('zoomView').open) $('zoomView').close(); route(e.hasUAVisualTransition); });
 window.addEventListener('storage', e => { if (e.key === WISH_KEY) {
     try {
         const a = JSON.parse(e.newValue || '[]');
