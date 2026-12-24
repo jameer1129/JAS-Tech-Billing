@@ -646,122 +646,34 @@ body.dark-theme .bills-table thead th.sortable:hover{background:#1e2a3a;}
 body.dark-theme .bills-table thead th.sort-active .sort-arrow{color:#63B3ED;}
 .bills-table tbody tr:hover td{background:var(--bg);}
 /* ---------- Toast ---------- */
-.toast-stack{
-  position:fixed;
-  top:16px;
-  left:50%;
-  transform:translateX(-50%);
-  z-index:1000;
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-  width:min(420px, calc(100vw - 32px));
-  pointer-events:none;
-}
+.toast-stack{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;flex-direction:column;gap:12px;width:min(420px,calc(100vw - 32px));pointer-events:none;}
 .toast-card{
   --toast-accent:var(--primary-text);
-  pointer-events:auto;
-  position:relative;
-  display:flex;
-  align-items:center;
-  gap:12px;
-  min-width:0;
-  overflow:hidden;
-  padding:14px 10px 10px;
-  border:1px solid var(--line);
-  border-radius:12px;
-  animation:toastIn .22s ease-out forwards;
-  box-shadow:var(--shadow-sm);
+  position:relative;display:flex;align-items:center;gap:11px;min-width:0;
+  padding:9px 12px 9px 9px;border-radius:28px;
+  background:var(--surface);color:var(--text);
+  box-shadow:0 8px 22px rgba(1,37,135,.22);
+  pointer-events:auto;animation:toastIn .22s ease-out;
 }
-.toast-card.toast-card--out{animation:toastOut .18s ease-in forwards;}
-.toast-card__timeout{
-  position:absolute;
-  top:0;
-  left:0;
-  width:100%;
-  height:4px;
-  border-radius:999px;
-  background:var(--toast-accent);
-  transform-origin:left center;
-  animation:toastTimeout linear forwards;
-  pointer-events:none;
-}
-.toast-card__icon{
-  width:30px;
-  height:30px;
-  border-radius:50%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:14px;
-  color:#FFFFFF;
-  background:var(--toast-accent);
-}
-.toast-card__body{flex: 1;min-width: 0;}
-.toast-card__msg{
-  margin: 0;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
-  word-break: break-word;
-  overflow-wrap: anywhere;
-}
-.toast-card__close{
-  width:28px;
-  height:28px;
-  flex:0 0 28px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:0;
-  border:0;
-  border-radius:7px;
-  background:transparent;
-  color: var(--muted);
-  cursor:pointer;
-  font-size:14px;
-  transition:background .15s ease,color .15s ease;
-}
-.toast-card__close:hover{background:rgba(17,27,58,.06);color:#111B3A;}
-.toast-card--success{--toast-accent:#16A34A;background:#F0FDF4;border-color:#16a34aaa;}
-.toast-card--info{--toast-accent:#1677FF;background:#EFF6FF;border-color:#1677FFaa;}
-.toast-card--warning{--toast-accent:#FBBF24;background:#FFFBEB;border-color:#FBBF24aa;}
-.toast-card--error{--toast-accent:#D64545;background:#FFF1F2;border-color:#D64545AA;}
-/* Warning uses a black symbol, while success/info/error symbols stay white. */
-.toast-card--warning .toast-card__icon{color:#FFC122;background:black;font-size:24px;width:6px;height:14px;margin:9px 12px; }
-/* ---------- Dark Theme ---------- */
-body.dark-theme .toast-card{border-color:#17344E;background:#081A2A;box-shadow:0 6px 18px rgba(0,0,0,.28);}
-body.dark-theme .toast-card__close:hover{background:rgba(255,255,255,.08);color:#FFFFFF;}
-body.dark-theme .toast-card--success{background:#0D2417;border-color:#16a34aaa;}
-body.dark-theme .toast-card--info{background:#0E2036;border-color:#1677FFaa;}
-body.dark-theme .toast-card--warning{background:#2A210C;border-color:#FBBF24aa;}
-body.dark-theme .toast-card--error{background:#2B1514;border-color:#D64545AA;}
-
-@keyframes toastTimeout{
-  from{transform:scaleX(1);}
-  to{transform:scaleX(0);}
-}
-
-@keyframes toastIn{
-  0%{opacity:0;transform:translateY(-14px) scale(.98);}
-  70%{opacity:1;transform:translateY(2px) scale(1.002);}
-  100%{opacity:1;transform:translateY(0) scale(1);}
-}
-
-@keyframes toastOut{
-  0%{opacity:1;transform:translateY(0) scale(1);max-height:160px;margin-bottom:0;}
-  55%{opacity:.35;transform:translateY(-5px) scale(.985);max-height:160px;margin-bottom:0;}
-  100%{opacity:0;transform:translateY(-10px) scale(.97);max-height:0;margin-bottom:-12px;padding-top:0;padding-bottom:0;border-width:0;}
-}
-
-@keyframes toastReplaceOut{
-  0%{opacity:1;transform:translateY(0) scale(1);max-height:160px;}
-  100%{opacity:0;transform:translateY(-10px) scale(.965);max-height:0;}
-}
-
-@media(max-width:480px){.toast-stack{top:max(12px, env(safe-area-inset-top));left:12px;right:12px;transform:none;width:auto;gap:10px;}
-
-}/* ---------- Modals ---------- */
+.toast-card--success{--toast-accent:var(--success);}
+.toast-card--warning{--toast-accent:var(--warning);}
+.toast-card--error{--toast-accent:var(--danger);}
+.toast-card--out{overflow:hidden;pointer-events:none;animation:toastOut .18s ease-in forwards;}
+.toast-card__ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.toast-card__ring path{fill:none;stroke:var(--toast-accent);stroke-width:2.5;stroke-linecap:round;}
+.toast-card__ring .toast-card__track{opacity:.22;stroke-linecap:butt;}
+.toast-card__ring .toast-card__timer{stroke-dasharray:100 101;animation:toastTimer linear forwards;}
+.toast-card.is-paused .toast-card__timer{animation-play-state:paused;}
+.toast-card__icon{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--toast-accent);color:#fff;font-size:15px;}
+.toast-card__msg{flex:1;min-width:0;font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere;}
+.toast-card__close{width:28px;height:28px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;}
+.toast-card__close:hover{color:var(--text);}
+body.dark-theme .toast-card{box-shadow:none;}
+@keyframes toastTimer{to{stroke-dashoffset:100;}}
+@keyframes toastIn{from{opacity:0;transform:translateY(-14px) scale(.98);}}
+@keyframes toastOut{from{max-height:160px;}to{opacity:0;transform:translateY(-10px) scale(.97);max-height:0;margin-bottom:-12px;padding-block:0;}}
+@media(max-width:480px){.toast-stack{top:max(12px,env(safe-area-inset-top));left:12px;right:12px;transform:none;width:auto;gap:10px;}}
+/* ---------- Modals ---------- */
 .modal-overlay{
   position:fixed;
   inset:0;
@@ -2608,6 +2520,7 @@ body.dark-theme .nav-tabs{box-shadow:0 10px 30px rgba(0,0,0,.6);}
 .btn:not(.btn--sm),.date-filter-btn{min-height:var(--btn-h);}
 .bills-filter-toggle{width:var(--btn-h);height:var(--btn-h);flex-basis:var(--btn-h);}
 .bills-search-input-wrap{display:flex;min-height:var(--btn-h);}
+#adminPreviewOverlay .modal__footer:not(:has(button:not(.hide))){display:none;}
 /* ---------- Rounded controls (same soft shape as the active bottom tab); also styles the Admin module ---------- */
 .btn,.page-btn,.kebab-btn,.bills-filter-toggle,.date-filter-btn,
 .field input,.field select,.field--icon,.date-picker__input,
@@ -4046,6 +3959,7 @@ let isPreviousBillMode = false; // when re-printing a saved bill
 let draftBillSnapshot = null; // backup of the in-progress New Bill draft while previewing a previous bill
 const BILLS_PAGE_SIZE = 10;
 const TOAST_DURATION_MS = 2500;
+const ALERT_TOAST_DURATION_MS = 2500;
 const AUTH_TOAST_DURATION_MS = 5000;
 const MAX_VISIBLE_TOASTS = 3;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -4865,86 +4779,86 @@ function hideOverlay(overlay){
   });
 }
 const TOAST_ICONS = { success: 'fa-check', info: 'fa-info', warning: 'fa-triangle-exclamation', error: 'fa-exclamation' };
-const toastQueue = [];
-let toastQueueRunning = false;
+
+// Outline of the toast as two halves, both starting at bottom middle and ending at top middle,
+// so the timer line opens at the top and closes at the bottom middle.
+function drawToastRing(card){
+  const w = card.offsetWidth, h = card.offsetHeight;
+  if (!w || !h) return;
+  const o = 1.25, r = Math.min(h / 2, 28) - o, cx = w / 2, b = h - o;
+  const side = (x, dir, sweep) => `M${cx} ${b}H${x + dir * r}A${r} ${r} 0 0 ${sweep} ${x} ${b - r}V${o + r}A${r} ${r} 0 0 ${sweep} ${x + dir * r} ${o}H${cx}`;
+  const halves = [side(o, 1, 1), side(w - o, -1, 0)];
+  card.querySelectorAll('.toast-card__ring path').forEach((p, i) => p.setAttribute('d', halves[i % 2]));
+}
 
 function createToastCard(message, kind, duration){
   const card = document.createElement('div');
   card.className = `toast-card toast-card--${kind}`;
+  card.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+  const track = '<path class="toast-card__track"/>', timer = '<path class="toast-card__timer" pathLength="100"/>';
   card.innerHTML = `
-    <div class="toast-card__timeout"></div>
-    <div class="toast-card__icon"><i class="fa-solid ${TOAST_ICONS[kind]}"></i></div>
-    <div class="toast-card__body">
-      <div class="toast-card__msg"></div>
-    </div>
+    <svg class="toast-card__ring" aria-hidden="true">${track}${track}${timer}${timer}</svg>
+    <div class="toast-card__icon"><i class="fa-solid ${TOAST_ICONS[kind]}" aria-hidden="true"></i></div>
+    <div class="toast-card__msg"></div>
     <button type="button" class="toast-card__close" aria-label="Dismiss"><i class="fa-solid fa-xmark"></i></button>
   `;
   card.querySelector('.toast-card__msg').textContent = message;
+  const lines = card.querySelectorAll('.toast-card__timer');
+  const resize = window.ResizeObserver ? new ResizeObserver(() => drawToastRing(card)) : null;
+  let timeoutId = null, startedAt = 0, left = duration;
 
-  let removeTimer = null;
-  let removed = false;
-  const removeCard = () => {
-    if (removed || !card.isConnected) return;
-    removed = true;
-    clearTimeout(card._timer);
-    clearTimeout(removeTimer);
+  const dismiss = () => {
+    if (card.classList.contains('toast-card--out')) return;
+    clearTimeout(timeoutId);
+    resize?.disconnect();
     card.classList.add('toast-card--out');
-    removeTimer = setTimeout(() => {
-      if (card.isConnected) card.remove();
-    }, 220);
+    setTimeout(() => card.remove(), 200);
+  };
+  const run = () => {
+    clearTimeout(timeoutId);
+    card.classList.remove('is-paused');
+    startedAt = Date.now();
+    timeoutId = setTimeout(dismiss, left);
+  };
+  const pause = () => {
+    if (card.classList.contains('is-paused')) return;
+    clearTimeout(timeoutId);
+    left = Math.max(0, left - (Date.now() - startedAt));
+    card.classList.add('is-paused');
+  };
+  const restart = () => {
+    left = duration;
+    lines.forEach(line => { line.style.animationName = 'none'; line.getBoundingClientRect(); line.style.animationName = ''; });
+    run();
   };
 
-  const timeoutBar = card.querySelector('.toast-card__timeout');
-  if (timeoutBar) timeoutBar.style.animationDuration = `${duration}ms`;
+  lines.forEach(line => { line.style.animationDuration = `${duration}ms`; });
+  card.addEventListener('pointerenter', pause);
+  card.addEventListener('pointerleave', run);
+  card.addEventListener('pointercancel', run);
+  card.querySelector('.toast-card__close').addEventListener('click', dismiss);
 
-  card._timer = setTimeout(removeCard, duration);
-  card._dismiss = removeCard;
-  card.querySelector('.toast-card__close').addEventListener('click', removeCard);
+  card._key = `${kind}|${message}`;
+  card._dismiss = dismiss;
+  card._restart = restart;
+  card._mount = () => { drawToastRing(card); resize?.observe(card); run(); };
   return card;
-}
-
-async function processToastQueue(){
-  if (toastQueueRunning) return;
-  toastQueueRunning = true;
-
-  try {
-    while (toastQueue.length) {
-      const { message, kind, duration } = toastQueue.shift();
-
-      // Never let a replacement create a temporary 4th visible toast.
-      if (el.toastStack.children.length >= MAX_VISIBLE_TOASTS) {
-        const oldest = el.toastStack.firstElementChild;
-        if (oldest) {
-          clearTimeout(oldest._timer);
-          oldest.classList.add('toast-card--out');
-          await new Promise(resolve => {
-            let done = false;
-            const finish = () => {
-              if (done) return;
-              done = true;
-              oldest.removeEventListener('animationend', finish);
-              if (oldest.isConnected) oldest.remove();
-              resolve();
-            };
-            oldest.addEventListener('animationend', finish, { once: true });
-            setTimeout(finish, 230);
-          });
-        }
-      }
-
-      const card = createToastCard(message, kind, duration);
-      el.toastStack.appendChild(card);
-    }
-  } finally {
-    toastQueueRunning = false;
-    if (toastQueue.length) processToastQueue();
-  }
 }
 
 function showToast(message, type, duration = TOAST_DURATION_MS){
   const kind = ['success', 'info', 'warning', 'error'].includes(type) ? type : 'info';
-  toastQueue.push({ message, kind, duration });
-  processToastQueue();
+  // warnings and errors stay longer so they can be read
+  if (duration === TOAST_DURATION_MS && (kind === 'warning' || kind === 'error')) duration = ALERT_TOAST_DURATION_MS;
+
+  const open = [...el.toastStack.children].filter(c => !c.classList.contains('toast-card--out'));
+  // same message again: restart its timer instead of stacking a copy
+  const same = open.find(c => c._key === `${kind}|${message}`);
+  if (same) { same._restart(); return; }
+  if (open.length >= MAX_VISIBLE_TOASTS) open[0].remove();
+
+  const card = createToastCard(message, kind, duration);
+  el.toastStack.appendChild(card);
+  card._mount();
 }
 
 function validateField(elInput, type = 'text') {
