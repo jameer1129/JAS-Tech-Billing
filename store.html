@@ -129,16 +129,17 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .description .bullet { flex:none;width:8px;text-align:center;font-size:30px;line-height:24px }
 .spec { display:flex;align-items:flex-start;gap:10px }
 .spec .vector,.spec .ui-icon { margin-top:4px;color:var(--primary) }
-.wish-list { display:flex;flex-direction:column;gap:12px }
-.wish-row { display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow);transition:border-color .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s cubic-bezier(.2,.8,.2,1),transform .22s cubic-bezier(.2,.8,.2,1) }
+.wish-list { display:flex;flex-direction:column;gap:10px }
+.wish-row { display:flex;align-items:center;gap:14px;min-height:110px;padding:0 10px 0 0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow);transition:border-color .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s cubic-bezier(.2,.8,.2,1),transform .22s cubic-bezier(.2,.8,.2,1) }
 .wish-row>a { text-decoration:none }
-.wish-row .photo { width:96px;flex:none;border:1px solid var(--line);border-radius:12px;overflow:hidden }
-.wish-row .copy { flex:1;min-width:0;display:grid;gap:6px;text-decoration:none;overflow-wrap:anywhere }
+.wish-row>a:first-child { display:flex;align-self:stretch }
+.wish-row .photo { width:108px;flex:none;aspect-ratio:auto }
+.wish-row .copy { flex:1;min-width:0;display:grid;gap:3px;padding:6px 0;text-decoration:none;overflow-wrap:anywhere }
 .wish-row h2 { font-size:16px;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden }
-.wish-row .short { font-size:12px;line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden }
+.wish-row .short { font-size:12px;line-height:1.4;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
 .wish-row .price { font-size:16px }
-.wish-row .heart { flex:none;width:40px;height:40px;font-size:16px }
-.wish-count-label { display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:13px;font-weight:500;color:var(--muted) }
+.wish-row .heart { flex:none;width:32px;height:32px;font-size:16px }
+.wish-count-label { display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:500;color:var(--muted) }
 .wish-count-label strong { color:var(--primary);font-weight:700 }
 .wish-summary { display:grid;gap:14px;padding:18px;margin-top:8px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow) }
 .total[hidden] { display:none }
@@ -209,8 +210,8 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
   .gallery { max-width:min(100%,360px,45vh) }
   .info h2 { font-size:24px }
   .list-head h1,.view-head h1 { font-size:18px }
-  .wish-row { gap:10px;padding:10px }
-  .wish-row .photo { width:72px;border-radius:10px }
+  .wish-row { gap:10px;min-height:100px }
+  .wish-row .photo { width:98px }
   .wish-row h2 { font-size:14px }
   .wish-row .price { font-size:15px }
   .wish-summary { padding:14px;border-radius:16px }
@@ -442,7 +443,8 @@ try {
         saved = new Set(a.filter(uuid));
 }
 catch { }
-const motion = (el, frames) => { if (el?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate(frames, { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
+const motion = (el, frames, options) => { if (el?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate(frames, { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)', ...options }); };
+const pop = el => motion(el, [1, .7, 1.45, .9, 1.15, 1].map(n => ({ transform: `scale(${n})` })), { duration: 600, easing: 'ease-in-out' });
 function toast(t) {
     const el = $('toast'); clearTimeout(toastTimer); el.classList.remove('leaving');
     el.textContent = t; el.hidden = false;
@@ -906,6 +908,12 @@ function removeWishRow(row) {
         { height: '0px', marginBottom: -gap + 'px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', opacity: 0, transform: 'translateX(-32px)' }
     ], { duration: 420, fill: 'forwards' }).finished.then(done, done);
 }
+function clearWishRows() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return renderWishlist();
+    const runs = [...$('wishlist').querySelectorAll('.wish-row,.wish-count-label,.wish-summary')].map((el, i) =>
+        el.animate({ opacity: 0, transform: 'translateX(-24px)' }, { duration: 260, delay: i * 50, easing: 'ease-in-out', fill: 'forwards' }).finished);
+    Promise.all(runs).finally(renderWishlist);
+}
 async function copy(t) { if (navigator.clipboard?.writeText) {
     try { await navigator.clipboard.writeText(t); return; } catch { }
 } const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok)
@@ -1074,6 +1082,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-hear
     const adding = !saved.has(id);
     adding ? saved.add(id) : saved.delete(id);
     persist();
+    pop(b.querySelector('i'));
+    pop($('wishOpen').querySelector('i'));
     const row = view === 'wishlist' && b.closest('.wish-row');
     if (row) removeWishRow(row);
     return;
@@ -1143,7 +1153,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-hear
     case 'clear-wish':
         saved.clear();
         const cleared = persist();
-        renderWishlist();
+        clearWishRows();
         if (cleared) toast('Wishlist cleared.');
         break;
 } });
