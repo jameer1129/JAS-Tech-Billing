@@ -308,7 +308,7 @@ html:has(.sheet[open]) { overflow:hidden }
 .pills { display:flex;flex-wrap:wrap;gap:8px }
 .pills button { display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-size:13px;font-weight:500;overflow-wrap:anywhere;text-align:left }
 .pills button[aria-pressed=true] { border-color:var(--primary);background:var(--primary-soft);color:var(--primary);font-weight:700 }
-.pills .vector { width:15px;height:15px }
+.pills .vector,.applied .vector { width:15px;height:15px }
 .price-inputs { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px }
 .price-inputs label { display:grid;gap:5px;font-size:12px;color:var(--muted) }
 .price-inputs input { width:100%;min-width:0;height:42px;padding:0 12px;font-size:16px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px }
@@ -1012,7 +1012,7 @@ function renderApplied() {
     const list = chips();
     $('applied').hidden = !list.length;
     const shown = new Set([...$('applied').querySelectorAll('[data-remove]')].map(b => b.textContent));
-    $('applied').innerHTML = list.length ? '<button type="button" class="clear" data-action="clear-filters">Clear all</button>' + list.map(([type, value, label]) => `<button type="button" data-remove="${type}" data-value="${esc(value)}" aria-label="Remove ${esc(label)}">${esc(label)}<i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`).join('') : '';
+    $('applied').innerHTML = list.length ? '<button type="button" class="clear" data-action="clear-filters">Clear all</button>' + list.map(([type, value, label]) => `<button type="button" data-remove="${type}" data-value="${esc(value)}" aria-label="Remove ${esc(label)}">${type === 'cat' ? icon(cats.find(c => c.id === value)?.icon?.name) : ''}${esc(label)}<i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`).join('') : '';
     $('applied').querySelectorAll('[data-remove]').forEach(b => { if (!shown.has(b.textContent)) motion(b, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 250, fill: 'backwards' }); });
     $('filterCount').textContent = list.length;
     $('filterCount').hidden = !list.length;
