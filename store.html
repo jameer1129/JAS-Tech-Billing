@@ -445,7 +445,7 @@ try {
 catch { }
 const motion = (el, frames, options) => { if (el?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) return el.animate(frames, { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)', ...options }); };
 // photo change, same in the product view and the full image
-const slide = (img, dir) => motion(img, [{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: 'none' }], { duration: 300 });
+const slide = (img, dir) => motion(img, [{ opacity: 0, transform: `translateX(${dir * 90}px)` }, { opacity: 1, transform: 'none' }], { duration: 400 });
 const pop = el => motion(el, [1, .7, 1.45, .9, 1.15, 1].map(n => ({ transform: `scale(${n})` })), { duration: 600, easing: 'ease-in-out' });
 function toast(t) {
     const el = $('toast'); clearTimeout(toastTimer); el.classList.remove('leaving');
@@ -667,7 +667,7 @@ async function loadProducts(reset = true) {
             $('products').innerHTML = '';
         $('products').insertAdjacentHTML('beforeend', added.map(card).join(''));
         if (added.length) [...$('products').children].slice(-added.length).forEach((el, i) =>
-            motion(el, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: Math.min(i, 5) * 40, fill: 'backwards' }));
+            motion(el, [{ opacity: 0, transform: 'translateY(48px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: Math.min(i, 5) * 80, fill: 'backwards' }));
         homeReady = true;
         if (!rows.length) {
             const term = $('search').value.trim();
@@ -1013,7 +1013,7 @@ function renderApplied() {
     $('applied').hidden = !list.length;
     const shown = new Set([...$('applied').querySelectorAll('[data-remove]')].map(b => b.textContent));
     $('applied').innerHTML = list.length ? '<button type="button" class="clear" data-action="clear-filters">Clear all</button>' + list.map(([type, value, label]) => `<button type="button" data-remove="${type}" data-value="${esc(value)}" aria-label="Remove ${esc(label)}">${esc(label)}<i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`).join('') : '';
-    $('applied').querySelectorAll('[data-remove]').forEach(b => { if (!shown.has(b.textContent)) motion(b, [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }]); });
+    $('applied').querySelectorAll('[data-remove]').forEach(b => { if (!shown.has(b.textContent)) motion(b, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 250, fill: 'backwards' }); });
     $('filterCount').textContent = list.length;
     $('filterCount').hidden = !list.length;
     $('filterOpen').setAttribute('aria-label', list.length ? `Sort and filter, ${list.length} applied` : 'Sort and filter');
@@ -1084,7 +1084,7 @@ $('applied').addEventListener('click', async e => {
     const b = e.target.closest('[data-remove]');
     if (!b) return;
     b.disabled = true;
-    await motion(b, { opacity: 0, transform: 'scale(.85)' }, { duration: 160, fill: 'forwards' })?.finished;
+    await motion(b, { opacity: 0, transform: 'scale(.5)' }, { duration: 250, fill: 'forwards' })?.finished;
     const next = copyFilters(filters), { remove, value } = b.dataset;
     if (remove === 'sort') next.sort = 'default';
     if (remove === 'cat') next.cats = toggle(next.cats, value);
