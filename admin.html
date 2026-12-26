@@ -1731,14 +1731,33 @@ function storeUrl() {
   try { const u = new URL(raw, location.href); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; }
 }
 
-async function shareProduct(id, name) {
+// product photo for sharing, fetched early so it is ready when Share is tapped
+let shot = {};
+async function prepareShot(path) {
+    if (!path || !navigator.canShare) return;
+    try {
+        await signPaths([path]);
+        const res = await fetch(urlOf(path));
+        if (!res.ok) return;
+        const image = await createImageBitmap(await res.blob()), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+        canvas.width = image.width; canvas.height = image.height;
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, image.width, image.height); // JPG has no transparency
+        ctx.drawImage(image, 0, 0);
+        const jpg = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .9));
+        shot = { path, file: new File([jpg], 'product.jpg', { type: 'image/jpeg' }) };
+    }
+    catch {} // share the link only
+}
+async function shareProduct(id, name, path) {
   const base = storeUrl();
   if (!base || !id) return;
   const link = new URL(base);
   link.searchParams.set('product', id);
   const url = link.href;
   if (navigator.share) {
-    try { await navigator.share({ title: name || 'JAS TECH Store', url }); return; }
+    const title = name || 'JAS TECH Store';
+    const file = shot.path === path && shot.file;
+    try { await navigator.share(file && navigator.canShare?.({ files: [file] }) ? { files: [file], title, text: `${title}\n${url}` } : { title, url }); return; }
     catch (err) { if (err.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(url); toast('Product link copied.', 'success'); }
@@ -2543,6 +2562,7 @@ function refsHtml(refs) {
 async function showPreview(d, id) {
   PV = { imgs: d.imgs, id: id || null, name: d.name, visible: !!d.visible };
   $('btnAdmPvShare').classList.toggle('hide', !id || !d.visible);
+  if (id && d.visible) prepareShot(d.imgs?.[0]?.path);
   $('admPvBody').innerHTML = previewHtml(d);
   $('btnAdmPvEdit').classList.toggle('hide', !id);
   showOverlay($('adminPreviewOverlay'));
@@ -2655,8 +2675,9 @@ function bindUi() {
     const id = card.dataset.id, a = e.target.closest('[data-a="menu"]');
     if (!a) { previewSaved(id); return; }
     const p = S.prod.items.find(x => x.id === id);
+    if (p?.is_visible) prepareShot(p.images?.[0]);
     openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, { k: 'clone', i: 'fa-clone', t: 'Clone' }, { k: 'toggle', i: p?.is_visible ? 'fa-eye-slash' : 'fa-eye', t: p?.is_visible ? 'Hide' : 'Show' }, ...(p?.is_visible ? [{ k: 'share', i: 'fa-share-nodes', t: 'Share' }] : []), '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }],
-      k => { if (k === 'edit') openProductEditor(id); else if (k === 'clone') openProductEditor(id, { clone: true }); else if (k === 'toggle') toggleVisibility(id); else if (k === 'share') shareProduct(id, p?.name); else if (k === 'delete') deleteProduct(id); });
+      k => { if (k === 'edit') openProductEditor(id); else if (k === 'clone') openProductEditor(id, { clone: true }); else if (k === 'toggle') toggleVisibility(id); else if (k === 'share') shareProduct(id, p?.name, p?.images?.[0]); else if (k === 'delete') deleteProduct(id); });
   });
 
   // categories
@@ -2709,7 +2730,7 @@ function bindUi() {
   on('admPWarranty', 'input', e => { e.target.classList.remove('input-error'); $('admErrWarranty').textContent = ''; });
 
   // preview
-  on('btnAdmPvShare', 'click', () => { if (PV.id && PV.visible) shareProduct(PV.id, PV.name); });
+  on('btnAdmPvShare', 'click', () => { if (PV.id && PV.visible) shareProduct(PV.id, PV.name, PV.imgs?.[0]?.path); });
   on('btnAdmPvClose', 'click', () => hideOverlay($('adminPreviewOverlay')));
   on('btnAdmPvEdit', 'click', () => { const id = PV.id; hideOverlay($('adminPreviewOverlay')); if (id) openProductEditor(id); });
   on('admPvBody', 'click', e => {
