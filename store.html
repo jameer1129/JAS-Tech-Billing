@@ -149,7 +149,7 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .sk-line { height:13px;margin:12px }
 .card-body .sk-line { margin:0 }
 .sk-photo { aspect-ratio:1;border-radius:0 }
-.toast { position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:12px 18px;border-radius:10px;z-index:50;max-width:90%;text-align:center }
+.toast { position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:12px 18px;border-radius:10px;z-index:50;width:max-content;max-width:90%;text-align:center }
 .footer { color:#fff;padding:24px 0 14px;text-align:left;background:radial-gradient(circle at 0 0,#ffffff14 110px,#0000 111px),radial-gradient(circle at 100% 100%,#ffffff1f 130px,#0000 131px),radial-gradient(circle at 90% 100%,#ffffff14 70px,#0000 71px),radial-gradient(circle at 88% 8%,#ffffff26 14px,#0000 15px),radial-gradient(circle at 76% 16%,#ffffff40 6px,#0000 7px),radial-gradient(circle at 94% 24%,#ffffff4d 4px,#0000 5px),radial-gradient(circle at 60% 6%,#ffffff4d 3px,#0000 4px),radial-gradient(circle at 6% 86%,#ffffff1f 18px,#0000 19px),radial-gradient(circle at 18% 94%,#ffffff33 7px,#0000 8px),linear-gradient(135deg,#0b3bb5,var(--primary) 45%,#01164f);border-top:1px solid #ffffff38;border-radius:24px 24px 0 0 }
 .footer .shell { display:grid;gap:12px }
 .footer-contact { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px }
@@ -967,7 +967,7 @@ function chat(message) { if (!phone) {
 function enquiry(list) {
     const items = list.map((p, i) => `*${list.length > 1 ? `${i + 1}) ` : ''}${p.name.trim()}*${effective(p) == null ? '' : `\nPrice: ${money(effective(p))}`}\n${productURL(p.id)}`).join('\n\n');
     const total = list.length > 1 && allPriced(list) ? `\n\n*Estimated total: ${money(sum(list))}*` : '';
-    return `Hi ${config?.company?.name || 'our store'},\n\nI'm interested in ${list.length === 1 ? 'this product' : 'the following products'}:\n\n${items}${total}\n\nPlease confirm availability${priced(list) ? ' and the best price' : ''}.`;
+    return `Hi ${config?.company?.name || 'our store'},\n\nI'm interested in ${list.length === 1 ? 'this product' : 'the following products'}:\n\n${items}${total}\n\nPlease confirm availability and the best price.`;
 }
 function browse() {
     if (view === 'home') return;
