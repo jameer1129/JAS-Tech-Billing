@@ -22,7 +22,7 @@
 <!-- shared product link: decide before the first paint, so the search bar never flashes -->
 <script>if (new URLSearchParams(location.search).has('product')) document.documentElement.classList.add('opening-product');</script>
 <style>
-:root { --page-move:.22s cubic-bezier(.3,.3,.4,1);--primary:#012587;--bg:#FFFFFF;--surface:#FFFFFF;--text:#111827;--muted:#5B6475;--line:#E7EBF3;--primary-soft:#EEF2FC;--skeleton:#EDF0F6;--danger:#E5484D;--success:#178A4C;
+:root { --off:translateX(100%);--page-move:.22s cubic-bezier(.3,.3,.4,1);--primary:#012587;--bg:#FFFFFF;--surface:#FFFFFF;--text:#111827;--muted:#5B6475;--line:#E7EBF3;--primary-soft:#EEF2FC;--skeleton:#EDF0F6;--danger:#E5484D;--success:#178A4C;
   --shadow:0 1px 2px rgba(1,37,135,.06),0 6px 18px rgba(1,37,135,.08);--shadow-lift:0 12px 28px rgba(1,37,135,.14);--shadow-btn:0 6px 16px rgba(1,37,135,.22);--shadow-pop:0 16px 40px rgba(1,37,135,.18) }
 * { box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#B8BEC8 transparent }
 body { margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:14px Roboto,Arial,sans-serif }
@@ -90,11 +90,11 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .gallery { min-width:0;width:100%;max-width:480px;margin:0 auto }
 .gallery-main { position:relative;cursor:zoom-in;touch-action:pan-y pinch-zoom;display:block;width:100%;max-width:100%;padding:0;border:0;background:var(--surface);border-radius:18px;overflow:hidden;transition:transform .2s cubic-bezier(.2,.8,.2,1) }
 .image-counter { position:absolute;right:10px;bottom:10px;z-index:1;background:#000;color:#fff;border-radius:20px;padding:5px 10px;font-size:12px;pointer-events:none }
-.zoom-view { border:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;background:#fff;color:#000;overflow:hidden;opacity:0;transform:scale(.95);transition:opacity .25s,transform .25s cubic-bezier(.2,.8,.2,1),overlay .25s allow-discrete,display .25s allow-discrete }
+.zoom-view { border:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;background:#fff;color:#000;overflow:hidden;transform:var(--off);opacity:var(--off-opacity,1);transition:opacity .2s linear,transform .2s linear,overlay .25s allow-discrete,display .25s allow-discrete }
 .zoom-view::backdrop { background:#000;opacity:0;transition:opacity .25s,overlay .25s allow-discrete,display .25s allow-discrete }
-.zoom-view[open] { opacity:1;transform:none }
+.zoom-view[open] { opacity:1;transform:none;transition:opacity var(--page-move),transform var(--page-move),overlay .25s allow-discrete,display .25s allow-discrete }
 .zoom-view[open]::backdrop { opacity:.7 }
-@starting-style { .zoom-view[open] { opacity:0;transform:scale(.95) } .zoom-view[open]::backdrop { opacity:0 }
+@starting-style { .zoom-view[open] { transform:var(--off);opacity:var(--off-opacity,1) } .zoom-view[open]::backdrop { opacity:0 }
  .back-top:not([hidden]) { opacity:0;transform:translateY(14px) } }
 html:has(.zoom-view[open]) { overflow:hidden }
 .zoom-bar { display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line) }
@@ -262,10 +262,10 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 ::view-transition-old(root),::view-transition-new(root) { animation:none;mix-blend-mode:normal;height:auto }
 html[data-nav=forward]::view-transition-new(root) { animation:page-in var(--page-move) both }
 html[data-nav=back]::view-transition-old(root) { animation:page-in .2s linear reverse both;z-index:1 }
-@keyframes page-in { from { transform:translateX(100%) } }
+@keyframes page-in { from { transform:var(--off);opacity:var(--off-opacity,1) } }
 /* large screens: a short glide with a fade feels calmer than crossing the whole width */
 @media (min-width:900px) {
-  @keyframes page-in { from { transform:translateX(64px);opacity:0 } }
+  :root { --off:translateX(64px);--off-opacity:0 }
 }
 html { overflow-anchor:none }
 .bar .search:focus-within { box-shadow:0 0 0 4px #ffffff59,0 10px 24px rgba(0,12,48,.34) }
@@ -422,7 +422,6 @@ const uuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}
 const money = v => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(Number(v));
 const effective = p => { const v = Number(p.sale_price ?? p.price); return v > 0 ? v : null; }; // null = no price: show nothing about it
 const sum = list => list.reduce((s, p) => s + (effective(p) ?? 0), 0);
-const priced = list => list.some(p => effective(p) != null);
 const allPriced = list => list.every(p => effective(p) != null); // a total needs every price
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const base = new URL(location.pathname, location.origin);
@@ -444,7 +443,9 @@ try {
         saved = new Set(a.filter(uuid));
 }
 catch { }
-const motion = (el, frames, options) => { if (el?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate(frames, { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)', ...options }); };
+const motion = (el, frames, options) => { if (el?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) return el.animate(frames, { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)', ...options }); };
+// photo change, same in the product view and the full image
+const slide = (img, dir) => motion(img, [{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: 'none' }], { duration: 300 });
 const pop = el => motion(el, [1, .7, 1.45, .9, 1.15, 1].map(n => ({ transform: `scale(${n})` })), { duration: 600, easing: 'ease-in-out' });
 function toast(t) {
     const el = $('toast'); clearTimeout(toastTimer); el.classList.remove('leaving');
@@ -518,7 +519,7 @@ async function showImage(main, dir) {
     box.dataset.path = path;
     if (!ok) return imageError(box);
     box.replaceChildren(img);
-    motion(img, [{ opacity: .4, transform: `translateX(${dir * 16}px)` }, { opacity: 1, transform: 'none' }]);
+    slide(img, dir);
 }
 function imageError(el) {
     el.classList.remove('loading');
@@ -665,6 +666,8 @@ async function loadProducts(reset = true) {
         if (reset)
             $('products').innerHTML = '';
         $('products').insertAdjacentHTML('beforeend', added.map(card).join(''));
+        if (added.length) [...$('products').children].slice(-added.length).forEach((el, i) =>
+            motion(el, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: Math.min(i, 5) * 40, fill: 'backwards' }));
         homeReady = true;
         if (!rows.length) {
             const term = $('search').value.trim();
@@ -1008,7 +1011,9 @@ function renderTitle() {
 function renderApplied() {
     const list = chips();
     $('applied').hidden = !list.length;
+    const shown = new Set([...$('applied').querySelectorAll('[data-remove]')].map(b => b.textContent));
     $('applied').innerHTML = list.length ? '<button type="button" class="clear" data-action="clear-filters">Clear all</button>' + list.map(([type, value, label]) => `<button type="button" data-remove="${type}" data-value="${esc(value)}" aria-label="Remove ${esc(label)}">${esc(label)}<i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`).join('') : '';
+    $('applied').querySelectorAll('[data-remove]').forEach(b => { if (!shown.has(b.textContent)) motion(b, [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }]); });
     $('filterCount').textContent = list.length;
     $('filterCount').hidden = !list.length;
     $('filterOpen').setAttribute('aria-label', list.length ? `Sort and filter, ${list.length} applied` : 'Sort and filter');
@@ -1075,9 +1080,11 @@ sheet.querySelector('.sheet-body').addEventListener('click', e => {
 });
 $('filterReset').onclick = () => { draft = noFilters(); renderSheet(); };
 $('filterForm').onsubmit = e => { e.preventDefault(); pending = copyFilters(draft); sheet.close(); };
-$('applied').addEventListener('click', e => {
+$('applied').addEventListener('click', async e => {
     const b = e.target.closest('[data-remove]');
     if (!b) return;
+    b.disabled = true;
+    await motion(b, { opacity: 0, transform: 'scale(.85)' }, { duration: 160, fill: 'forwards' })?.finished;
     const next = copyFilters(filters), { remove, value } = b.dataset;
     if (remove === 'sort') next.sort = 'default';
     if (remove === 'cat') next.cats = toggle(next.cats, value);
@@ -1204,6 +1211,7 @@ function setZoom(z, x = 0, y = 0) {
     z = Math.min(4, Math.max(1, z));
     const k = z / zoomScale, left = (stage.scrollLeft + x - r.left) * k, top = (stage.scrollTop + y - r.top) * k;
     zoomScale = z;
+    $('zoomStage').style.overflow = z > 1 ? 'auto' : 'hidden'; // scroll only when zoomed, so sliding shows no scrollbar
     img.style.width = img.style.height = z * 100 + '%';
     stage.scrollTo(left - x + r.left, top - y + r.top);
     $('zoomOut').disabled = z === 1;
@@ -1212,17 +1220,22 @@ function setZoom(z, x = 0, y = 0) {
 async function showZoom(i) {
     const paths = current?.images || [];
     if (!paths[i]) return;
+    const dir = $('zoomImage').hasAttribute('src') ? Math.sign(i - zoomIndex) : 0; // none on first open
     zoomIndex = i;
     $('zoomCount').textContent = paths.length > 1 ? `${i + 1} / ${paths.length}` : '';
     $('zoomPrev').hidden = $('zoomNext').hidden = paths.length < 2;
     $('zoomPrev').disabled = i === 0;
     $('zoomNext').disabled = i === paths.length - 1;
     await signPaths([paths[i]]);
+    const next = new Image();
+    next.src = signed.get(paths[i])?.url || '';
+    await next.decode().catch(() => {}); // load first, so the slide never shows the old photo
     if (zoomIndex !== i) return;
     $('zoomImage').hidden = false;
     $('zoomError').hidden = true;
-    $('zoomImage').src = signed.get(paths[i])?.url || '';
+    $('zoomImage').src = next.src;
     setZoom(1);
+    if (dir) slide($('zoomImage'), dir);
 }
 function openZoom() {
     if (!$('detail').querySelector('.gallery-main img.loaded') || Date.now() - swipeTime < 400) return;
