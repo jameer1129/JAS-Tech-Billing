@@ -456,7 +456,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-pk-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;background:none;color:var(--muted);cursor:pointer;}
 .adm-pk .rem-hint:empty{display:none;}
 .adm-pk-grid:has(.empty-state){flex:1 0 auto;align-content:center;}
-.adm-pk-grid .empty-state{grid-column:1/-1;}
+.adm-pk-grid .empty-state,.adm-pk-more{grid-column:1/-1;}
 .adm-pk-sel{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);font-size:12.5px;color:var(--muted);}
 .adm-pk-sel .adm-ico{font-size:24px;color:var(--primary-text);}
 .adm-pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;}
@@ -1520,7 +1520,7 @@ async function hydrateIcons(root) {
 }
 
 /* ---- icon picker (used by categories and description blocks) ---- */
-const PK = { cb: null, selected: '', seq: 0, ctrl: null, cache: new Map(), results: [] };
+const PK = { cb: null, selected: '', seq: 0, ctrl: null, cache: new Map(), results: [], shown: 0 };
 function pkStatus(t) { $('admPkStatus').textContent = t; }
 function pkRenderSel() {
   $('admPkSel').innerHTML = PK.selected ? `${iconEl(PK.selected)}<span>${esc(PK.selected)}</span>` : 'No icon selected';
@@ -1534,43 +1534,65 @@ function pkReset() {
   pkStop();
   $('admPkSearch').value = ''; $('btnAdmPkSearch').disabled = true;
   $('btnAdmPkClear').classList.add('hide'); $('btnAdmPkRetry').classList.add('hide');
-  pkStatus(''); pkRenderGrid([], pkStart());
+  pkStatus(''); pkRenderGrid(pkStart());
 }
-function pkRenderGrid(ids, empty = '') {
-  PK.results = [...new Set(ids.filter(iconSearchable))].slice(0, 50);
-  $('admPkGrid').innerHTML = PK.results.map(id => `<button type="button" class="adm-pk-btn" data-icon="${esc(id)}" title="${esc(id)}" aria-pressed="${id === PK.selected}">${iconEl(id)}<span class="n">${esc(id.split(':')[1])}</span><small>${esc(id.split(':')[0])}</small></button>`).join('') || empty;
+const PK_PAGE = 50;
+function pkRenderGrid(empty = '') {
+  PK.results = []; PK.shown = 0;
+  $('admPkGrid').innerHTML = empty;
   $('admPkGrid').scrollTop = 0;
 }
+const pkButton = id => `<button type="button" class="adm-pk-btn" data-icon="${esc(id)}" title="${esc(id)}" aria-pressed="${id === PK.selected}">${iconEl(id)}<span class="n">${esc(id.split(':')[1])}</span><small>${esc(id.split(':')[0])}</small></button>`;
+// one from each set in turn (Lucide first), so the bigger set cannot fill the page
+function pkMix(ids) {
+  const lists = ICON_SETS.map(p => ids.filter(id => id.startsWith(p + ':')));
+  const mixed = [];
+  for (let i = 0; i < Math.max(...lists.map(l => l.length)); i++) lists.forEach(l => { if (l[i]) mixed.push(l[i]); });
+  return mixed;
+}
 function pkStop() { PK.ctrl?.abort(); PK.ctrl = null; PK.seq++; }
+// add the next page of results, with a "Show more" button while any are left
+async function pkMore() {
+  const ctrl = PK.ctrl = new AbortController(), seq = PK.seq;
+  const live = () => seq === PK.seq && PK.cb && !ctrl.signal.aborted;
+  const grid = $('admPkGrid'), next = PK.results.slice(PK.shown, PK.shown + PK_PAGE);
+  grid.querySelector('.adm-pk-more')?.remove();
+  pkStatus('Loading icons…');
+  await ensureIcons(next, ctrl.signal).catch(() => {});
+  if (!live()) return;
+  const failed = next.some(id => !iconData.has(id) && !iconFail.has(id));
+  if (!failed) { grid.insertAdjacentHTML('beforeend', next.filter(id => iconData.has(id)).map(pkButton).join('')); PK.shown += next.length; }
+  if (PK.shown < PK.results.length) grid.insertAdjacentHTML('beforeend', `<button type="button" class="btn btn--outline adm-pk-more">${failed ? 'Retry' : 'Show more'}</button>`);
+  pkStatus(failed ? 'Could not load the icons.' : `Showing ${PK.shown} of ${PK.results.length}`);
+}
 async function pkSearch() {
   pkStop();
   const seq = PK.seq, term = $('admPkSearch').value.trim().toLowerCase();
   $('btnAdmPkRetry').classList.add('hide');
   if (!term) return pkReset();
   $('admPkSearch').blur();   // closes the phone keyboard
-  const cached = PK.cache.get(term);
-  if (cached && cached.every(id => iconData.has(id))) { pkRenderGrid(cached, pkNone()); pkStatus(cached.length ? `Results · ${cached.length}` : ''); return; }
-  const ctrl = PK.ctrl = new AbortController();
-  const live = () => seq === PK.seq && PK.cb && !ctrl.signal.aborted;
-  pkRenderGrid([]); pkStatus('Searching icons…');
-  try {
-    const data = await iconJson(`/search?query=${encodeURIComponent(term)}&limit=50&prefixes=${ICON_SETS.join(',')}`, ctrl.signal);
-    if (!Array.isArray(data.icons)) throw new Error('Bad response');
-    if (!live()) return;
-    const ids = [...new Set(data.icons.filter(iconSearchable))].slice(0, 50);
-    pkStatus('Loading icons…');
-    await ensureIcons(ids, ctrl.signal);
-    if (!live()) return;
-    const ready = ids.filter(id => iconData.has(id));
-    if (ready.length === ids.length) { if (PK.cache.size >= 40) PK.cache.delete(PK.cache.keys().next().value); PK.cache.set(term, ready); }
-    pkRenderGrid(ready, ids.length ? '' : pkNone());
-    pkStatus(!ids.length ? '' : ready.length === ids.length ? `Results · ${ready.length}` : `Loaded ${ready.length} of ${ids.length}. Tap Retry for the rest.`);
-    if (ready.length < ids.length) $('btnAdmPkRetry').classList.remove('hide');
-  } catch (e) {
-    if (!live()) return;
-    pkRenderGrid([]); pkStatus('Icon search is unavailable right now.');
-    $('btnAdmPkRetry').classList.remove('hide');
-  } finally { if (PK.ctrl === ctrl) PK.ctrl = null; }
+  pkRenderGrid(); pkStatus('Searching icons…');
+  let ids = PK.cache.get(term);
+  if (!ids) {
+    const ctrl = PK.ctrl = new AbortController();
+    const live = () => seq === PK.seq && PK.cb && !ctrl.signal.aborted;
+    try {
+      const data = await iconJson(`/search?query=${encodeURIComponent(term)}&limit=999&prefixes=${ICON_SETS.join(',')}`, ctrl.signal);
+      if (!Array.isArray(data.icons)) throw new Error('Bad response');
+      if (!live()) return;
+      ids = pkMix([...new Set(data.icons.filter(iconSearchable))]);
+      if (PK.cache.size >= 40) PK.cache.delete(PK.cache.keys().next().value);
+      PK.cache.set(term, ids);
+    } catch (e) {
+      if (!live()) return;
+      pkStatus('Icon search is unavailable right now.');
+      $('btnAdmPkRetry').classList.remove('hide');
+      return;
+    }
+  }
+  if (!ids.length) { pkRenderGrid(pkNone()); pkStatus(''); return; }
+  PK.results = ids;
+  await pkMore();
 }
 function openIconPicker(current, cb) {
   pkStop();
@@ -2750,7 +2772,7 @@ function bindUi() {
   on('admPkSearch', 'input', () => { $('btnAdmPkSearch').disabled = !$('admPkSearch').value.trim(); $('btnAdmPkClear').classList.toggle('hide', !$('admPkSearch').value); });
   on('btnAdmPkClear', 'click', () => { pkReset(); $('admPkSearch').focus(); });
   on('admPkSearch', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if ($('admPkSearch').value.trim()) pkSearch(); } });
-  on('admPkGrid', 'click', e => { const b = e.target.closest('.adm-pk-btn'); if (!b) return; PK.selected = b.dataset.icon; pkRenderSel(); });
+  on('admPkGrid', 'click', e => { if (e.target.closest('.adm-pk-more')) return pkMore(); const b = e.target.closest('.adm-pk-btn'); if (!b) return; PK.selected = b.dataset.icon; pkRenderSel(); });
 
   // crop + confirm
   on('btnAdmCropIn', 'click', () => CR?.cropper?.zoom(0.1));
