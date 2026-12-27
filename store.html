@@ -529,7 +529,7 @@ const observer = 'IntersectionObserver' in window ? new IntersectionObserver(ent
     if (e.isIntersecting) {
         observer.unobserve(e.target);
         queueImage(e.target);
-    } }, { rootMargin: '180px' }) : null;
+    } }, { rootMargin: '400px' }) : null;
 function observe(root) { root.querySelectorAll('.photo[data-path]:not([data-observed])').forEach(el => { el.dataset.observed = '1'; observer ? observer.observe(el) : queueImage(el); }); }
 async function boot() { if (db)
     return; if (bootPromise)
@@ -637,6 +637,18 @@ function updateFooter() {
     $('footer').hidden = view === 'home' && (busy || hasMore && !pageFailed || !homeReady && !pageFailed);
     updateBackTop();
 }
+// load the first photos before showing their cards (2 seconds at most), so no icon flashes
+async function firstPhotos(list) {
+    const ready = new Map(), paths = list.map(p => p.images?.[0]).filter(Boolean);
+    const load = signPaths(paths).then(() => Promise.allSettled(paths.map(async path => {
+        const img = new Image();
+        img.src = signed.get(path).url;
+        await img.decode();
+        ready.set(path, img);
+    }))).catch(() => {});
+    await Promise.race([load, new Promise(done => setTimeout(done, 2000))]);
+    return ready;
+}
 async function loadProducts(reset = true) {
     if (!reset && (busy || !hasMore || view !== 'home'))
         return;
@@ -659,6 +671,9 @@ async function loadProducts(reset = true) {
         const b = await batch(offsets, filters.sort);
         if (token !== seq)
             return;
+        const ready = await firstPhotos(b.out.slice(0, 6));
+        if (token !== seq)
+            return;
         offsets = b.next;
         hasMore = b.more;
         const known = new Set(rows.map(p => p.id)), added = b.out.filter(p => !known.has(p.id));
@@ -666,6 +681,16 @@ async function loadProducts(reset = true) {
         if (reset)
             $('products').innerHTML = '';
         $('products').insertAdjacentHTML('beforeend', added.map(card).join(''));
+        $('products').querySelectorAll('.photo[data-path]:not([data-observed])').forEach(el => {
+            const img = ready.get(el.dataset.path)?.cloneNode();
+            if (!img) return; // still loading: the icon stays until it arrives
+            img.alt = el.dataset.alt || '';
+            img.className = 'loaded';
+            el.dataset.observed = '1';
+            el.classList.remove('loading');
+            el.querySelector('.placeholder')?.remove();
+            el.append(img);
+        });
         if (added.length) [...$('products').children].slice(-added.length).forEach((el, i) =>
             motion(el, [{ opacity: 0, transform: 'translateY(48px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: Math.min(i, 5) * 80, fill: 'backwards' }));
         homeReady = true;
