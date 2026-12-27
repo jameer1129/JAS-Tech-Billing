@@ -671,7 +671,7 @@ async function loadProducts(reset = true) {
         const b = await batch(offsets, filters.sort);
         if (token !== seq)
             return;
-        const ready = await firstPhotos(b.out.slice(0, 6));
+        const ready = await firstPhotos(b.out);
         if (token !== seq)
             return;
         offsets = b.next;
