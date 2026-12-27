@@ -434,7 +434,6 @@ const noFilters = () => ({ sort: 'default', cats: [], stock: [], min: 0, max: nu
 let filters = noFilters(), pageFailed = false;
 const priceActive = f => !f.request && (f.min > 0 || f.max != null);
 let db, config, phone = '', cats = [], rows = [], offsets = [0, 0], hasMore = false, busy = false, seq = 0, viewSeq = 0, homeReady = false, catReady = false, current = null, imageIndex = 0, searchTimer, toastTimer, bootPromise, view = 'home';
-const known = new Map(); // product data already shown on cards
 const details = new Map(), signed = new Map(), signing = new Map();
 let saved = new Set();
 try {
@@ -474,7 +473,7 @@ function stateIcon(title) {
     return `<i class="ui-icon fa-solid fa-${name}" aria-hidden="true"></i>`;
 }
 function state(title, msg = '', action = '', label = 'Retry') { return `<div class="state">${stateIcon(title)}<h2>${esc(title)}</h2>${msg ? `<p>${esc(msg)}</p>` : ''}${action ? `<button class="btn secondary" data-action="${action}">${action.startsWith('retry-') ? '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> ' : ''}${esc(label)}</button>` : ''}</div>`; }
-function card(p) { known.set(p.id, p); return `<article class="card"><a href="${esc(productURL(p.id))}" data-product="${esc(p.id)}">${photo(p.images?.[0], p.name)}<div class="card-body"><h2>${esc(p.name)}</h2>${p.short_description ? `<p class="short">${esc(p.short_description)}</p>` : ''}${price(p)}<div class="card-foot">${stock(p)}</div></div></a>${heart(p.id)}</article>`; }
+function card(p) { return `<article class="card"><a href="${esc(productURL(p.id))}" data-product="${esc(p.id)}">${photo(p.images?.[0], p.name)}<div class="card-body"><h2>${esc(p.name)}</h2>${p.short_description ? `<p class="short">${esc(p.short_description)}</p>` : ''}${price(p)}<div class="card-foot">${stock(p)}</div></div></a>${heart(p.id)}</article>`; }
 async function signPaths(paths) { const unique = [...new Set(paths.filter(Boolean))]; const need = unique.filter(p => !(signed.get(p)?.exp > Date.now()) && !signing.has(p)); if (need.length) {
     const task = (async () => { const { data, error } = await db.storage.from(BUCKET).createSignedUrls(need, TTL); if (error)
         throw error; for (const d of data || [])
@@ -489,7 +488,7 @@ function queueImage(el) { imageQueue.add(el); if (!imageFlush) {
     queueMicrotask(flushImages);
 } }
 async function flushImages() { imageFlush = false; const els = [...imageQueue].filter(e => e.isConnected); imageQueue.clear(); await signPaths(els.map(e => e.dataset.path)); for (const el of els) {
-    if (!el.isConnected)
+    if (!el.isConnected || el.querySelector('img'))
         continue;
     const path = el.dataset.path, url = signed.get(path)?.url;
     if (!url) {
@@ -649,15 +648,14 @@ async function firstPhotos(list) {
     await Promise.race([load, new Promise(done => setTimeout(done, 2000))]);
     return ready;
 }
-// photos already loaded on the page, by path
-const shownPhotos = () => new Map([...document.querySelectorAll('.photo[data-path] > img.loaded')].map(img => [img.parentElement.dataset.path, img]));
 function fillPhotos(root, ready) {
-    root.querySelectorAll('.photo[data-path]:not([data-observed])').forEach(el => {
+    root.querySelectorAll('.photo[data-path]').forEach(el => {
         const img = ready.get(el.dataset.path)?.cloneNode();
-        if (!img) return; // still loading: the icon stays until it arrives
+        if (!img || el.querySelector('img')) return; // still loading: the icon stays until it arrives
         img.alt = el.dataset.alt || '';
         img.className = 'loaded';
         el.dataset.observed = '1';
+        observer?.unobserve(el); // already filled, don't load it again
         el.classList.remove('loading');
         el.querySelector('.placeholder')?.remove();
         el.append(img);
@@ -757,14 +755,11 @@ window.addEventListener('resize', onViewportChange, { passive: true });
 function show(v) { view = v; for (const id of ['home', 'detail', 'wishlist'])
     $(id).hidden = id !== v; document.documentElement.classList.remove('opening-product'); updateFooter(); updateBackTop(); }
 let openingView = false, started = false; // openingView: true when a page is opened, false when going back
-// draw what is already known at once, so the new page never slides in blank
+// draw saved rows or a skeleton at once, so the new page never slides in blank
 function paint(v, s) {
     show(v);
     if (v === 'detail') {
-        const p = details.get(s.id) || known.get(s.id);
-        const path = p?.images?.[s.imageIndex || 0];
-        if (p && (!path || shownPhotos().has(path))) { current = p; imageIndex = s.imageIndex || 0; renderDetail(); }
-        else $('detail').innerHTML = detailSkeleton();
+        $('detail').innerHTML = detailSkeleton(); // stays until data and main photo are ready, like the cards
     } else if (v === 'wishlist') {
         const have = new Set(wishRows.map(p => p.id));
         if (saved.size && [...saved].every(id => have.has(id))) renderWishlist();
@@ -780,7 +775,9 @@ async function changeView(v, s, browserAnimated) {
     document.documentElement.dataset.nav = forward && v !== 'home' ? 'forward' : 'back';
     await document.startViewTransition(() => paint(v, s)).updateCallbackDone;
 }
-const detailSkeleton = () => head('Product Details') + `<div class="detail"><div class="gallery"><div class="skeleton sk-photo"></div></div><div>${'<div class="skeleton sk-line"></div>'.repeat(6)}</div></div>`;
+// same shape as the real page: photo, thumbnails, category, name, price, buttons, details
+const skBar = (width, height, radius = 7) => `<div class="skeleton" style="width:${width};height:${height}px;border-radius:${radius}px;margin:0 0 14px"></div>`;
+const detailSkeleton = () => head('Product Details') + `<div class="detail" aria-hidden="true"><div class="gallery"><div class="skeleton sk-photo"></div><div class="thumbs">${'<div class="thumb skeleton" style="aspect-ratio:1;border:0"></div>'.repeat(4)}</div></div><div>${skBar('96px', 28, 999)}${skBar('75%', 28)}${skBar('92%', 14)}${skBar('42%', 32)}${skBar('28%', 16)}${skBar('100%', 48, 999)}${skBar('100%', 48, 999)}${skBar('88%', 14)}${skBar('70%', 14)}</div></div>`;
 const wishSkeleton = () => head('Wishlist') + `<div class="wish-list">${'<div class="wish-row" aria-hidden="true"><div class="skeleton photo"></div><div class="copy"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div></div>'.repeat(Math.min(saved.size || 1, 4))}</div>`;
 function entry(v, id = null, extra = {}) { return { jasStore: true, view: v, id, scroll: 0, ...extra }; }
 function saveScroll() { if (history.state?.jasStore)
@@ -866,8 +863,7 @@ async function loadDetail(id, token) { if (current?.id !== id) current = null;
         return;
     }
     const gallery = current?.id === p.id && $('detail').querySelector('.gallery-main')?.parentElement;
-    const path = p.images?.[history.state?.imageIndex || 0];
-    const ready = !gallery && path && !shownPhotos().has(path) ? await firstPhotos([{ images: [path] }]) : new Map();
+    const ready = gallery ? new Map() : await firstPhotos((p.images || []).map(path => ({ images: [path] }))); // main photo and thumbnails
     if (token !== viewSeq)
         return;
     current = p;
@@ -901,7 +897,7 @@ function references(p) {
     return rows && `<div class="references"><h3>References</h3>${rows}<p><i class="ui-icon fa-solid fa-circle-info" aria-hidden="true"></i><span>References may vary by seller, condition or availability.</span></p></div>`;
 }
 function imageCounter(count) { return count > 1 ? `<span class="image-counter">${imageIndex + 1} / ${count}</span>` : ''; }
-function renderDetail() { prepareShot(current.images?.[0]); const shown = shownPhotos(), p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="category-label">${icon(p.store_categories.icon?.name)}${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec warranty"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}${references(p)}<button class="btn secondary explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); fillPhotos($('detail'), shown); }
+function renderDetail() { prepareShot(current.images?.[0]); const p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="category-label">${icon(p.store_categories.icon?.name)}${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec warranty"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}${references(p)}<button class="btn secondary explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); }
 let wishRows = [];
 async function loadWishlist(token) { const shown = $('wishlist').querySelector('.wish-row:not([aria-hidden])') ? JSON.stringify(wishRows.filter(p => saved.has(p.id))) : ''; try {
     const ids = [...saved];
@@ -918,7 +914,6 @@ async function loadWishlist(token) { const shown = $('wishlist').querySelector('
         toast('Unavailable products removed from wishlist.');
     }
     wishRows = [...saved].map(id => map.get(id)).filter(Boolean);
-    wishRows.forEach(p => known.set(p.id, p));
     if (!shown || shown !== JSON.stringify(wishRows)) renderWishlist();
 }
 catch {
