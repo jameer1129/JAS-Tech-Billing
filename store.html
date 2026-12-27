@@ -649,6 +649,20 @@ async function firstPhotos(list) {
     await Promise.race([load, new Promise(done => setTimeout(done, 2000))]);
     return ready;
 }
+// photos already loaded on the page, by path
+const shownPhotos = () => new Map([...document.querySelectorAll('.photo[data-path] > img.loaded')].map(img => [img.parentElement.dataset.path, img]));
+function fillPhotos(root, ready) {
+    root.querySelectorAll('.photo[data-path]:not([data-observed])').forEach(el => {
+        const img = ready.get(el.dataset.path)?.cloneNode();
+        if (!img) return; // still loading: the icon stays until it arrives
+        img.alt = el.dataset.alt || '';
+        img.className = 'loaded';
+        el.dataset.observed = '1';
+        el.classList.remove('loading');
+        el.querySelector('.placeholder')?.remove();
+        el.append(img);
+    });
+}
 async function loadProducts(reset = true) {
     if (!reset && (busy || !hasMore || view !== 'home'))
         return;
@@ -681,16 +695,7 @@ async function loadProducts(reset = true) {
         if (reset)
             $('products').innerHTML = '';
         $('products').insertAdjacentHTML('beforeend', added.map(card).join(''));
-        $('products').querySelectorAll('.photo[data-path]:not([data-observed])').forEach(el => {
-            const img = ready.get(el.dataset.path)?.cloneNode();
-            if (!img) return; // still loading: the icon stays until it arrives
-            img.alt = el.dataset.alt || '';
-            img.className = 'loaded';
-            el.dataset.observed = '1';
-            el.classList.remove('loading');
-            el.querySelector('.placeholder')?.remove();
-            el.append(img);
-        });
+        fillPhotos($('products'), ready);
         if (added.length) [...$('products').children].slice(-added.length).forEach((el, i) =>
             motion(el, [{ opacity: 0, transform: 'translateY(48px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: Math.min(i, 5) * 80, fill: 'backwards' }));
         homeReady = true;
@@ -757,7 +762,8 @@ function paint(v, s) {
     show(v);
     if (v === 'detail') {
         const p = details.get(s.id) || known.get(s.id);
-        if (p) { current = p; imageIndex = s.imageIndex || 0; renderDetail(); }
+        const path = p?.images?.[s.imageIndex || 0];
+        if (p && (!path || shownPhotos().has(path))) { current = p; imageIndex = s.imageIndex || 0; renderDetail(); }
         else $('detail').innerHTML = detailSkeleton();
     } else if (v === 'wishlist') {
         const have = new Set(wishRows.map(p => p.id));
@@ -859,10 +865,15 @@ async function loadDetail(id, token) { if (current?.id !== id) current = null;
         $('detail').innerHTML = head('Product Details') + state('This product is no longer available.', '', 'browse', 'Browse Products');
         return;
     }
-    const gallery = current?.id === p.id && $('detail').querySelector('.gallery');
+    const gallery = current?.id === p.id && $('detail').querySelector('.gallery-main')?.parentElement;
+    const path = p.images?.[history.state?.imageIndex || 0];
+    const ready = !gallery && path && !shownPhotos().has(path) ? await firstPhotos([{ images: [path] }]) : new Map();
+    if (token !== viewSeq)
+        return;
     current = p;
     imageIndex = history.state?.imageIndex || 0;
     renderDetail();
+    fillPhotos($('detail'), ready);
     if (gallery) $('detail').querySelector('.gallery').replaceWith(gallery); // photos already on screen don't reload
 }
 catch {
@@ -890,7 +901,7 @@ function references(p) {
     return rows && `<div class="references"><h3>References</h3>${rows}<p><i class="ui-icon fa-solid fa-circle-info" aria-hidden="true"></i><span>References may vary by seller, condition or availability.</span></p></div>`;
 }
 function imageCounter(count) { return count > 1 ? `<span class="image-counter">${imageIndex + 1} / ${count}</span>` : ''; }
-function renderDetail() { prepareShot(current.images?.[0]); const p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="category-label">${icon(p.store_categories.icon?.name)}${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec warranty"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}${references(p)}<button class="btn secondary explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); }
+function renderDetail() { prepareShot(current.images?.[0]); const shown = shownPhotos(), p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="category-label">${icon(p.store_categories.icon?.name)}${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec warranty"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}${references(p)}<button class="btn secondary explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); fillPhotos($('detail'), shown); }
 let wishRows = [];
 async function loadWishlist(token) { const shown = $('wishlist').querySelector('.wish-row:not([aria-hidden])') ? JSON.stringify(wishRows.filter(p => saved.has(p.id))) : ''; try {
     const ids = [...saved];
