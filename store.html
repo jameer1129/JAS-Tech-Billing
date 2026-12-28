@@ -448,6 +448,9 @@ const motion = (el, frames, options) => { if (el?.animate && !matchMedia('(prefe
 // photo change, same in the product view and the full image
 const slide = (img, dir) => motion(img, [{ opacity: 0, transform: `translateX(${dir * 90}px)` }, { opacity: 1, transform: 'none' }], { duration: 400 });
 const pop = el => motion(el, [1, .7, 1.45, .9, 1.15, 1].map(n => ({ transform: `scale(${n})` })), { duration: 600, easing: 'ease-in-out' });
+// cards rise in one after another: product grid and wishlist
+const riseIn = els => els.forEach((el, i) =>
+    motion(el, [{ opacity: 0, transform: 'translateY(48px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: Math.min(i, 5) * 80, fill: 'backwards' }));
 function toast(t) {
     const el = $('toast'); clearTimeout(toastTimer); el.classList.remove('leaving');
     el.textContent = t; el.hidden = false;
@@ -697,8 +700,7 @@ async function loadProducts(reset = true) {
             $('products').innerHTML = '';
         $('products').insertAdjacentHTML('beforeend', added.map(card).join(''));
         fillPhotos($('products'), ready);
-        if (added.length) [...$('products').children].slice(-added.length).forEach((el, i) =>
-            motion(el, [{ opacity: 0, transform: 'translateY(48px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: Math.min(i, 5) * 80, fill: 'backwards' }));
+        if (added.length) riseIn([...$('products').children].slice(-added.length));
         homeReady = true;
         if (!rows.length) {
             const term = $('search').value.trim();
@@ -935,6 +937,7 @@ async function loadWishlist(token) { const shown = $('wishlist').querySelector('
         return;
     renderWishlist();
     fillPhotos($('wishlist'), ready);
+    if (!shown) riseIn([...$('wishlist').querySelectorAll('.wish-row')]); // only after the skeleton
 }
 catch {
     if (token === viewSeq && !shown)
@@ -949,6 +952,8 @@ function renderWishlist() {
     observe($('wishlist'));
     syncHearts();
 }
+const slideOut = (el, delay = 0) => motion(el, { opacity: 0, transform: 'translateX(-32px)' }, { duration: 260, delay, fill: 'forwards' });
+function showEmptyWishlist() { renderWishlist(); riseIn([$('wishlist').lastElementChild]); }
 function removeWishRow(row) {
     const box = $('wishlist'), list = wishRows.filter(p => saved.has(p.id));
     const label = box.querySelector('.wish-count-label span'), total = box.querySelector('.total span:last-child');
@@ -957,29 +962,32 @@ function removeWishRow(row) {
     row.dataset.leaving = '1';
     row.style.overflow = 'hidden';
     row.style.pointerEvents = 'none';
+    if (!list.length) box.querySelectorAll('.wish-count-label,.wish-summary,[data-action="clear-wish"]').forEach(el => slideOut(el)); // last product: the rest leaves with it
     const done = () => {
         if (!row.isConnected) return;
         const focused = row.contains(document.activeElement);
         row.remove();
-        if (!box.querySelector('.wish-row')) renderWishlist();
+        if (!box.querySelector('.wish-row')) showEmptyWishlist();
         else if (focused) box.querySelector('.wish-row:not([data-leaving]) [data-heart]')?.focus({ preventScroll: true });
     };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !row.animate) return done();
     const height = row.getBoundingClientRect().height + 'px';
     const gap = parseFloat(getComputedStyle(row.parentElement).rowGap) || 0;
-    const full = { height, marginBottom: '0px', paddingTop: getComputedStyle(row).paddingTop, paddingBottom: getComputedStyle(row).paddingBottom, borderTopWidth: '1px', borderBottomWidth: '1px' };
+    const full = { height, minHeight: getComputedStyle(row).minHeight, marginBottom: '0px', paddingTop: getComputedStyle(row).paddingTop, paddingBottom: getComputedStyle(row).paddingBottom, borderTopWidth: '1px', borderBottomWidth: '1px' };
     // first the card slides out, then the space closes
     row.animate([
         { ...full, opacity: 1, transform: 'translateX(0)', easing: 'cubic-bezier(.4,0,.6,1)' },
         { ...full, opacity: 0, transform: 'translateX(-32px)', offset: .45, easing: 'cubic-bezier(.4,0,.2,1)' },
-        { height: '0px', marginBottom: -gap + 'px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', opacity: 0, transform: 'translateX(-32px)' }
+        { height: '0px', minHeight: '0px', marginBottom: -gap + 'px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', opacity: 0, transform: 'translateX(-32px)' }
     ], { duration: 420, fill: 'forwards' }).finished.then(done, done);
 }
 function clearWishRows() {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return renderWishlist();
-    const runs = [...$('wishlist').querySelectorAll('.wish-row,.wish-count-label,.wish-summary')].map((el, i) =>
-        el.animate({ opacity: 0, transform: 'translateX(-24px)' }, { duration: 260, delay: i * 50, easing: 'ease-in-out', fill: 'forwards' }).finished);
-    Promise.all(runs).finally(renderWishlist);
+    const box = $('wishlist');
+    box.querySelectorAll('.wish-row').forEach(row => row.dataset.leaving = '1'); // hearts ignore taps while leaving
+    box.querySelectorAll('[data-action="clear-wish"]').forEach(b => b.disabled = true);
+    const runs = [...box.querySelectorAll('.wish-row,.wish-count-label,.wish-summary,[data-action="clear-wish"]')]
+        .map((el, i) => slideOut(el, Math.min(i, 5) * 60)?.finished);
+    Promise.allSettled(runs).then(showEmptyWishlist);
 }
 async function copy(t) { if (navigator.clipboard?.writeText) {
     try { await navigator.clipboard.writeText(t); return; } catch { }
