@@ -72,7 +72,7 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .photo { aspect-ratio:1;display:grid;place-items:center;background:var(--surface);position:relative;overflow:hidden }
 .photo img { width:100%;height:100%;object-fit:contain;position:absolute;inset:0;transition:opacity .2s cubic-bezier(.2,.8,.2,1),transform .4s cubic-bezier(.2,.8,.2,1) }
 .photo .placeholder { color:var(--muted);font-size:28px }
-.photo.loading { background:var(--skeleton) }
+.photo.loading .placeholder { display:none }
 .card-body { overflow-wrap:anywhere;padding:12px;display:flex;flex-direction:column;gap:4px }
 .card h2 { font-size:15px;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden }
 .short { font-size:12px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden }
@@ -145,7 +145,8 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .total[hidden] { display:none }
 .total { display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:18px;font-weight:700 }
 .total span:last-child { color:var(--primary) }
-.skeleton { background:linear-gradient(100deg,var(--skeleton) 25%,var(--surface) 50%,var(--skeleton) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:7px }
+.skeleton { border-radius:7px }
+.skeleton,.photo.loading { background:linear-gradient(100deg,var(--skeleton) 25%,var(--surface) 50%,var(--skeleton) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite }
 .sk-line { height:13px;margin:12px }
 .card-body .sk-line { margin:0 }
 .sk-photo { aspect-ratio:1;border-radius:0 }
@@ -417,7 +418,7 @@ html.opening-product #home,html.opening-product .search-row,body:has(#home[hidde
 'use strict';
 const $ = id => document.getElementById(id);
 const PAGE = 12, BUCKET = 'store-product-images', TTL = 3600, WISH_KEY = 'jas-tech-store-wishlist';
-const COLS = 'id,category_id,name,short_description,images,price,sale_price,stock_status,warranty,display_order,created_at';
+const COLS = 'id,category_id,name,short_description,images,price,sale_price,stock_status,warranty,display_order,created_at,description,reference_links,store_categories(name,icon)';
 const uuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const money = v => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(Number(v));
 const effective = p => { const v = Number(p.sale_price ?? p.price); return v > 0 ? v : null; }; // null = no price: show nothing about it
@@ -473,7 +474,7 @@ function stateIcon(title) {
     return `<i class="ui-icon fa-solid fa-${name}" aria-hidden="true"></i>`;
 }
 function state(title, msg = '', action = '', label = 'Retry') { return `<div class="state">${stateIcon(title)}<h2>${esc(title)}</h2>${msg ? `<p>${esc(msg)}</p>` : ''}${action ? `<button class="btn secondary" data-action="${action}">${action.startsWith('retry-') ? '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> ' : ''}${esc(label)}</button>` : ''}</div>`; }
-function card(p) { return `<article class="card"><a href="${esc(productURL(p.id))}" data-product="${esc(p.id)}">${photo(p.images?.[0], p.name)}<div class="card-body"><h2>${esc(p.name)}</h2>${p.short_description ? `<p class="short">${esc(p.short_description)}</p>` : ''}${price(p)}<div class="card-foot">${stock(p)}</div></div></a>${heart(p.id)}</article>`; }
+function card(p) { details.set(p.id, p); return `<article class="card"><a href="${esc(productURL(p.id))}" data-product="${esc(p.id)}">${photo(p.images?.[0], p.name)}<div class="card-body"><h2>${esc(p.name)}</h2>${p.short_description ? `<p class="short">${esc(p.short_description)}</p>` : ''}${price(p)}<div class="card-foot">${stock(p)}</div></div></a>${heart(p.id)}</article>`; }
 async function signPaths(paths) { const unique = [...new Set(paths.filter(Boolean))]; const need = unique.filter(p => !(signed.get(p)?.exp > Date.now()) && !signing.has(p)); if (need.length) {
     const task = (async () => { const { data, error } = await db.storage.from(BUCKET).createSignedUrls(need, TTL); if (error)
         throw error; for (const d of data || [])
@@ -683,6 +684,7 @@ async function loadProducts(reset = true) {
         const b = await batch(offsets, filters.sort);
         if (token !== seq)
             return;
+        signPaths(b.out.flatMap(p => p.images || [])).catch(() => {});
         const ready = await firstPhotos(b.out);
         if (token !== seq)
             return;
@@ -759,7 +761,9 @@ let openingView = false, started = false; // openingView: true when a page is op
 function paint(v, s) {
     show(v);
     if (v === 'detail') {
-        $('detail').innerHTML = detailSkeleton(); // stays until data and main photo are ready, like the cards
+        const p = details.get(s.id);
+        if (p) { current = p; imageIndex = s.imageIndex || 0; renderDetail(); } // data came with the card
+        else $('detail').innerHTML = detailSkeleton(); // shared link or reload
     } else if (v === 'wishlist') {
         const have = new Set(wishRows.map(p => p.id));
         if (saved.size && [...saved].every(id => have.has(id))) renderWishlist();
@@ -849,7 +853,7 @@ async function loadDetail(id, token) { if (current?.id !== id) current = null;
 } try {
     let p = details.get(id);
     if (!p) {
-        const { data, error } = await db.from('store_products').select(COLS + ',description,reference_links,store_categories(name,icon)').eq('is_visible', true).eq('id', id).maybeSingle();
+        const { data, error } = await db.from('store_products').select(COLS).eq('is_visible', true).eq('id', id).maybeSingle();
         if (error)
             throw error;
         p = data;
@@ -863,7 +867,7 @@ async function loadDetail(id, token) { if (current?.id !== id) current = null;
         return;
     }
     const gallery = current?.id === p.id && $('detail').querySelector('.gallery-main')?.parentElement;
-    const ready = gallery ? new Map() : await firstPhotos((p.images || []).map(path => ({ images: [path] }))); // main photo and thumbnails
+    const ready = gallery ? new Map() : await firstPhotos([p]); // main photo only
     if (token !== viewSeq)
         return;
     current = p;
@@ -897,7 +901,9 @@ function references(p) {
     return rows && `<div class="references"><h3>References</h3>${rows}<p><i class="ui-icon fa-solid fa-circle-info" aria-hidden="true"></i><span>References may vary by seller, condition or availability.</span></p></div>`;
 }
 function imageCounter(count) { return count > 1 ? `<span class="image-counter">${imageIndex + 1} / ${count}</span>` : ''; }
-function renderDetail() { prepareShot(current.images?.[0]); const p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="category-label">${icon(p.store_categories.icon?.name)}${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec warranty"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}${references(p)}<button class="btn secondary explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); }
+// photos already loaded on the page, by path
+const shownPhotos = () => new Map([...document.querySelectorAll('.photo[data-path] > img.loaded')].map(img => [img.parentElement.dataset.path, img]));
+function renderDetail() { prepareShot(current.images?.[0]); const shown = shownPhotos(), p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="category-label">${icon(p.store_categories.icon?.name)}${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec warranty"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}${references(p)}<button class="btn secondary explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); fillPhotos($('detail'), shown); }
 let wishRows = [];
 async function loadWishlist(token) { const shown = $('wishlist').querySelector('.wish-row:not([aria-hidden])') ? JSON.stringify(wishRows.filter(p => saved.has(p.id))) : ''; try {
     const ids = [...saved];
@@ -906,6 +912,7 @@ async function loadWishlist(token) { const shown = $('wishlist').querySelector('
         all.push(...await checked(db.from('store_products').select(COLS).eq('is_visible', true).in('id', ids.slice(i, i + 50))));
     if (token !== viewSeq)
         return;
+    all.forEach(p => details.set(p.id, p));
     const map = new Map(all.map(p => [p.id, p]));
     const missing = ids.filter(id => !map.has(id));
     if (missing.length) {
