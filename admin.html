@@ -403,6 +403,10 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
 img.adm-managed-img{position:absolute;inset:0;visibility:hidden;}
 img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-img-placeholder[hidden]{display:none;}
+/* shimmer while a photo loads; the icon is only for no photo or a failed one */
+.adm-img-placeholder:not(.is-failed):has(~ img.adm-managed-img){background:linear-gradient(100deg,var(--line) 25%,var(--surface) 50%,var(--line) 75%) 0 0/200% 100%;animation:adm-shimmer 1.5s infinite;}
+.adm-img-placeholder:not(.is-failed):has(~ img.adm-managed-img) .adm-img-symbol{display:none;}
+@keyframes adm-shimmer{to{background-position:-200% 0;}}
 .adm-img-symbol{position:relative;display:inline-flex;}
 .adm-img-symbol .fa-circle-exclamation{display:none;position:absolute;right:-.25em;bottom:-.18em;font-size:.55em;border-radius:50%;background:var(--surface);box-shadow:0 0 0 2px var(--surface);}
 .adm-img-placeholder.is-failed .fa-circle-exclamation{display:block;}
@@ -1691,9 +1695,25 @@ async function signPaths(paths) {
   (data || []).forEach(d => { if (d.signedUrl && d.path) S.sign.set(d.path, { url: d.signedUrl, exp: Date.now() + (SIGN_TTL - 120) * 1000 }); });
 }
 const imagePlaceholder = () => '<span class="adm-img-placeholder" aria-hidden="true"><span class="adm-img-symbol"><i class="fa-regular fa-image"></i><i class="fa-solid fa-circle-exclamation"></i></span></span>';
+// photos already loaded once are shown at once; first-time ones can be loaded ahead (2 seconds at most)
+const loadedPaths = new Set();
+function fillImages(root) {
+  qsa('img.adm-managed-img[data-path]:not([src])', root).forEach(img => {
+    const path = img.dataset.path, url = urlOf(path);
+    if (!url || !loadedPaths.has(path)) return;
+    img.loading = 'eager'; img.src = url; imageState(img, 'loaded');
+  });
+}
+async function preloadImages(paths) {
+  const load = signPaths(paths).then(() => Promise.allSettled(paths.filter(Boolean).map(async path => {
+    const img = new Image(); img.src = urlOf(path); await img.decode(); loadedPaths.add(path);
+  }))).catch(() => {});
+  await Promise.race([load, new Promise(done => setTimeout(done, 2000))]);
+}
 function imageState(img, state) {
   const placeholder = img.parentElement?.querySelector('.adm-img-placeholder');
   img.classList.toggle('is-loaded', state === 'loaded');
+  if (state === 'loaded' && img.dataset.path) loadedPaths.add(img.dataset.path);
   if (!placeholder) return;
   placeholder.hidden = state === 'loaded';
   placeholder.classList.toggle('is-failed', state === 'failed');
@@ -2013,7 +2033,7 @@ async function loadProducts(reset) {
   try {
     await getCategories().catch(() => null); fillCategoryFilter();
     const run = () => {
-      let q = sb().from('store_products').select('id,category_id,name,short_description,images,price,sale_price,stock_status,warranty,is_visible,display_order,created_at', { count: 'exact' });
+      let q = sb().from('store_products').select('id,category_id,name,short_description,images,price,sale_price,stock_status,warranty,is_visible,display_order,created_at,description,reference_links', { count: 'exact' });
       for (const [k, asc] of SORTS[$('admFSort').value] || SORTS.default) q = q.order(k, k === 'price' ? { ascending: asc, nullsFirst: $('admFSort').value === 'request' } : { ascending: asc });
       q = q.order('id', { ascending: false });
       const term = sanitizeSearchTerm(P.q);
@@ -2031,6 +2051,9 @@ async function loadProducts(reset) {
     P.total = res.count ?? 0; P.items = res.data || [];
     const last = Math.max(1, Math.ceil(P.total / PAGE_SIZE));
     if (P.page > last) { P.page = last; return loadProducts(); }
+    signPaths(P.items.flatMap(p => p.images || [])).catch(() => {});   // links for the preview's other photos
+    await preloadImages(P.items.map(p => p.images?.[0]));              // the skeleton stays meanwhile
+    if (gen !== S.gen) return;
     $('admProdLoading').classList.add('hide');
     renderProducts();
   } catch (err) {
@@ -2060,7 +2083,7 @@ function productCard(p) {
 function renderProducts() {
   const P = S.prod, list = $('admProdList');
   list.innerHTML = P.items.map(productCard).join('');
-  hydrateImages(list); hydrateIcons(list);
+  fillImages(list); hydrateImages(list); hydrateIcons(list);
   const filtered = !!(P.q || $('admFCat').value || $('admFStock').value || $('admFVis').value);
   $('admProdState').innerHTML = P.items.length ? '' : emptyHtml(filtered ? 'filter-circle-xmark' : 'box-open', filtered ? 'No products found' : 'No products yet',
     filtered ? 'Try changing your search or filters.' : 'Add your first product to show it in the store.');
@@ -2590,12 +2613,14 @@ async function showPreview(d, id) {
   showOverlay($('adminPreviewOverlay'));
   $('admPvBody').scrollTop = 0;
   hydrateIcons($('admPvBody'));
+  fillImages($('admPvBody'));
   await hydrateImages($('admPvBody'));
 }
 async function previewSaved(id) {
-  showActionLoader('Loading preview…');
+  const item = S.prod.items.find(x => x.id === id);   // the list already has everything
+  if (!item) showActionLoader('Loading preview…');
   try {
-    const r = await fetchFullProduct(id); hideActionLoader();
+    const r = item || await fetchFullProduct(id); if (!item) hideActionLoader();
     const cat = S.catById.get(r.category_id);
     showPreview({ name: r.name, price: r.price != null ? Number(r.price) : null, sale: r.sale_price != null ? Number(r.sale_price) : null, stock: r.stock_status, warranty: r.warranty, short: r.short_description, refs: r.reference_links, blocks: Array.isArray(r.description) ? r.description : [], visible: r.is_visible, catName: cat?.name || '', catIcon: cat?.icon?.name, imgs: (r.images || []).map(p => ({ path: p })) }, id);
   } catch (err) { console.error(err); hideActionLoader(); toast('Could not load the preview.', 'error'); }
@@ -2761,6 +2786,7 @@ function bindUi() {
     qsa('.adm-pv-thumbs button').forEach(b => b.classList.toggle('is-on', b === t));
     const main = $('admPvMain');
     main.innerHTML = imagePlaceholder() + `<img class="adm-managed-img" ${m.url ? `src="${esc(m.url)}"` : `data-path="${esc(m.path)}"`} alt="">`;
+    fillImages(main);
     hydrateImages(main);
   });
 
