@@ -771,9 +771,8 @@ function paint(v, s) {
         if (p) { current = p; imageIndex = s.imageIndex || 0; renderDetail(); } // data came with the card
         else $('detail').innerHTML = detailSkeleton(); // shared link or reload
     } else if (v === 'wishlist') {
-        const have = new Set(wishRows.map(p => p.id));
-        if (saved.size && [...saved].every(id => have.has(id))) renderWishlist();
-        else $('wishlist').innerHTML = wishSkeleton();
+        if (saved.size) $('wishlist').innerHTML = wishSkeleton(); // always fetched fresh
+        else renderWishlist();
     }
     window.scrollTo({ top: s.scroll || 0, behavior: 'instant' });
 }
@@ -786,9 +785,12 @@ async function changeView(v, s, browserAnimated) {
     await document.startViewTransition(() => paint(v, s)).updateCallbackDone;
 }
 // same shape as the real page: photo, thumbnails, category, name, price, buttons, details
-const skBar = (width, height, radius = 7) => `<div class="skeleton" style="width:${width};height:${height}px;border-radius:${radius}px;margin:0 0 14px"></div>`;
+const skBar = (width, height, radius = 7, margin = '0 0 14px') => `<div class="skeleton" style="width:${width};height:${height}px;border-radius:${radius}px;margin:${margin}"></div>`;
 const detailSkeleton = () => head('Product Details') + `<div class="detail" aria-hidden="true"><div class="gallery"><div class="skeleton sk-photo"></div><div class="thumbs">${'<div class="thumb skeleton" style="aspect-ratio:1;border:0"></div>'.repeat(4)}</div></div><div>${skBar('96px', 28, 999)}${skBar('75%', 28)}${skBar('92%', 14)}${skBar('42%', 32)}${skBar('28%', 16)}${skBar('100%', 48, 999)}${skBar('100%', 48, 999)}${skBar('88%', 14)}${skBar('70%', 14)}</div></div>`;
-const wishSkeleton = () => head('Wishlist') + `<div class="wish-list">${'<div class="wish-row" aria-hidden="true"><div class="skeleton photo"></div><div class="copy"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div></div>'.repeat(Math.min(saved.size || 1, 4))}</div>`;
+const wishSkeleton = () => {
+    const row = `<div class="wish-row" aria-hidden="true"><div class="skeleton photo"></div><div class="copy">${skBar('80%', 16, 7, '3px 0')}${skBar('92%', 11, 7, '3px 0')}${skBar('36%', 14, 7, '3px 0')}</div>${skBar('32px', 32, 999, 0)}</div>`;
+    return head('Wishlist') + `<div aria-hidden="true">${skBar('130px', 14)}<div class="wish-list">${row.repeat(Math.min(saved.size || 1, 4))}</div><div class="wish-summary">${skBar('100%', 24, 7, 0)}${skBar('100%', 48, 999, 0)}${skBar('100%', 48, 999, 0)}</div></div>`;
+};
 function entry(v, id = null, extra = {}) { return { jasStore: true, view: v, id, scroll: 0, ...extra }; }
 function saveScroll() { if (history.state?.jasStore)
     history.replaceState({ ...history.state, scroll: window.scrollY }, ''); }
@@ -927,7 +929,12 @@ async function loadWishlist(token) { const shown = $('wishlist').querySelector('
         toast('Unavailable products removed from wishlist.');
     }
     wishRows = [...saved].map(id => map.get(id)).filter(Boolean);
-    if (!shown || shown !== JSON.stringify(wishRows)) renderWishlist();
+    if (shown && shown === JSON.stringify(wishRows)) return;
+    const ready = await firstPhotos(wishRows); // the skeleton stays for the main photos, 2 seconds at most
+    if (token !== viewSeq)
+        return;
+    renderWishlist();
+    fillPhotos($('wishlist'), ready);
 }
 catch {
     if (token === viewSeq && !shown)
