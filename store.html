@@ -260,6 +260,11 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .back-top[hidden] { opacity:0;transform:translateY(14px) }
 /* page change: the whole screen (header included) moves as one */
 ::view-transition-group(root) { animation:none }
+/* the header stays put while pages slide under it */
+.bar { view-transition-name:app-bar }
+html:has(#home[hidden]) .bar { translate:none!important;transition:none } /* other pages: full header */
+::view-transition-group(app-bar),::view-transition-new(app-bar) { animation:none }
+::view-transition-old(app-bar) { display:none }
 ::view-transition-old(root),::view-transition-new(root) { animation:none;mix-blend-mode:normal;height:auto }
 html[data-nav=forward]::view-transition-new(root) { animation:page-in var(--page-move) both }
 html[data-nav=back]::view-transition-old(root) { animation:page-in .2s linear reverse both;z-index:1 }
