@@ -1079,12 +1079,29 @@ function chips(f = filters) {
 function renderTitle() {
     $('listTitle').textContent = !filters.cats.length ? 'All Products' : filters.cats.length === 1 ? catName(filters.cats[0]) : `${filters.cats.length} categories`;
 }
+// a chip gives up its own space, so the next ones glide over
+const shrinkChip = (b, delay = 0) => {
+    const { paddingLeft, paddingRight, borderLeftWidth, borderRightWidth } = getComputedStyle(b), gap = parseFloat(getComputedStyle(b.parentElement).columnGap) || 0;
+    b.disabled = true;
+    b.style.overflow = 'hidden';
+    return motion(b, [{ width: b.offsetWidth + 'px', paddingLeft, paddingRight, borderLeftWidth, borderRightWidth, marginRight: '0px', opacity: 1 },
+        { width: '0px', paddingLeft: '0px', paddingRight: '0px', borderLeftWidth: '0px', borderRightWidth: '0px', marginRight: -gap + 'px', opacity: 0 }], { delay, fill: 'forwards' })?.finished;
+};
+// the filter row opens and closes, so the products below don't jump
+const foldApplied = (open, delay = 0) => {
+    const box = $('applied'), { paddingTop, paddingBottom, marginTop, marginBottom } = getComputedStyle(box);
+    const frames = [{ height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px', opacity: 0 },
+        { height: box.offsetHeight + 'px', paddingTop, paddingBottom, marginTop, marginBottom, opacity: 1 }];
+    return motion(box, open ? frames : frames.reverse(), { delay, fill: open ? 'backwards' : 'forwards' })?.finished;
+};
 function renderApplied() {
-    const list = chips();
+    const list = chips(), opening = $('applied').hidden && list.length;
+    $('applied').getAnimations().forEach(a => a.cancel());
     $('applied').hidden = !list.length;
     const shown = new Set([...$('applied').querySelectorAll('[data-remove]')].map(b => b.textContent));
     $('applied').innerHTML = list.length ? '<button type="button" class="clear" data-action="clear-filters">Clear all</button>' + list.map(([type, value, label]) => `<button type="button" data-remove="${type}" data-value="${esc(value)}" aria-label="Remove ${esc(label)}">${type === 'cat' ? icon(cats.find(c => c.id === value)?.icon?.name) : ''}${esc(label)}<i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`).join('') : '';
     $('applied').querySelectorAll('[data-remove]').forEach(b => { if (!shown.has(b.textContent)) motion(b, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 250, fill: 'backwards' }); });
+    if (opening) foldApplied(true);
     $('filterCount').textContent = list.length;
     $('filterCount').hidden = !list.length;
     $('filterOpen').setAttribute('aria-label', list.length ? `Sort and filter, ${list.length} applied` : 'Sort and filter');
@@ -1151,19 +1168,35 @@ sheet.querySelector('.sheet-body').addEventListener('click', e => {
 });
 $('filterReset').onclick = () => { draft = noFilters(); renderSheet(); };
 $('filterForm').onsubmit = e => { e.preventDefault(); pending = copyFilters(draft); sheet.close(); };
+let leavingChips = []; // quick taps are applied together, so no chip comes back halfway
 $('applied').addEventListener('click', async e => {
     const b = e.target.closest('[data-remove]');
     if (!b) return;
-    b.disabled = true;
-    await motion(b, { opacity: 0, transform: 'scale(.5)' }, { duration: 250, fill: 'forwards' })?.finished;
-    const next = copyFilters(filters), { remove, value } = b.dataset;
-    if (remove === 'sort') next.sort = 'default';
-    if (remove === 'cat') next.cats = toggle(next.cats, value);
-    if (remove === 'stock') next.stock = toggle(next.stock, value);
-    if (remove === 'price') { next.min = 0; next.max = null; }
-    if (remove === 'request') next.request = false;
+    leavingChips.push(b);
+    const turn = leavingChips.length;
+    const run = shrinkChip(b);
+    await Promise.allSettled([run, !$('applied').querySelector('[data-remove]:not(:disabled)') && foldApplied(false, 150)]);
+    if (turn !== leavingChips.length) return; // a later tap (or Clear all) takes over
+    const next = copyFilters(filters);
+    for (const { dataset: { remove, value } } of leavingChips) {
+        if (remove === 'sort') next.sort = 'default';
+        if (remove === 'cat') next.cats = next.cats.filter(v => v !== value);
+        if (remove === 'stock') next.stock = next.stock.filter(v => v !== value);
+        if (remove === 'price') { next.min = 0; next.max = null; }
+        if (remove === 'request') next.request = false;
+    }
+    leavingChips = [];
     applyFilters(next);
 });
+async function clearChips() {
+    leavingChips = [];
+    const all = [...$('applied').querySelectorAll('button')];
+    if (all.length) {
+        const runs = all.map((b, i) => shrinkChip(b, Math.min(i, 5) * 40));
+        await Promise.allSettled([...runs, foldApplied(false, Math.min(all.length - 1, 5) * 40 + 150)]);
+    }
+    applyFilters(noFilters());
+}
 $('search').oninput = () => { if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' }); $('clearSearch').hidden = !$('search').value; clearTimeout(searchTimer); ++seq; busy = false; hasMore = false; $('footer').hidden = true; $('more').hidden = true; searchTimer = setTimeout(() => loadProducts(), 350); };
 $('clearSearch').onclick = () => { $('search').value = ''; $('clearSearch').hidden = true; clearTimeout(searchTimer); loadProducts(); };
 document.addEventListener('click', e => { const b = e.target.closest('[data-heart],[data-product],[data-cat],[data-image],[data-action]'); if (!b)
@@ -1223,7 +1256,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-hear
         loadCats();
         break;
     case 'clear-filters':
-        applyFilters(noFilters());
+        clearChips();
         break;
     case 'clear-search':
         $('clearSearch').click();
