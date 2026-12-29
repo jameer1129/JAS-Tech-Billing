@@ -886,7 +886,6 @@ function renderCats() {
         if (card.classList.contains('active') === on) return;
         card.classList.toggle('active', on);
         card.setAttribute('aria-pressed', on);
-        motion(card, [{ transform: 'scale(.92)' }, { transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 300 });
     });
     renderTitle();
 }
