@@ -598,7 +598,17 @@ function renderCats() {
     const categoryTile = c => `<button class="chip${on(c) ? ' active' : ''}" data-cat="${esc(c.id)}" title="${esc(c.name)}" aria-pressed="${on(c)}">${c.id ? icon(c.icon?.name) : '<svg class="vector" style="background:none" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="9" height="9" rx="1.5"/><rect x="16" y="3" width="9" height="9" rx="1.5"/><rect x="3" y="16" width="9" height="9" rx="1.5"/><rect x="16" y="16" width="9" height="9" rx="1.5"/></svg>'}<span>${esc(c.name)}</span></button>`;
     const tiles = shown.map(categoryTile);
     if (long) tiles.push(`<button class="chip" data-action="more-cats" aria-expanded="${allCats}"><i class="fa-solid fa-${allCats ? 'chevron-up' : 'ellipsis'}" aria-hidden="true"></i><span>${allCats ? 'Less' : 'More'}</span></button>`);
-    $('categories').innerHTML = tiles.join('');
+    const box = $('categories'), next = document.createElement('div');
+    next.innerHTML = tiles.join('');
+    const key = el => [...el.children].map(c => c.dataset.cat ?? c.textContent).join('|');
+    if (key(box) !== key(next)) box.innerHTML = next.innerHTML;
+    else [...box.children].forEach((card, i) => {
+        const on = next.children[i].classList.contains('active');
+        if (card.classList.contains('active') === on) return;
+        card.classList.toggle('active', on);
+        card.setAttribute('aria-pressed', on);
+        motion(card, [{ transform: 'scale(.92)' }, { transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 300 });
+    });
     renderTitle();
 }
 function query() {
@@ -960,7 +970,6 @@ function removeWishRow(row) {
     if (label) label.innerHTML = `<strong>${list.length}</strong> saved product${list.length === 1 ? '' : 's'}`;
     if (total) { total.textContent = money(sum(list)); total.parentElement.hidden = !allPriced(list); }
     row.dataset.leaving = '1';
-    row.style.overflow = 'hidden';
     row.style.pointerEvents = 'none';
     if (!list.length) box.querySelectorAll('.wish-count-label,.wish-summary,[data-action="clear-wish"]').forEach(el => slideOut(el)); // last product: the rest leaves with it
     const done = () => {
@@ -970,16 +979,8 @@ function removeWishRow(row) {
         if (!box.querySelector('.wish-row')) showEmptyWishlist();
         else if (focused) box.querySelector('.wish-row:not([data-leaving]) [data-heart]')?.focus({ preventScroll: true });
     };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !row.animate) return done();
-    const height = row.getBoundingClientRect().height + 'px';
-    const gap = parseFloat(getComputedStyle(row.parentElement).rowGap) || 0;
-    const full = { height, minHeight: getComputedStyle(row).minHeight, marginBottom: '0px', paddingTop: getComputedStyle(row).paddingTop, paddingBottom: getComputedStyle(row).paddingBottom, borderTopWidth: '1px', borderBottomWidth: '1px' };
     // first the card slides out, then the space closes
-    row.animate([
-        { ...full, opacity: 1, transform: 'translateX(0)', easing: 'cubic-bezier(.4,0,.6,1)' },
-        { ...full, opacity: 0, transform: 'translateX(-32px)', offset: .45, easing: 'cubic-bezier(.4,0,.2,1)' },
-        { height: '0px', minHeight: '0px', marginBottom: -gap + 'px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', opacity: 0, transform: 'translateX(-32px)' }
-    ], { duration: 420, fill: 'forwards' }).finished.then(done, done);
+    Promise.resolve(slideOut(row)?.finished).then(() => collapse(row, 'height')).then(done, done);
 }
 function clearWishRows() {
     const box = $('wishlist');
@@ -1079,29 +1080,36 @@ function chips(f = filters) {
 function renderTitle() {
     $('listTitle').textContent = !filters.cats.length ? 'All Products' : filters.cats.length === 1 ? catName(filters.cats[0]) : `${filters.cats.length} categories`;
 }
-// a chip gives up its own space, so the next ones glide over
-const shrinkChip = (b, delay = 0) => {
-    const { paddingLeft, paddingRight, borderLeftWidth, borderRightWidth } = getComputedStyle(b), gap = parseFloat(getComputedStyle(b.parentElement).columnGap) || 0;
-    b.disabled = true;
-    b.style.overflow = 'hidden';
-    return motion(b, [{ width: b.offsetWidth + 'px', paddingLeft, paddingRight, borderLeftWidth, borderRightWidth, marginRight: '0px', opacity: 1 },
-        { width: '0px', paddingLeft: '0px', paddingRight: '0px', borderLeftWidth: '0px', borderRightWidth: '0px', marginRight: -gap + 'px', opacity: 0 }], { delay, fill: 'forwards' })?.finished;
-};
-// the filter row opens and closes, so the products below don't jump
-const foldApplied = (open, delay = 0) => {
-    const box = $('applied'), { paddingTop, paddingBottom, marginTop, marginBottom } = getComputedStyle(box);
-    const frames = [{ height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px', opacity: 0 },
-        { height: box.offsetHeight + 'px', paddingTop, paddingBottom, marginTop, marginBottom, opacity: 1 }];
-    return motion(box, open ? frames : frames.reverse(), { delay, fill: open ? 'backwards' : 'forwards' })?.finished;
+// shrinks an element (or grows it back) with its spacing, so its neighbours glide instead of jumping
+const collapse = (el, size, delay = 0, open = false) => {
+    const css = getComputedStyle(el), flow = getComputedStyle(el.parentElement), x = size === 'width';
+    const gap = parseFloat(x ? flow.columnGap : flow.rowGap) || 0, end = x ? 'marginRight' : 'marginBottom';
+    const full = { [size]: el.getBoundingClientRect()[size] + 'px', opacity: css.opacity, overflow: 'hidden' }, none = { [size]: '0px', opacity: 0, overflow: 'hidden' };
+    const keys = (x ? ['Left', 'Right'] : ['Top', 'Bottom']).flatMap(side => [`padding${side}`, `border${side}Width`]);
+    for (const k of [...keys, x ? 'minWidth' : 'minHeight', end, ...(x ? [] : ['marginTop'])]) { full[k] = css[k]; none[k] = '0px'; }
+    none[end] = -gap + 'px';
+    return motion(el, open ? [none, full] : [full, none], { delay, fill: open ? 'backwards' : 'forwards' })?.finished;
 };
 function renderApplied() {
     const list = chips(), opening = $('applied').hidden && list.length;
+    // chips that are no longer selected shrink first, then the row is redrawn
+    const gone = [...$('applied').querySelectorAll('[data-remove]')].filter(b => !list.some(([type, value]) => type === b.dataset.remove && String(value) === b.dataset.value));
+    const runs = gone.map((b, i) => {
+        if (b.disabled) return b.getAnimations().find(a => a.playState !== 'finished')?.finished;
+        b.disabled = true;
+        return collapse(b, 'width', Math.min(i, 5) * 40);
+    }).filter(Boolean);
+    if (runs.length) {
+        if (!list.length && !$('applied').getAnimations().length) runs.push(collapse($('applied'), 'height', Math.min(gone.length - 1, 5) * 40 + 150));
+        Promise.allSettled(runs).then(renderApplied);
+        return;
+    }
     $('applied').getAnimations().forEach(a => a.cancel());
     $('applied').hidden = !list.length;
     const shown = new Set([...$('applied').querySelectorAll('[data-remove]')].map(b => b.textContent));
     $('applied').innerHTML = list.length ? '<button type="button" class="clear" data-action="clear-filters">Clear all</button>' + list.map(([type, value, label]) => `<button type="button" data-remove="${type}" data-value="${esc(value)}" aria-label="Remove ${esc(label)}">${type === 'cat' ? icon(cats.find(c => c.id === value)?.icon?.name) : ''}${esc(label)}<i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`).join('') : '';
     $('applied').querySelectorAll('[data-remove]').forEach(b => { if (!shown.has(b.textContent)) motion(b, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 250, fill: 'backwards' }); });
-    if (opening) foldApplied(true);
+    if (opening) collapse($('applied'), 'height', 0, true);
     $('filterCount').textContent = list.length;
     $('filterCount').hidden = !list.length;
     $('filterOpen').setAttribute('aria-label', list.length ? `Sort and filter, ${list.length} applied` : 'Sort and filter');
@@ -1168,35 +1176,17 @@ sheet.querySelector('.sheet-body').addEventListener('click', e => {
 });
 $('filterReset').onclick = () => { draft = noFilters(); renderSheet(); };
 $('filterForm').onsubmit = e => { e.preventDefault(); pending = copyFilters(draft); sheet.close(); };
-let leavingChips = []; // quick taps are applied together, so no chip comes back halfway
 $('applied').addEventListener('click', async e => {
     const b = e.target.closest('[data-remove]');
     if (!b) return;
-    leavingChips.push(b);
-    const turn = leavingChips.length;
-    const run = shrinkChip(b);
-    await Promise.allSettled([run, !$('applied').querySelector('[data-remove]:not(:disabled)') && foldApplied(false, 150)]);
-    if (turn !== leavingChips.length) return; // a later tap (or Clear all) takes over
-    const next = copyFilters(filters);
-    for (const { dataset: { remove, value } } of leavingChips) {
-        if (remove === 'sort') next.sort = 'default';
-        if (remove === 'cat') next.cats = next.cats.filter(v => v !== value);
-        if (remove === 'stock') next.stock = next.stock.filter(v => v !== value);
-        if (remove === 'price') { next.min = 0; next.max = null; }
-        if (remove === 'request') next.request = false;
-    }
-    leavingChips = [];
+    const next = copyFilters(filters), { remove, value } = b.dataset;
+    if (remove === 'sort') next.sort = 'default';
+    if (remove === 'cat') next.cats = toggle(next.cats, value);
+    if (remove === 'stock') next.stock = toggle(next.stock, value);
+    if (remove === 'price') { next.min = 0; next.max = null; }
+    if (remove === 'request') next.request = false;
     applyFilters(next);
 });
-async function clearChips() {
-    leavingChips = [];
-    const all = [...$('applied').querySelectorAll('button')];
-    if (all.length) {
-        const runs = all.map((b, i) => shrinkChip(b, Math.min(i, 5) * 40));
-        await Promise.allSettled([...runs, foldApplied(false, Math.min(all.length - 1, 5) * 40 + 150)]);
-    }
-    applyFilters(noFilters());
-}
 $('search').oninput = () => { if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' }); $('clearSearch').hidden = !$('search').value; clearTimeout(searchTimer); ++seq; busy = false; hasMore = false; $('footer').hidden = true; $('more').hidden = true; searchTimer = setTimeout(() => loadProducts(), 350); };
 $('clearSearch').onclick = () => { $('search').value = ''; $('clearSearch').hidden = true; clearTimeout(searchTimer); loadProducts(); };
 document.addEventListener('click', e => { const b = e.target.closest('[data-heart],[data-product],[data-cat],[data-image],[data-action]'); if (!b)
@@ -1256,7 +1246,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-hear
         loadCats();
         break;
     case 'clear-filters':
-        clearChips();
+        applyFilters(noFilters());
         break;
     case 'clear-search':
         $('clearSearch').click();
