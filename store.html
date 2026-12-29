@@ -652,10 +652,9 @@ function trackSeen() {
     }, 1000)));
 }
 const BANNER_LIMIT = 10, twoBanners = matchMedia('(min-width:700px)');
-// banners show on the plain home page only, so search and filter results stay at the top
+// the top banner hides only during search; category and filter changes keep it, so nothing jumps
 function syncBanners() {
-    const plain = !$('search').value.trim() && !chips().length;
-    $('banners').hidden = !plain || (bannerState === 'ready' ? !banners.length : bannerState !== 'loading');
+    $('banners').hidden = !!$('search').value.trim() || (bannerState === 'ready' ? !banners.length : bannerState !== 'loading');
 }
 // drops banners whose product or category is hidden or deleted; link and no-action banners always stay
 async function openable(list) {
@@ -1375,6 +1374,17 @@ const collapse = (el, size, delay = 0, open = false) => {
 };
 function renderApplied() {
     const list = chips(), opening = $('applied').hidden && list.length;
+    const row = $('applied');
+    if (!list.length && !row.hidden) { // nothing left: the whole row closes in one movement, Clear all included
+        if (row.dataset.closing) return;
+        row.dataset.closing = '1';
+        Promise.allSettled([collapse(row, 'height')]).then(() => {
+            delete row.dataset.closing;
+            if (!chips().length) { row.hidden = true; row.innerHTML = ''; }
+            renderApplied();
+        });
+        return;
+    }
     // chips that are no longer selected shrink first, then the row is redrawn
     const gone = [...$('applied').querySelectorAll('[data-remove]')].filter(b => !list.some(([type, value]) => type === b.dataset.remove && String(value) === b.dataset.value));
     const runs = gone.map((b, i) => {
@@ -1383,7 +1393,6 @@ function renderApplied() {
         return collapse(b, 'width', Math.min(i, 5) * 40);
     }).filter(Boolean);
     if (runs.length) {
-        if (!list.length && !$('applied').getAnimations().length) runs.push(collapse($('applied'), 'height', Math.min(gone.length - 1, 5) * 40 + 150));
         Promise.allSettled(runs).then(renderApplied);
         return;
     }
