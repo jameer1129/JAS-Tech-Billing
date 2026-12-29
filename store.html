@@ -556,7 +556,7 @@ async function showImage(main, dir) {
     slide(img, dir);
 }
 function imageError(el) {
-    if (el.closest('.grid-item')) { const item = el.closest('.grid-item'), row = item.parentElement; item.remove(); if (!row.children.length) row.remove(); return; }
+    if (el.closest('.grid-item')) { const item = el.closest('.grid-item'), row = item.parentElement; item.remove(); if (!row.children.length) row.remove(); return dropBanner(el.dataset.path); }
     if (el.closest('#bannerTrack')) return dropBanner(el.dataset.path); // a broken banner is removed, never shown
     el.classList.remove('loading');
     el.innerHTML = '<span class="placeholder failed-photo" aria-hidden="true"><i class="fa-regular fa-image"></i><i class="fa-solid fa-circle-exclamation"></i></span>';
@@ -647,7 +647,6 @@ function trackSeen() {
         seenTimers.delete(key);
         if (!bannersInView().includes(key)) return;
         seenBanners.add(key);
-        checkAllSeen();
         try { localStorage.setItem(SEEN_KEY, JSON.stringify(bannerKeys.filter(k => seenBanners.has(k)))); } catch { } // removed banners are forgotten
     }, 1000)));
 }
@@ -794,29 +793,16 @@ $('bannerTrack').addEventListener('click', e => {
     e.preventDefault();
     applyFilters({ ...noFilters(), cats: [a.dataset.bannerCat] });
 });
-// one still banner after every 12 products; each is shown there once per session
-const GRID_KEY = 'jas-tech-store-grid-banners', gridTimers = new Map();
-let gridDone = new Set();
-const DONE_KEY = 'jas-tech-store-banners-done'; // set once every banner has been seen: none between products after that
-function checkAllSeen() {
-    if (banners.length && banners.every(b => seenBanners.has(seenKey(b)))) try { sessionStorage.setItem(DONE_KEY, '1'); } catch { }
-}
-function allBannersDone() { try { return sessionStorage.getItem(DONE_KEY) === '1'; } catch { return false; } }
-try { gridDone = new Set(JSON.parse(sessionStorage.getItem(GRID_KEY) || '[]')); } catch { }
+// still banners after every 12 products; search, filters and sort never hide them
+const gridTimers = new Map();
 function placeGridBanners() {
-    if (bannerState !== 'ready' || !homeReady || allBannersDone() || $('search').value.trim() || chips().length || ['low', 'high'].includes(filters.sort)) return;
+    if (bannerState !== 'ready' || !homeReady || !banners.length) return;
     const cards = $('products').querySelectorAll(':scope > .card');
     for (let i = PAGE; i < cards.length; i += PAGE) {
         if (cards[i].previousElementSibling.classList.contains('grid-banner')) continue;
-        const used = new Set([...$('products').querySelectorAll('.grid-item')].map(el => el.dataset.key));
-        const count = twoBanners.matches ? 2 : 1;
-        const picks = banners.filter(b => !seenBanners.has(seenKey(b)) && !gridDone.has(seenKey(b)) && !used.has(seenKey(b))).slice(0, count);
-        if (picks.length && picks.length < count) { // only one unseen left: a seen one keeps it company
-            const others = banners.filter(b => !picks.includes(b));
-            const partner = others.find(b => !used.has(seenKey(b))) || others[0];
-            if (partner) picks.push(partner);
-        }
-        if (!picks.length) return;
+        // start after the ones at the top, then go round the list again, so a place is never left empty
+        const count = twoBanners.matches ? 2 : 1, start = count * (i / PAGE);
+        const picks = Array.from({ length: Math.min(count, banners.length) }, (_, j) => banners[(start + j) % banners.length]);
         const slot = document.createElement('div');
         slot.className = 'grid-banner';
         slot.innerHTML = picks.map(b => `<div class="grid-item" data-key="${esc(seenKey(b))}">${bannerSlide(b)}</div>`).join('');
@@ -831,13 +817,8 @@ function markGridSeen(slot) { // counts after 1 second on screen with its image 
         const key = slot.dataset.key;
         gridSeen.unobserve(slot);
         gridTimers.delete(slot);
-        gridDone.add(key);
         seenBanners.add(key);
-        checkAllSeen();
-        try {
-            sessionStorage.setItem(GRID_KEY, JSON.stringify([...gridDone]));
-            localStorage.setItem(SEEN_KEY, JSON.stringify(bannerKeys.filter(k => seenBanners.has(k))));
-        } catch { }
+        try { localStorage.setItem(SEEN_KEY, JSON.stringify(bannerKeys.filter(k => seenBanners.has(k)))); } catch { }
         advanceTop();
     }, 1000));
 }
@@ -972,6 +953,7 @@ async function loadProducts(reset = true) {
         renderTitle();
         renderApplied();
         syncBanners();
+        if (db) loadBanners(); // does nothing unless an earlier banner request failed
     }
     try {
         const b = await batch(offsets, filters.sort);
