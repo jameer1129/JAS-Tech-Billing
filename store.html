@@ -256,12 +256,12 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .banner-window { position:relative }
 .banner-track { position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none }
 .banner-track::-webkit-scrollbar { display:none }
-.banner { flex:0 0 92%;display:block;scroll-snap-align:start;scroll-snap-stop:always;border-radius:12px;overflow:hidden }
+.banner { flex:0 0 100%;display:block;scroll-snap-align:start;scroll-snap-stop:always;border-radius:12px;overflow:hidden }
 .banner:only-child { flex-basis:100% }
 .banner:focus-visible { outline-offset:-4px }
 .banner .photo,.banner-skeleton { aspect-ratio:3/1;border-radius:12px }
 .banner .photo img { object-fit:cover }
-@media (min-width:640px) { .banner,.banner:only-child { flex-basis:calc(50% - 6px) } .banner:only-child { margin:0 auto } }
+@media (min-width:700px) { .banner,.banner:only-child { flex-basis:calc(50% - 6px) } .banner:only-child { margin:0 auto } }
 .banner-dots { display:flex;justify-content:center;gap:4px;margin-top:6px }
 .banner-dots button { width:12px;height:13px;padding:5px 0;border:0;background:#D5DCEC content-box;display:flex;overflow:hidden;transition:width .3s }
 .banner-dots .small { width:6px }
