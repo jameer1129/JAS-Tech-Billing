@@ -261,7 +261,7 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .banner:focus-visible { outline-offset:-4px }
 .banner .photo,.banner-skeleton { aspect-ratio:3/1;border-radius:12px }
 .banner .photo img { object-fit:cover }
-@media (min-width:700px) { .banner,.banner:only-child { flex-basis:calc(50% - 6px) } .banner:only-child { margin:0 auto } }
+@media (min-width:640px) { .banner,.banner:only-child { flex-basis:calc(50% - 6px) } .banner:only-child { margin:0 auto } }
 .banner-dots { display:flex;justify-content:center;gap:4px;margin-top:6px }
 .banner-dots button { width:12px;height:13px;padding:5px 0;border:0;background:#D5DCEC content-box;display:flex;overflow:hidden;transition:width .3s }
 .banner-dots .small { width:6px }
@@ -693,7 +693,7 @@ function bannerSlide(b) {
 // circle: the row always keeps one banner before the current one, so both directions work
 const bannersLoop = () => banners.length > (twoBanners.matches ? 2 : 1);
 function renderBanners() {
-    const n = banners.length, copies = bannersLoop() && n < 5 ? 2 : 1; // very few banners are repeated to fill the circle
+    const n = banners.length, copies = bannersLoop() ? Math.max(2, Math.ceil(7 / n)) : 1; // repeated, so there is room to swipe both ways
     $('bannerTrack').innerHTML = Array.from({ length: n * copies }, (_, i) => bannerSlide(banners[i % n]).replace('class="banner"', `class="banner" data-i="${i % n}"`)).join('');
 }
 function dropBanner(path) {
@@ -708,13 +708,16 @@ function dropBanner(path) {
 }
 const bannerStep = () => $('bannerTrack').firstElementChild.offsetWidth + 12; // 12 = gap
 const bannerPos = () => Math.round($('bannerTrack').scrollLeft / bannerStep()); // place of the current banner in the row
-function centerBanners() { // after a slide, move the passed banner to the other end
+// place of the current banner: the middle of the row
+const bannerHome = () => Math.floor(($('bannerTrack').children.length - (twoBanners.matches ? 2 : 1)) / 2);
+function centerBanners() { // after a slide, move passed banners to the other end
     const t = $('bannerTrack');
     if (bannerState !== 'ready' || !bannersLoop() || !t.clientWidth) return;
-    let k = bannerPos() - 1;
+    const home = bannerHome();
+    let k = bannerPos() - home;
     for (; k > 0; k--) t.append(t.firstElementChild);
     for (; k < 0; k++) t.prepend(t.lastElementChild);
-    t.scrollLeft = bannerStep();
+    t.scrollLeft = home * bannerStep();
 }
 function updateBanners() {
     const t = $('bannerTrack'), dots = $('bannerDots');
@@ -723,7 +726,7 @@ function updateBanners() {
     const at = stops > 1 ? Number(t.children[pos]?.dataset.i || 0) : 0;
     trackSeen();
     // images: the banners on screen and as many again, ready for the next slides
-    [...t.children].slice(pos, pos + (twoBanners.matches ? 4 : 2)).forEach(slide => {
+    [...t.children].slice(Math.max(0, pos - 1), pos + (twoBanners.matches ? 4 : 2)).forEach(slide => {
         const el = slide.querySelector('.photo[data-path]:not([data-observed])');
         if (el) { el.dataset.observed = '1'; queueImage(el); }
     });
@@ -750,11 +753,10 @@ $('bannerDots').addEventListener('click', e => {
     const d = e.target.closest('[data-slide]');
     if (!d) return;
     centerBanners();
-    const t = $('bannerTrack'), n = banners.length, k = (Number(d.dataset.slide) - Number(t.children[1].dataset.i) + n) % n;
-    if (k <= t.children.length - 1 - (twoBanners.matches ? 2 : 1)) return scrollBanners((1 + k) * bannerStep());
-    for (let m = n - k; m > 0; m--) t.prepend(t.lastElementChild); // shorter to go backwards
-    t.scrollLeft = (1 + n - k) * bannerStep();
-    scrollBanners(bannerStep());
+    const t = $('bannerTrack'), n = banners.length, home = bannerHome();
+    const k = (Number(d.dataset.slide) - Number(t.children[home].dataset.i) + n) % n; // steps forward
+    const ahead = home + k <= t.children.length - (twoBanners.matches ? 2 : 1);
+    scrollBanners((ahead ? home + k : home + k - n) * bannerStep());
 });
 // auto scroll when the active bar is full: always forward, round the circle
 let bannersOnScreen = false, holdTimer;
@@ -762,7 +764,19 @@ const playBanners = () => $('banners').classList.toggle('playing', bannersOnScre
 new IntersectionObserver(([e]) => { bannersOnScreen = e.intersectionRatio >= .5; playBanners(); updateBanners(); }, { threshold: [0, .5] }).observe($('banners'));
 document.addEventListener('visibilitychange', () => { playBanners(); trackSeen(); });
 $('bannerTrack').addEventListener('load', trackSeen, true); // an image has just arrived
-$('bannerDots').addEventListener('animationend', () => { centerBanners(); scrollBanners(2 * bannerStep()); });
+let stuckTimer;
+function restartIfStuck(dot) { // the slide can be cut off by a page scroll or a touch: fill the bar again so it retries
+    clearTimeout(stuckTimer);
+    stuckTimer = setTimeout(() => {
+        if (dot.getAttribute('aria-current') !== 'true') return; // it moved on
+        if (bannerTouching) return restartIfStuck(dot);
+        dot.setAttribute('aria-current', 'false');
+        void dot.offsetWidth; // lets the animation start over
+        centerBanners();
+        updateBanners();
+    }, 1200);
+}
+$('bannerDots').addEventListener('animationend', e => { centerBanners(); scrollBanners((bannerHome() + 1) * bannerStep()); restartIfStuck(e.target); });
 const holdBanners = () => { // wait a moment after a touch
     clearTimeout(holdTimer);
     $('banners').classList.add('held');

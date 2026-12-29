@@ -749,6 +749,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
     </div>
     <div class="bills-card-list__items hide" id="admBanLoading" aria-hidden="true"><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div></div>
     <div class="bills-card-list__items" id="admBanList"></div>
+    <div class="bills-pagination hide" id="admBanPag" style="border-bottom: 1px solid var(--line);"><div class="bills-pagination__info" id="admBanPagInfo"></div><div class="bills-pagination__controls" id="admBanPagControls"></div></div>
     <div id="admBanState"></div>
   </section>
 </div>
@@ -1054,7 +1055,7 @@ const S = {
   section: 'home', gen: 0,
   prod: { items: [], total: 0, page: 1, q: '', timer: null },
   cats: null, catById: new Map(), catQ: '',
-  sign: new Map(), banners: [], bed: null, ed: null, ced: null, saving: false, csaving: false
+  sign: new Map(), banners: [], ban: { page: 1, total: 0, timer: null }, bed: null, ed: null, ced: null, saving: false, csaving: false
 };
 
 /* =====================================================================
@@ -2115,14 +2116,34 @@ function openPick() {
   loadPick();
 }
 function closePick() { clearTimeout(PICK.timer); PICK.seq++; closeDD(); hideOverlay($('adminProductPickOverlay')); }
-async function loadBanners() {
-  const gen = ++S.gen;
-  $('admBanLoading').classList.remove('hide'); $('admBanList').innerHTML = ''; $('admBanState').innerHTML = '';
+async function loadBanners(reset) {
+  const gen = ++S.gen, P = S.ban;
+  if (reset) P.page = 1;
+  closeAllActionMenus();
+  $('admBanLoading').classList.remove('hide'); $('admBanList').innerHTML = ''; $('admBanState').innerHTML = ''; $('admBanPag').classList.add('hide');
   try {
     await getCategories().catch(() => {});
-    const { data, error } = await retryOn401(() => sb().from('store_banners').select(BAN_COLS)
-      .order('display_order', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false }));
+    // the search runs in the database, so it covers every page: title, link, product name and category name
+    const q = $('admBanSearch').value.trim(), term = sanitizeSearchTerm(q);
+    let match = '';
+    if (term) {
+      const found = await retryOn401(() => sb().from('store_products').select('id').ilike('name', `%${term}%`).limit(100));
+      if (found.error) throw found.error;
+      const pids = found.data.map(x => x.id), cids = (S.cats || []).filter(c => c.name.toLowerCase().includes(q.toLowerCase())).map(c => c.id);
+      match = [`title.ilike.%${term}%`, `and(target.ilike.http%,target.ilike.%${term}%)`,
+        pids.length ? `product_id.in.(${pids})` : '', cids.length ? `category_id.in.(${cids})` : ''].filter(Boolean).join(',');
+    }
+    const { data, error, count } = await retryOn401(() => {
+      let query = sb().from('store_banners').select(BAN_COLS, { count: 'exact' })
+        .order('display_order', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false });
+      if (match) query = query.or(match);
+      return query.range((P.page - 1) * PAGE_SIZE, P.page * PAGE_SIZE - 1);
+    });
+    if (gen !== S.gen) return;
+    // a page past the end (after a delete) goes back to the last page
+    if (P.page > 1 && (error?.code === 'PGRST103' || (!error && !data.length))) { P.page--; return loadBanners(); }
     if (error) throw error;
+    P.total = count ?? 0;
     await preloadImages((data || []).slice(0, 4).map(b => b.image));
     if (gen !== S.gen) return;
     S.banners = data || [];
@@ -2150,8 +2171,7 @@ function bannerLink(b) {
   return `<div class="adm-blink"><span class="adm-blink__ico">${ico}</span><span class="adm-blink__txt"><small>Opens ${kind}</small><b title="${esc(name)}">${esc(name)}</b></span></div>`;
 }
 function renderBanners() {
-  const q = $('admBanSearch').value.trim().toLowerCase(), box = $('admBanList');
-  const list = S.banners.filter(b => !q || `${b.title || ''} ${bannerAction(b)}`.toLowerCase().includes(q));
+  const q = $('admBanSearch').value.trim(), box = $('admBanList'), list = S.banners;
   box.innerHTML = list.map(b => `<article class="bill-card adm-pcard adm-bcard${b.is_visible ? '' : ' is-hidden'}" data-id="${esc(b.id)}">
     <div class="adm-bimg">${imagePlaceholder()}<img class="adm-managed-img" data-path="${esc(b.image)}" alt="" loading="lazy">${b.is_visible ? '' : '<span class="adm-pcard__hidden-icon" role="img" aria-label="Hidden banner"><i class="fa-solid fa-eye-slash"></i></span>'}</div>
     <div class="adm-bhead"><div class="adm-bhead__txt"><b>${esc(b.title || 'Untitled banner')}</b><small>Priority ${Number(b.display_order) || 0}${b.is_visible ? '' : ' · Hidden'}</small></div>${menuBtn}</div>
@@ -2159,6 +2179,7 @@ function renderBanners() {
   </article>`).join('');
   fillImages(box); hydrateImages(box); hydrateIcons(box);
   $('admBanState').innerHTML = list.length ? '' : emptyHtml('images', q ? 'No matching banners' : 'No banners yet', q ? 'Try a different search.' : 'Add a banner to show it in the store.');
+  renderPagination($('admBanPag'), $('admBanPagControls'), $('admBanPagInfo'), S.ban.page, PAGE_SIZE, S.ban.total);
 }
 const banSnap = () => JSON.stringify([$('admBName').value, $('admBAction').value, $('admBCat').value, $('admBUrl').value, S.bed?.product?.id || '', $('admBOrder').value, $('admBVisible').checked, !!S.bed?.blob]);
 const isBannerDirty = () => !!S.bed && banSnap() !== S.bed.snap;
@@ -2966,7 +2987,7 @@ function reset() {
   clearTimeout(S.prod.timer); clearTimeout(usersSearchDebounceTimer);
   closeAllNow(); S.saving = false; S.csaving = false;
   S.prod = { items: [], total: 0, page: 1, q: '', timer: null }; S.cats = null; S.catById = new Map(); S.catQ = ''; S.sign.clear(); PK.cache.clear();
-  S.banners = [];
+  S.banners = []; clearTimeout(S.ban.timer); S.ban.page = 1; S.ban.total = 0;
   ['admSearch', 'admCatSearch', 'admBanSearch'].forEach(i => { const n = $(i); if (n) n.value = ''; $(i + 'X')?.classList.add('hide'); });
   if ($('admFilterRow')) clearProdFilters();
   ['admProdList', 'admCatList', 'admBanList', 'pendingUsersList', 'allUsersList'].forEach(i => { const n = $(i); if (n) n.innerHTML = ''; });
@@ -3050,7 +3071,8 @@ function bindUi() {
 
   // banners
   on('btnAdmAddBanner', 'click', () => openBannerEditor());
-  on('admBanSearch', 'input', renderBanners);
+  on('admBanSearch', 'input', () => { clearTimeout(S.ban.timer); S.ban.timer = setTimeout(() => { if (S.section === 'banners') loadBanners(true); }, SEARCH_DEBOUNCE_MS); });
+  on('admBanPag', 'click', e => handlePaginationClick(e, PAGE_SIZE, S.ban.total, () => S.ban.page, p => { S.ban.page = p; }, () => { loadBanners(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   on('admBanList', 'click', e => {
     const card = e.target.closest('.adm-bcard'); if (!card) return;
     const b = S.banners.find(x => x.id === card.dataset.id), a = e.target.closest('[data-a="menu"]'); if (!b) return;
