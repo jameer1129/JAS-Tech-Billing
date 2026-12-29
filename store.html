@@ -553,6 +553,7 @@ async function showImage(main, dir) {
     slide(img, dir);
 }
 function imageError(el) {
+    if (el.closest('#bannerTrack')) return dropBanner(el.dataset.path); // a broken banner is removed, never shown
     el.classList.remove('loading');
     el.innerHTML = '<span class="placeholder failed-photo" aria-hidden="true"><i class="fa-regular fa-image"></i><i class="fa-solid fa-circle-exclamation"></i></span>';
 }
@@ -615,6 +616,36 @@ async function loadCats() {
     }
 }
 let banners = [], bannerState = 'idle'; // idle | loading | ready
+const SEEN_KEY = 'jas-tech-store-seen-banners';
+const seenKey = b => `${b.id}|${b.image}`; // a replaced image counts as new
+let bannerKeys = [], seenBanners = new Set();
+// up to 10 banners, the ones not seen yet first, each group in priority order
+function pickBanners(list) {
+    bannerKeys = list.map(seenKey);
+    try { seenBanners = new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch { seenBanners = new Set(); }
+    if (bannerKeys.every(k => seenBanners.has(k))) seenBanners.clear(); // all seen: start again
+    return [...list.filter(b => !seenBanners.has(seenKey(b))), ...list.filter(b => seenBanners.has(seenKey(b)))].slice(0, BANNER_LIMIT);
+}
+// a banner counts as seen after its image has loaded and it has stayed on screen for 1 second
+const seenTimers = new Map();
+function bannersInView() {
+    const t = $('bannerTrack');
+    if (bannerState !== 'ready' || !bannersOnScreen || document.hidden || !t.clientWidth || !t.children.length) return [];
+    const pos = bannerPos();
+    return [...t.children].slice(pos, pos + (twoBanners.matches ? 2 : 1))
+        .filter(slide => { const img = slide.querySelector('img'); return img?.complete && img.naturalWidth; })
+        .map(slide => seenKey(banners[slide.dataset.i]));
+}
+function trackSeen() {
+    const now = bannersInView();
+    seenTimers.forEach((timer, key) => { if (!now.includes(key)) { clearTimeout(timer); seenTimers.delete(key); } });
+    now.filter(key => !seenTimers.has(key) && !seenBanners.has(key)).forEach(key => seenTimers.set(key, setTimeout(() => {
+        seenTimers.delete(key);
+        if (!bannersInView().includes(key)) return;
+        seenBanners.add(key);
+        try { localStorage.setItem(SEEN_KEY, JSON.stringify(bannerKeys.filter(k => seenBanners.has(k)))); } catch { } // removed banners are forgotten
+    }, 1000)));
+}
 const BANNER_LIMIT = 10, twoBanners = matchMedia('(min-width:640px)');
 // banners show on the plain home page only, so search and filter results stay at the top
 function syncBanners() {
@@ -627,9 +658,9 @@ async function loadBanners() {
     $('bannerTrack').innerHTML = '<div class="banner"><div class="skeleton banner-skeleton"></div></div>'.repeat(twoBanners.matches ? 2 : 1);
     syncBanners();
     try {
-        banners = await checked(db.from('store_banners').select('id,image,title,target,category_id,product_id,product:store_products!product_id(id,is_visible)')
+        banners = pickBanners(await checked(db.from('store_banners').select('id,image,title,target,category_id,product_id,product:store_products!product_id(id,is_visible)')
             .eq('is_visible', true).order('display_order', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false })
-            .limit(BANNER_LIMIT));
+            ));
         signPaths(banners.map(b => b.image)).catch(() => {}); // one request for all the image links
         renderBanners();
         bannerState = 'ready';
@@ -658,6 +689,16 @@ function renderBanners() {
     const n = banners.length, copies = bannersLoop() && n < 5 ? 2 : 1; // very few banners are repeated to fill the circle
     $('bannerTrack').innerHTML = Array.from({ length: n * copies }, (_, i) => bannerSlide(banners[i % n]).replace('class="banner"', `class="banner" data-i="${i % n}"`)).join('');
 }
+function dropBanner(path) {
+    const t = $('bannerTrack'), shown = bannersLoop() && t.clientWidth ? Number(t.children[bannerPos()]?.dataset.i || 0) : 0;
+    const before = banners.slice(0, shown).filter(b => b.image !== path).length; // keeps the visitor's place
+    banners = banners.filter(b => b.image !== path);
+    renderBanners();
+    syncBanners(); // hides the area if nothing is left
+    if (bannersLoop() && t.clientWidth) t.scrollLeft = (before % banners.length) * bannerStep();
+    centerBanners();
+    updateBanners();
+}
 const bannerStep = () => $('bannerTrack').firstElementChild.offsetWidth + 12; // 12 = gap
 const bannerPos = () => Math.round($('bannerTrack').scrollLeft / bannerStep()); // place of the current banner in the row
 function centerBanners() { // after a slide, move the passed banner to the other end
@@ -673,6 +714,7 @@ function updateBanners() {
     if (bannerState !== 'ready' || !t.clientWidth || !t.children.length) return;
     const pos = bannerPos(), stops = bannersLoop() ? banners.length : 1;
     const at = stops > 1 ? Number(t.children[pos]?.dataset.i || 0) : 0;
+    trackSeen();
     // images: the banners on screen and as many again, ready for the next slides
     [...t.children].slice(pos, pos + (twoBanners.matches ? 4 : 2)).forEach(slide => {
         const el = slide.querySelector('.photo[data-path]:not([data-observed])');
@@ -710,8 +752,9 @@ $('bannerDots').addEventListener('click', e => {
 // auto scroll when the active bar is full: always forward, round the circle
 let bannersOnScreen = false, holdTimer;
 const playBanners = () => $('banners').classList.toggle('playing', bannersOnScreen && !document.hidden); // the bar fills only on screen
-new IntersectionObserver(([e]) => { bannersOnScreen = e.intersectionRatio >= .5; playBanners(); }, { threshold: [0, .5] }).observe($('banners'));
-document.addEventListener('visibilitychange', playBanners);
+new IntersectionObserver(([e]) => { bannersOnScreen = e.intersectionRatio >= .5; playBanners(); updateBanners(); }, { threshold: [0, .5] }).observe($('banners'));
+document.addEventListener('visibilitychange', () => { playBanners(); trackSeen(); });
+$('bannerTrack').addEventListener('load', trackSeen, true); // an image has just arrived
 $('bannerDots').addEventListener('animationend', () => { centerBanners(); scrollBanners(2 * bannerStep()); });
 const holdBanners = () => { // wait a moment after a touch
     clearTimeout(holdTimer);
