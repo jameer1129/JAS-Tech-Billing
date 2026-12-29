@@ -370,7 +370,7 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
 .adm-cat-label,.adm-dd .date-dropdown__item>span,.adm-dd .date-filter-btn>.lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .adm-dd .date-filter-btn>i{flex-shrink:0;}
 .adm-dd .date-dropdown__item>span{flex:1;}
-.adm-dd:has(#admPCat) .date-dropdown{width:100%;max-width:100%;}
+.adm-dd:has(#admPCat) .date-dropdown,.adm-dd:has(#admBAction) .date-dropdown,.adm-dd:has(#admBCat) .date-dropdown,.adm-dd:has(#admPickCat) .date-dropdown{width:100%;max-width:100%;}
 .badge--cat{background:color-mix(in srgb,var(--primary-text) 11%,transparent);color:var(--primary-text);max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;}
 #admProdState .empty-state,#admCatState .empty-state{margin:8px 0;}
 #admProdState [data-retry],#admCatState [data-retry]{margin-top:12px;}
@@ -455,8 +455,8 @@ img.adm-managed-img.is-loaded{visibility:visible;}
   .adm-pk .modal__body{display:flex;flex-direction:column;height:min(440px,62vh);overflow:hidden;}
   .adm-pk .modal__body>.adm-pk-grid{flex:1 1 0;min-height:0;overflow-y:auto;}
 }
-.adm-pk .bills-search-input-wrap{position:relative;}
-.adm-pk .bills-search-input-wrap input{padding-right:40px;}
+.adm-pk .bills-search-input-wrap,#adm-categories .bills-search-input-wrap,#adm-banners .bills-search-input-wrap{position:relative;}
+.adm-pk .bills-search-input-wrap input,#adm-categories .bills-search-input-wrap input,#adm-banners .bills-search-input-wrap input{padding-right:40px;}
 .adm-pk-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;background:none;color:var(--muted);cursor:pointer;}
 .adm-pk .rem-hint:empty{display:none;}
 .adm-pk-grid:has(.empty-state){flex:1 0 auto;align-content:center;}
@@ -478,7 +478,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-ratios button[aria-pressed="true"]{border-color:var(--primary-text);color:var(--primary-text);background:color-mix(in srgb,var(--primary-text) 10%,transparent);}
 .adm-pcard__foot .adm-card-menu{margin-left:auto;}
 .adm-price__none{font-size:14px;font-weight:600;color:var(--primary-text);}
-.adm-crop-count{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted);}
+.adm-crop-count{position:absolute;right:16px;font-size:12px;font-weight:600;color:var(--muted);}
 .adm-pv-name{margin:0;font-size:18px;line-height:1.25;font-weight:700;color:var(--text);overflow-wrap:anywhere;}
 .adm-pv-tags{display:flex;flex-wrap:wrap;gap:6px;}
 .adm-pv-short{margin:0;font-size:13.5px;line-height:1.55;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;}
@@ -533,6 +533,42 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 
 .user-row:first-child{padding-top:4px;}
 
+/* banners */
+#admTabs{grid-template-columns:repeat(3,1fr);max-width:420px;}
+#admTabs::before{width:calc((100% - 8px)/3);}
+#admTabs[data-doc="banners"]::before{transform:translateX(200%);}
+@media(max-width:420px){#admTabs button i{display:none;}}
+.adm-bimg,.adm-bpick{position:relative;display:block;width:100%;aspect-ratio:20/7;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--line);}
+.adm-bimg img,.adm-bpick img{width:100%;height:100%;object-fit:cover;}
+.adm-bcard.is-hidden .adm-bimg img,.adm-bcard.is-hidden .adm-bhead__txt,.adm-bcard.is-hidden .adm-blink{opacity:.5;}
+.adm-bpick{padding:0;cursor:pointer;color:var(--muted);font:inherit;border-style:dashed;flex:none;}
+.adm-bpick span{display:grid;gap:4px;place-items:center;font-size:13px;}
+.adm-bpick i{font-size:22px;color:var(--primary-text);}
+#admBanLoading.hide{display:none;}
+.adm-bhead{display:flex;align-items:center;gap:10px;}
+.adm-bhead__txt,.adm-blink__txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.adm-bhead__txt b{font-size:15px;color:var(--text);}
+.adm-bhead__txt b,.adm-blink__txt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.adm-bhead small,.adm-blink small{font-size:11.5px;color:var(--muted);}
+.adm-bhead .bill-card__more.user-actions-menu-wrap{position:relative;top:auto;right:auto;flex:0 0 auto;}
+.adm-blink{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:10px;border-top:1.5px solid var(--line);}
+.adm-blink__ico{flex:0 0 34px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--primary-text) 10%,transparent);color:var(--primary-text);}
+.adm-blink__txt b{font-size:13px;color:var(--text);}
+.adm-prow{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;text-align:left;font:inherit;color:var(--text);cursor:pointer;}
+.adm-prow .adm-pcard__img{flex:0 0 52px;width:52px;height:52px;font-size:18px;}
+.adm-prow .adm-img-placeholder{font-size:18px;}
+.adm-prow__txt{min-width:0;display:flex;flex-direction:column;gap:3px;}
+.adm-prow__txt b,.adm-prow__txt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.adm-prow__txt small{font-size:12px;color:var(--muted);}
+.adm-plist{display:flex;flex-direction:column;gap:8px;height:min(380px,48vh);overflow-y:auto;}
+.adm-plist>*{flex:none;}
+#admBProdWrap .adm-prow{gap:10px;padding:5px 14px 5px 6px;border-radius:999px;box-shadow:none;}
+#admBProdWrap .adm-pcard__img{flex:0 0 36px;width:36px;height:36px;border-radius:50%;font-size:14px;}
+#admBProdWrap .adm-img-placeholder{font-size:14px;}
+#admBProdWrap .adm-prow__txt{gap:0;line-height:1.3;}
+#admBProdWrap .adm-prow__txt b{font-size:13.5px;}
+#admBProdWrap .adm-prow__txt small{font-size:11px;}
+
 </style>
 </head>
 <body>
@@ -544,6 +580,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
     <div class="doc-switch hide" id="admTabs" data-doc="invoice" role="tablist" aria-label="Store">
       <button type="button" class="active" data-section="products" role="tab" aria-selected="true"><i class="fa-solid fa-box"></i> Products</button>
       <button type="button" data-section="categories" role="tab" aria-selected="false"><i class="fa-solid fa-layer-group"></i> Categories</button>
+      <button type="button" data-section="banners" role="tab" aria-selected="false"><i class="fa-solid fa-images"></i> Banners</button>
     </div>
   </div>
 
@@ -557,7 +594,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
     </button>
     <button type="button" class="card adm-home__card" data-section="products">
       <span class="pdf-option__icon"><i class="fa-solid fa-boxes-stacked"></i></span>
-      <span class="adm-home__txt"><b>Store</b><small>Products &amp; categories</small></span>
+      <span class="adm-home__txt"><b>Store</b><small>Products, categories &amp; banners</small></span>
       <i class="fa-solid fa-arrow-right adm-home__ext" aria-hidden="true"></i>
     </button>
     <div class="card hide" id="admVisitRow">
@@ -696,12 +733,28 @@ img.adm-managed-img.is-loaded{visibility:visible;}
       <div class="bills-search-input-wrap field--icon">
         <i class="fa-solid fa-magnifying-glass search-icon"></i>
         <input type="search" id="admCatSearch" placeholder="Search categories..." autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" maxlength="80" aria-label="Search categories">
+        <button type="button" class="adm-pk-x hide" id="admCatSearchX" aria-label="Clear search"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <button type="button" class="btn btn--primary" id="btnAdmAddCategory" aria-label="Add"><i class="fa-solid fa-plus"></i> Add</button>
     </div>
     <div class="adm-grid hide" id="admCatLoading" aria-hidden="true"><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div></div>
     <div class="adm-grid" id="admCatList"></div>
     <div id="admCatState"></div>
+  </section>
+
+  <!-- BANNERS -->
+  <section class="adm-section hide" id="adm-banners">
+    <div class="admin-users-toolbar adm-bar">
+      <div class="bills-search-input-wrap field--icon">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input type="search" id="admBanSearch" placeholder="Search title, product, category..." autocomplete="off" maxlength="80" aria-label="Search banners">
+        <button type="button" class="adm-pk-x hide" id="admBanSearchX" aria-label="Clear search"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <button type="button" class="btn btn--primary" id="btnAdmAddBanner"><i class="fa-solid fa-plus"></i> Add</button>
+    </div>
+    <div class="bills-card-list__items hide" id="admBanLoading" aria-hidden="true"><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div><div class="bill-card bill-card--skeleton"></div></div>
+    <div class="bills-card-list__items" id="admBanList"></div>
+    <div id="admBanState"></div>
   </section>
 </div>
 
@@ -804,6 +857,50 @@ img.adm-managed-img.is-loaded{visibility:visible;}
       <button type="button" class="btn btn--ghost" id="btnAdmPvClose">Close</button>
       <button type="button" class="btn btn--primary hide" id="btnAdmPvEdit"><i class="fa-solid fa-pen"></i> Edit</button>
     </div>
+  </div>
+</div>
+
+<!-- Banner editor -->
+<div class="modal-overlay hide" id="adminBannerEditorOverlay" role="presentation" data-admin-portal>
+  <div class="modal adm-modal" role="dialog" aria-modal="true" aria-labelledby="admBTitle">
+    <div class="modal__header"><i class="fa-solid fa-images" aria-hidden="true"></i><h3 id="admBTitle">Add Banner</h3></div>
+    <div class="modal__body">
+      <div class="adm-label"><span>Image</span><small>1200 × 420</small></div>
+      <button type="button" class="adm-bpick" id="btnAdmBPick" aria-label="Choose banner image"></button>
+      <input type="file" id="admBInput" accept="image/jpeg,image/png,image/webp" hidden>
+      <div class="adm-err" id="admErrBImage"></div>
+      <div class="field field--icon"><i class="fa-solid fa-heading" aria-hidden="true"></i><input type="text" id="admBName" maxlength="80" autocomplete="off" placeholder="Title (optional)" aria-label="Title"></div>
+      <div class="adm-label"><span>On tap</span></div>
+      <div class="adm-inline"><label class="adm-dd-slot"><select id="admBAction" aria-label="On tap"><option value="none">No action</option><option value="product">Open a product</option><option value="category">Open a category</option><option value="url">Open a link</option></select></label></div>
+      <div class="hide" id="admBProdWrap"></div>
+      <div class="hide" id="admBCatWrap"><div class="adm-inline"><label class="adm-dd-slot"><select id="admBCat" aria-label="Category"></select></label></div></div>
+      <div class="field field--icon hide" id="admBUrlWrap"><i class="fa-solid fa-link" aria-hidden="true"></i><input type="url" id="admBUrl" autocomplete="off" placeholder="https://..." aria-label="Link"></div>
+      <div class="adm-err" id="admErrBTarget"></div>
+      <div class="adm-label"><span>Display Priority</span></div>
+      <div class="field field--icon"><i class="fa-solid fa-arrow-up-wide-short" aria-hidden="true"></i><input type="text" inputmode="numeric" id="admBOrder" maxlength="9" placeholder="Higher shows first" aria-label="Display priority"></div>
+      <label class="pdf-option">
+        <span class="pdf-option__icon"><i class="fa-solid fa-eye"></i></span>
+        <span class="pdf-option__copy"><span class="pdf-option__title">Visible in store</span><span class="pdf-option__description">Show this banner to visitors</span></span>
+        <span class="pdf-option__switch"><input type="checkbox" id="admBVisible" checked><span class="pdf-option__switch-track"></span></span>
+      </label>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--ghost" id="btnAdmBCancel">Cancel</button>
+      <button type="button" class="btn btn--primary" id="btnAdmBSave"><i class="fa-solid fa-check"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Product picker (banner target) -->
+<div class="modal-overlay hide" id="adminProductPickOverlay" role="presentation" data-admin-portal style="z-index:104;">
+  <div class="modal adm-modal" role="dialog" aria-modal="true" aria-labelledby="admPickTitle">
+    <div class="modal__header"><i class="fa-solid fa-box" aria-hidden="true"></i><h3 id="admPickTitle">Choose Product</h3></div>
+    <div class="modal__body">
+      <div class="bills-search-input-wrap field--icon"><i class="fa-solid fa-magnifying-glass search-icon"></i><input type="search" id="admPickSearch" placeholder="Search products..." autocomplete="off" maxlength="80" aria-label="Search products"></div>
+      <div class="adm-inline"><label class="adm-dd-slot"><select id="admPickCat" aria-label="Category"></select></label></div>
+      <div class="adm-plist" id="admPickList"></div>
+    </div>
+    <div class="modal__footer"><button type="button" class="btn btn--ghost" id="btnAdmPickClose">Cancel</button></div>
   </div>
 </div>
 
@@ -962,7 +1059,7 @@ const S = {
   section: 'home', gen: 0,
   prod: { items: [], total: 0, page: 1, q: '', timer: null },
   cats: null, catById: new Map(), catQ: '',
-  sign: new Map(), ed: null, ced: null, saving: false, csaving: false
+  sign: new Map(), banners: [], bed: null, ed: null, ced: null, saving: false, csaving: false
 };
 
 /* =====================================================================
@@ -1749,13 +1846,13 @@ function showSection(next, { load = true } = {}) {
   closeDD(); closeAllActionMenus();
   qsa('.adm-section, .adm-home').forEach(n => n.classList.add('hide'));
   $(next === 'home' ? 'adm-home' : 'adm-' + next).classList.remove('hide');
-  const store = next === 'products' || next === 'categories';
+  const store = ['products', 'categories', 'banners'].includes(next);
   document.querySelector('.adm-top').classList.toggle('hide', next === 'home');
   $('admBack').classList.toggle('hide', next === 'home');
   $('admUsersHeading').classList.toggle('hide', next !== 'users');
   const tabs = $('admTabs');
   tabs.classList.toggle('hide', !store);
-  tabs.dataset.doc = next === 'categories' ? 'quotation' : 'invoice';
+  tabs.dataset.doc = next === 'categories' ? 'quotation' : next === 'banners' ? 'banners' : 'invoice';
   tabs.querySelectorAll('button').forEach(b => { const on = b.dataset.section === next; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
   if (document.getElementById('viewAdmin')?.classList.contains('hide') === false) {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -1765,6 +1862,7 @@ function showSection(next, { load = true } = {}) {
   if (next === 'users') { loadAdminStats(); loadPendingUsers(); loadAllUsers(); }
   else if (next === 'products') loadProducts(true);
   else if (next === 'categories') loadCategories();
+  else if (next === 'banners') loadBanners();
 }
 function goBack() { if (S.section !== 'home') { showSection('home'); return true; } return false; }
 function storeUrl() {
@@ -1790,11 +1888,13 @@ async function prepareShot(path) {
     }
     catch {} // share the link only
 }
-async function shareProduct(id, name, path) {
+const shareProduct = (id, name, path) => shareLink('product', id, name, path);
+async function shareLink(param, id, name, path) {
+  const what = param === 'product' ? 'Product' : 'Category';
   const base = storeUrl();
   if (!base || !id) return;
   const link = new URL(base);
-  link.searchParams.set('product', id);
+  link.searchParams.set(param, id);
   const url = link.href;
   if (navigator.share) {
     const title = name || 'JAS TECH Store';
@@ -1802,8 +1902,8 @@ async function shareProduct(id, name, path) {
     try { await navigator.share(file && navigator.canShare?.({ files: [file] }) ? { files: [file], title, text: `${title}\n${url}` } : { title, url }); return; }
     catch (err) { if (err.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(url); toast('Product link copied.', 'success'); }
-  catch (err) { toast('Could not share the product link.', 'error'); }
+  try { await navigator.clipboard.writeText(url); toast(`${what} link copied.`, 'success'); }
+  catch (err) { toast(`Could not share the ${what.toLowerCase()} link.`, 'error'); }
 }
 
 /* =====================================================================
@@ -1974,6 +2074,204 @@ async function deleteCategory(id) {
     hideActionLoader(); toast('Category deleted', 'success');
     renderCategories(); fillCategoryFilter();
   } catch (err) { console.error('Delete category failed', err); hideActionLoader(); toast('Could not delete the category.', 'error'); }
+}
+
+/* =====================================================================
+   BANNERS
+   ===================================================================== */
+const BAN_COLS = 'id,image,title,target,category_id,product_id,is_visible,display_order,product:store_products!product_id(id,category_id,name,images,price,sale_price,is_visible)';
+function prodRow(p, attrs = '') {
+  const img = p?.images?.[0], cat = S.catById.get(p?.category_id)?.name;
+  const sub = p ? [p.price == null ? 'Price on request' : money(p.sale_price ?? p.price), cat, p.is_visible ? '' : 'Hidden'].filter(Boolean).join(' · ') : 'Search by name or category';
+  return `<button type="button" class="bill-card adm-prow" ${attrs}><span class="adm-pcard__img">${p ? imagePlaceholder() : '<i class="fa-solid fa-magnifying-glass"></i>'}${img ? `<img class="adm-managed-img" data-path="${esc(img)}" alt="">` : ''}</span><span class="adm-prow__txt"><b>${esc(p?.name || 'Choose a product')}</b><small>${esc(sub)}</small></span></button>`;
+}
+function renderBannerProduct() {
+  const box = $('admBProdWrap');
+  box.innerHTML = prodRow(S.bed.product, 'data-pick');
+  fillImages(box); hydrateImages(box);
+}
+const PICK = { items: [], page: 1, seq: 0, timer: null };
+async function loadPick(reset = true) {
+  const seq = ++PICK.seq, box = $('admPickList');
+  PICK.page = reset ? 1 : PICK.page + 1;
+  if (reset) { PICK.items = []; box.innerHTML = '<div class="bill-card bill-card--skeleton"></div>'.repeat(4); }
+  const term = sanitizeSearchTerm($('admPickSearch').value.trim()), cat = $('admPickCat').value;
+  const { data, error } = await retryOn401(() => {
+    let q = sb().from('store_products').select('id,category_id,name,images,price,sale_price,is_visible')
+      .order('display_order', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false });
+    if (term) q = q.or(`name.ilike.${term}%,name.ilike.% ${term}%`);
+    if (cat) q = q.eq('category_id', cat);
+    return q.range((PICK.page - 1) * PAGE_SIZE, PICK.page * PAGE_SIZE);
+  });
+  if (seq !== PICK.seq) return;
+  if (error) { console.error(error); PICK.page = 1; box.innerHTML = emptyHtml('triangle-exclamation', 'Unable to load products', 'Change the search to try again.'); return; }
+  PICK.items.push(...data.slice(0, PAGE_SIZE));
+  box.innerHTML = PICK.items.map(p => prodRow(p, `data-id="${esc(p.id)}"`)).join('')
+    + (data.length > PAGE_SIZE ? '<button type="button" class="btn btn--outline" data-more>Load more</button>' : '')
+    || emptyHtml('box-open', 'No products found', 'Try another name or category.');
+  fillImages(box); hydrateImages(box);
+}
+function openPick() {
+  $('admPickSearch').value = '';
+  $('admPickCat').innerHTML = '<option value="">All categories</option>' + (S.cats || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  $('admPickCat').value = '';
+  enhanceSelect($('admPickCat')); syncDD($('admPickCat'));
+  showOverlay($('adminProductPickOverlay'));
+  loadPick();
+}
+function closePick() { clearTimeout(PICK.timer); PICK.seq++; closeDD(); hideOverlay($('adminProductPickOverlay')); }
+async function loadBanners() {
+  const gen = ++S.gen;
+  $('admBanLoading').classList.remove('hide'); $('admBanList').innerHTML = ''; $('admBanState').innerHTML = '';
+  try {
+    await getCategories().catch(() => {});
+    const { data, error } = await retryOn401(() => sb().from('store_banners').select(BAN_COLS)
+      .order('display_order', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false }));
+    if (error) throw error;
+    await preloadImages((data || []).slice(0, 4).map(b => b.image));
+    if (gen !== S.gen) return;
+    S.banners = data || [];
+    renderBanners();
+  } catch (e) {
+    console.error('Could not load banners', e);
+    if (gen !== S.gen) return;
+    $('admBanState').innerHTML = emptyHtml('triangle-exclamation', 'Unable to load banners', 'Check your connection and try again.', '<button type="button" class="btn btn--primary" data-retry="banners">Retry</button>');
+  }
+  $('admBanLoading').classList.add('hide');
+}
+function bannerAction(b) {
+  if (b.target === 'product') return b.product ? b.product.name + (b.product.is_visible ? '' : ' (hidden)') : 'Product removed';
+  if (b.target === 'category') return S.catById.get(b.category_id)?.name || 'Category removed';
+  return b.target ? hostOf(b.target) || 'Link' : 'No action';
+}
+// bottom row of a card: what tapping the banner opens; banners with no action have none
+function bannerLink(b) {
+  if (!b.target) return '';
+  const cat = b.target === 'category' ? S.catById.get(b.category_id) : null;
+  const [kind, ico] = b.target === 'product' ? ['product' + (b.product && !b.product.is_visible ? ' (hidden)' : ''), '<i class="fa-solid fa-box"></i>']
+    : b.target === 'category' ? ['category', cat?.icon?.name ? iconEl(cat.icon.name) : '<i class="fa-solid fa-layer-group"></i>']
+    : ['link', '<i class="fa-solid fa-link"></i>'];
+  const name = b.target === 'product' ? b.product?.name || 'Product removed' : bannerAction(b);
+  return `<div class="adm-blink"><span class="adm-blink__ico">${ico}</span><span class="adm-blink__txt"><small>Opens ${kind}</small><b title="${esc(name)}">${esc(name)}</b></span></div>`;
+}
+function renderBanners() {
+  const q = $('admBanSearch').value.trim().toLowerCase(), box = $('admBanList');
+  const list = S.banners.filter(b => !q || `${b.title || ''} ${bannerAction(b)}`.toLowerCase().includes(q));
+  box.innerHTML = list.map(b => `<article class="bill-card adm-pcard adm-bcard${b.is_visible ? '' : ' is-hidden'}" data-id="${esc(b.id)}">
+    <div class="adm-bimg">${imagePlaceholder()}<img class="adm-managed-img" data-path="${esc(b.image)}" alt="" loading="lazy">${b.is_visible ? '' : '<span class="adm-pcard__hidden-icon" role="img" aria-label="Hidden banner"><i class="fa-solid fa-eye-slash"></i></span>'}</div>
+    <div class="adm-bhead"><div class="adm-bhead__txt"><b>${esc(b.title || 'Untitled banner')}</b><small>Priority ${Number(b.display_order) || 0}${b.is_visible ? '' : ' · Hidden'}</small></div>${menuBtn}</div>
+    ${bannerLink(b)}
+  </article>`).join('');
+  fillImages(box); hydrateImages(box); hydrateIcons(box);
+  $('admBanState').innerHTML = list.length ? '' : emptyHtml('images', q ? 'No matching banners' : 'No banners yet', q ? 'Try a different search.' : 'Add a banner to show it in the store.');
+}
+const banSnap = () => JSON.stringify([$('admBName').value, $('admBAction').value, $('admBCat').value, $('admBUrl').value, S.bed?.product?.id || '', $('admBOrder').value, $('admBVisible').checked, !!S.bed?.blob]);
+const isBannerDirty = () => !!S.bed && banSnap() !== S.bed.snap;
+function updateBannerForm() {
+  $('admBProdWrap').classList.toggle('hide', $('admBAction').value !== 'product');
+  $('admBCatWrap').classList.toggle('hide', $('admBAction').value !== 'category');
+  $('admBUrlWrap').classList.toggle('hide', $('admBAction').value !== 'url');
+  $('admErrBTarget').textContent = '';
+}
+function renderBannerImage() {
+  const bed = S.bed, box = $('btnAdmBPick');
+  if (bed.url) box.innerHTML = `<img src="${esc(bed.url)}" alt="">`;
+  else if (bed.image) { box.innerHTML = imagePlaceholder() + `<img class="adm-managed-img" data-path="${esc(bed.image)}" alt="">`; fillImages(box); hydrateImages(box); }
+  else box.innerHTML = '<span><i class="fa-solid fa-cloud-arrow-up"></i>Tap to add image</span>';
+}
+async function openBannerEditor(id, product = null) {
+  if (S.bed) return;
+  const row = S.banners.find(b => b.id === id);
+  const bed = S.bed = { id: row?.id || null, image: row?.image || '', blob: null, url: '', snap: '', product: product || row?.product || null };
+  await getCategories().catch(() => {});
+  if (S.bed !== bed) return;
+  $('admBTitle').textContent = row ? 'Edit Banner' : 'Add Banner';
+  $('admBName').value = row?.title || '';
+  $('admBAction').value = product ? 'product' : !row?.target ? 'none' : ['category', 'product'].includes(row.target) ? row.target : 'url';
+  $('admBUrl').value = row?.target && !['category', 'product'].includes(row.target) ? row.target : '';
+  $('admBCat').innerHTML = '<option value="">Choose category</option>' + (S.cats || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  $('admBCat').value = row?.category_id && S.catById.has(row.category_id) ? row.category_id : '';
+  ['admBAction', 'admBCat'].forEach(i => { enhanceSelect($(i)); syncDD($(i)); });
+  $('admBOrder').value = String(row?.display_order ?? 0);
+  $('admBVisible').checked = row ? !!row.is_visible : true;
+  $('admErrBImage').textContent = '';
+  updateBannerForm(); renderBannerImage(); renderBannerProduct();
+  bed.snap = banSnap();
+  showOverlay($('adminBannerEditorOverlay'));
+}
+function closeBannerNow() { closeDD(); if (S.bed?.url) URL.revokeObjectURL(S.bed.url); S.bed = null; hideOverlay($('adminBannerEditorOverlay')); }
+async function requestCloseBanner() {
+  if (!S.bed || S.saving) return;
+  if (isBannerDirty() && !(await discardAsk())) return;
+  closeBannerNow();
+}
+async function pickBanner(input) {
+  const file = input.files?.[0], bed = S.bed; input.value = '';
+  if (!file || !bed) return;
+  const r = await cropFile(file, { ratio: 20 / 7, out: { width: 1200, height: 420 }, max: 300 * 1024 });
+  if (r.action !== 'use' || S.bed !== bed) return;
+  if (bed.url) URL.revokeObjectURL(bed.url);
+  bed.blob = r.blob; bed.url = URL.createObjectURL(r.blob);
+  $('admErrBImage').textContent = '';
+  renderBannerImage();
+}
+async function saveBanner() {
+  const bed = S.bed; if (!bed || S.saving) return;
+  const action = $('admBAction').value, cat = $('admBCat').value, url = cleanUrl($('admBUrl').value);
+  const imgErr = !bed.blob && !bed.image ? 'Add a banner image.' : '';
+  const tErr = action === 'product' && !bed.product ? 'Choose a product.' : action === 'category' && !cat ? 'Choose a category.' : action === 'url' && !url ? 'Enter a valid link.' : '';
+  $('admErrBImage').textContent = imgErr; $('admErrBTarget').textContent = tErr;
+  if (imgErr || tErr) return;
+  const row = {
+    image: bed.image, title: $('admBName').value.trim() || null,
+    target: action === 'url' ? url : action === 'none' ? null : action,
+    product_id: action === 'product' ? bed.product.id : null,
+    category_id: action === 'category' ? cat : null,
+    is_visible: $('admBVisible').checked, display_order: Number($('admBOrder').value) || 0
+  };
+  let uploaded = '';
+  S.saving = true; showActionLoader('Saving banner…');
+  try {
+    if (bed.blob) {
+      const path = `banners/${uid()}.webp`;
+      const { error } = await sb().storage.from(BUCKET).upload(path, bed.blob, { contentType: 'image/webp' });
+      if (error) throw error;
+      uploaded = row.image = path;
+    }
+    const t = sb().from('store_banners');
+    const { data, error } = await (bed.id ? t.update(row).eq('id', bed.id) : t.insert(row)).select('id');
+    if (error) throw error;
+    if (!data || data.length !== 1) throw new Error('No row saved');
+    // the storage policy only allows deleting images no row uses, so this is safe
+    if (uploaded && bed.image) await removeFromStorage([bed.image]).catch(() => {});
+    closeBannerNow();
+    toast(bed.id ? 'Banner updated' : 'Banner added', 'success');
+    if (S.section === 'banners') loadBanners();
+  } catch (err) {
+    console.error('Save banner failed', err);
+    if (uploaded) await removeFromStorage([uploaded]).catch(() => {});
+    toast('Could not save the banner. Please try again.', 'error');
+  } finally { S.saving = false; hideActionLoader(); }
+}
+async function toggleBanner(b) {
+  showActionLoader(b.is_visible ? 'Hiding banner…' : 'Showing banner…');
+  try {
+    const { data, error } = await sb().from('store_banners').update({ is_visible: !b.is_visible }).eq('id', b.id).select('id');
+    if (error || data?.length !== 1) throw error || new Error('Not updated');
+    hideActionLoader(); toast(b.is_visible ? 'Banner hidden' : 'Banner is now visible', 'success');
+    loadBanners();
+  } catch (e) { console.error(e); hideActionLoader(); toast('Could not change visibility.', 'error'); }
+}
+async function deleteBanner(b) {
+  if (!(await confirmDialog({ title: 'Delete Banner', lead: 'Delete this banner permanently?', message: b.title || 'Untitled banner', note: 'The image will also be removed. This can’t be undone.' }))) return;
+  showActionLoader('Deleting banner…');
+  try {
+    const { data, error } = await sb().from('store_banners').delete().eq('id', b.id).select('id');
+    if (error || !data?.length) throw error || new Error('Nothing deleted');
+    await removeFromStorage([b.image]).catch(() => {});
+    hideActionLoader(); toast('Banner deleted', 'success');
+    loadBanners();
+  } catch (e) { console.error(e); hideActionLoader(); toast('Could not delete the banner.', 'error'); }
 }
 
 /* =====================================================================
@@ -2149,7 +2447,7 @@ function rotateCrop() {
   c.clear(); c.rotate(90);
   const box = c.getContainerData(), cv = c.getCanvasData(), k = Math.min(box.width / cv.width, box.height / cv.height);
   c.setCanvasData({ width: cv.width * k, left: (box.width - cv.width * k) / 2, top: (box.height - cv.height * k) / 2 });
-  c.crop(); applyRatio(CROP_RATIO);
+  c.crop(); if (CR.ratio) c.setAspectRatio(CR.ratio); else applyRatio(CROP_RATIO);
 }
 // Every product-photo operation (add, replace, re-crop) comes through here, so Cropper
 // is downloaded (by index.html's shared loadCropper) only when a photo is actually cropped.
@@ -2158,11 +2456,12 @@ async function cropFile(file, opts) {
   catch (e) { toast('Image crop tool could not load. Check your internet connection.', 'error', 6000); return { action: 'cancel' }; }
   return cropFileReady(file, opts);
 }
-function cropFileReady(file, { index = 1, total = 1 } = {}) {
+function cropFileReady(file, { index = 1, total = 1, ratio = 0, out = null, max = MAX_BYTES } = {}) {
   return new Promise(resolve => {
     if (CR) finishCrop({ action: 'cancel' });
     const img = $('admCropImage');
-    CR = { resolve, cropper: null, url: URL.createObjectURL(file), busy: false };
+    CR = { resolve, cropper: null, url: URL.createObjectURL(file), busy: false, ratio, out, max };
+    $('admRatios').classList.toggle('hide', !!ratio);
     $('admCropCount').textContent = total > 1 ? `Photo ${index} of ${total}` : '';
     $('btnAdmCropSkip').classList.toggle('hide', !(total > 1 && index < total));
     $('btnAdmCropUse').disabled = true;
@@ -2170,7 +2469,7 @@ function cropFileReady(file, { index = 1, total = 1 } = {}) {
     syncPopOpenState();
     img.onload = () => {
       if (!CR) return;
-      CR.cropper = new Cropper(img, { aspectRatio: CROP_RATIO || NaN, ready: () => { applyRatio(CROP_RATIO); $('btnAdmCropUse').disabled = false; }, viewMode: 1, dragMode: 'move', autoCropArea: 1, responsive: true, restore: false, guides: true, center: true, highlight: false, cropBoxMovable: true, cropBoxResizable: true, toggleDragModeOnDblclick: false, background: false, minCropBoxWidth: 40, minCropBoxHeight: 40 });
+      CR.cropper = new Cropper(img, { aspectRatio: ratio || CROP_RATIO || NaN, ready: () => { if (!ratio) applyRatio(CROP_RATIO); $('btnAdmCropUse').disabled = false; }, viewMode: 1, dragMode: 'move', autoCropArea: 1, responsive: true, restore: false, guides: true, center: true, highlight: false, cropBoxMovable: true, cropBoxResizable: true, toggleDragModeOnDblclick: false, background: false, minCropBoxWidth: 40, minCropBoxHeight: 40 });
     };
     img.onerror = () => { toast('Could not open this image. Choose another one.', 'error'); finishCrop({ action: 'skip' }); };
     img.src = CR.url;
@@ -2189,12 +2488,12 @@ function finishCrop(result) {
 async function isWebp(blob) {
   try { const b = new Uint8Array(await blob.slice(0, 12).arrayBuffer()); const s = String.fromCharCode(...b); return s.startsWith('RIFF') && s.slice(8, 12) === 'WEBP'; } catch (e) { return false; }
 }
-async function canvasToWebp(canvas) {
+async function canvasToWebp(canvas, max = MAX_BYTES) {
   let quality = 0.85, cv = canvas, scale = 1;
   for (let i = 0; i < 10; i++) {
     const blob = await new Promise(r => cv.toBlob(r, 'image/webp', quality));
     if (!blob || blob.type !== 'image/webp' || !(await isWebp(blob))) throw new Error('WEBP_UNSUPPORTED');
-    if (blob.size <= MAX_BYTES) return blob;
+    if (blob.size <= max) return blob;
     if (quality > 0.55) quality = Math.max(0.5, quality - 0.12);
     else { scale *= 0.85; const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(canvas.width * scale)); c.height = Math.max(1, Math.round(canvas.height * scale)); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); cv = c; }
   }
@@ -2204,9 +2503,9 @@ async function useCrop() {
   if (!CR || CR.busy || !CR.cropper) return;
   CR.busy = true; showActionLoader('Processing photo…');
   try {
-    const canvas = CR.cropper.getCroppedCanvas({ maxWidth: MAX_PX, maxHeight: MAX_PX, fillColor: '#ffffff', imageSmoothingEnabled: true, imageSmoothingQuality: 'high' });
+    const canvas = CR.cropper.getCroppedCanvas({ ...(CR.out || { maxWidth: MAX_PX, maxHeight: MAX_PX }), fillColor: '#ffffff', imageSmoothingEnabled: true, imageSmoothingQuality: 'high' });
     if (!canvas) throw new Error('NO_CANVAS');
-    const blob = await canvasToWebp(canvas);
+    const blob = await canvasToWebp(canvas, CR.max);
     hideActionLoader();
     finishCrop({ action: 'use', blob });
   } catch (err) {
@@ -2643,6 +2942,8 @@ function getLayers() {
   const out = [], add = (id, close, locked) => { if (isOpen(id)) out.push([$(id), close, locked]); };
   add('userInfoModalOverlay', closeUserInfo);
   add('adminProductEditorOverlay', requestCloseEditor, () => S.saving && 'silent');
+  add('adminBannerEditorOverlay', requestCloseBanner, () => S.saving && 'silent');
+  add('adminProductPickOverlay', closePick);
   add('adminPreviewOverlay', () => hideOverlay($('adminPreviewOverlay')));
   add('adminCategoryEditorOverlay', requestCloseCatEditor, () => S.csaving && 'silent');
   add('adminIconPickerOverlay', closePicker);
@@ -2654,7 +2955,7 @@ function getLayers() {
 function closeAllNow() {
   if (CF) resolveConfirm(false);
   if (CR) finishCrop({ action: 'cancel' });
-  pkStop(); PK.cb = null; closeDD();
+  pkStop(); PK.cb = null; closeDD(); if (S.bed) closeBannerNow(); if (isOpen('adminProductPickOverlay')) closePick();
   ['adminIconPickerOverlay', 'adminPreviewOverlay', 'adminCategoryEditorOverlay', 'adminProductEditorOverlay', 'userInfoModalOverlay'].forEach(id => { const n = $(id); if (n && !n.classList.contains('hide')) hideOverlay(n); });
   disposePhotos(S.ed); S.ed = null; S.ced = null;
 }
@@ -2662,7 +2963,7 @@ function guardLeave(proceed) {
   if (CF?.locked) { dismissLayer([$('adminConfirmOverlay'), null, () => true]); return true; }
   if (S.saving || S.csaving) { toast('Please wait until saving finishes.', 'warning'); return true; }
   if (!getLayers().length) return false;
-  if (isEditorDirty() || isCatDirty()) { discardAsk().then(ok => { if (ok) { closeAllNow(); proceed(); } }); return true; }
+  if (isEditorDirty() || isCatDirty() || isBannerDirty()) { discardAsk().then(ok => { if (ok) { closeAllNow(); proceed(); } }); return true; }
   closeAllNow(); return false;
 }
 function reset() {
@@ -2670,9 +2971,10 @@ function reset() {
   clearTimeout(S.prod.timer); clearTimeout(usersSearchDebounceTimer);
   closeAllNow(); S.saving = false; S.csaving = false;
   S.prod = { items: [], total: 0, page: 1, q: '', timer: null }; S.cats = null; S.catById = new Map(); S.catQ = ''; S.sign.clear(); PK.cache.clear();
-  ['admSearch', 'admCatSearch'].forEach(i => { const n = $(i); if (n) n.value = ''; });
+  S.banners = [];
+  ['admSearch', 'admCatSearch', 'admBanSearch'].forEach(i => { const n = $(i); if (n) n.value = ''; $(i + 'X')?.classList.add('hide'); });
   if ($('admFilterRow')) clearProdFilters();
-  ['admProdList', 'admCatList', 'pendingUsersList', 'allUsersList'].forEach(i => { const n = $(i); if (n) n.innerHTML = ''; });
+  ['admProdList', 'admCatList', 'admBanList', 'pendingUsersList', 'allUsersList'].forEach(i => { const n = $(i); if (n) n.innerHTML = ''; });
   usersPage = 1; pendingPage = 1; usersTotalCount = 0; pendingTotalCount = 0;
   try { usersFilterReset && usersFilterReset(); } catch (e) { /* ignore */ }
   qsa('#viewAdmin .admin-stat').forEach(c => c.classList.add('is-loading'));
@@ -2687,7 +2989,7 @@ function bindUi() {
   $('admRoot').addEventListener('click', e => {
     const s = e.target.closest('[data-section]');
     if (s) { if (s.dataset.section !== S.section) showSection(s.dataset.section); return; }
-    const r = e.target.closest('[data-retry]'); if (r) { r.dataset.retry === 'cats' ? loadCategories() : loadProducts(); return; }
+    const r = e.target.closest('[data-retry]'); if (r) { r.dataset.retry === 'cats' ? loadCategories() : r.dataset.retry === 'banners' ? loadBanners() : loadProducts(); return; }
   });
   on('admVisit', 'click', () => {
     const u = storeUrl();
@@ -2723,8 +3025,8 @@ function bindUi() {
     if (!a) { previewSaved(id); return; }
     const p = S.prod.items.find(x => x.id === id);
     if (p?.is_visible) prepareShot(p.images?.[0]);
-    openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, { k: 'clone', i: 'fa-clone', t: 'Clone' }, { k: 'toggle', i: p?.is_visible ? 'fa-eye-slash' : 'fa-eye', t: p?.is_visible ? 'Hide' : 'Show' }, ...(p?.is_visible ? [{ k: 'share', i: 'fa-share-nodes', t: 'Share' }] : []), '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }],
-      k => { if (k === 'edit') openProductEditor(id); else if (k === 'clone') openProductEditor(id, { clone: true }); else if (k === 'toggle') toggleVisibility(id); else if (k === 'share') shareProduct(id, p?.name, p?.images?.[0]); else if (k === 'delete') deleteProduct(id); });
+    openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, { k: 'clone', i: 'fa-clone', t: 'Clone' }, { k: 'banner', i: 'fa-images', t: 'Add banner' }, { k: 'toggle', i: p?.is_visible ? 'fa-eye-slash' : 'fa-eye', t: p?.is_visible ? 'Hide' : 'Show' }, ...(p?.is_visible ? [{ k: 'share', i: 'fa-share-nodes', t: 'Share' }] : []), '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }],
+      k => { if (k === 'edit') openProductEditor(id); else if (k === 'clone') openProductEditor(id, { clone: true }); else if (k === 'banner') openBannerEditor(null, p); else if (k === 'toggle') toggleVisibility(id); else if (k === 'share') shareProduct(id, p?.name, p?.images?.[0]); else if (k === 'delete') deleteProduct(id); });
   });
 
   // categories
@@ -2733,7 +3035,7 @@ function bindUi() {
   on('admCatList', 'click', e => {
     const card = e.target.closest('.adm-ccard'); if (!card) return;
     const id = card.dataset.id, a = e.target.closest('[data-a="menu"]');
-    if (a) openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }], k => { if (k === 'edit') openCategoryEditor(id); else deleteCategory(id); });
+    if (a) { const c = S.cats?.find(x => x.id === id); openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, ...(c?.count ? [{ k: 'share', i: 'fa-share-nodes', t: 'Share' }] : []), '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }], k => { if (k === 'edit') openCategoryEditor(id); else if (k === 'share') shareLink('category', id, c.name); else deleteCategory(id); }); }
     else openCategoryEditor(id);
   });
   on('btnAdmCCancel', 'click', requestCloseCatEditor);
@@ -2744,6 +3046,39 @@ function bindUi() {
   ['admCName', 'admCOrder'].forEach(i => on(i, 'input', e => { e.target.classList.remove('input-error'); $(i === 'admCName' ? 'admErrCName' : 'admErrCOrder').textContent = ''; }));
   ['admPName', 'admPShort', 'admCName'].forEach(i => on(i, 'blur', e => applyTitleCaseToField(e.target)));
   on('admCName', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyTitleCaseToField(e.target); saveCategory(); } });
+
+  // clear buttons on the category and banner searches
+  ['admCatSearch', 'admBanSearch'].forEach(i => {
+    on(i, 'input', e => $(i + 'X').classList.toggle('hide', !e.target.value));
+    on(i + 'X', 'click', () => { const n = $(i); n.value = ''; n.dispatchEvent(new Event('input')); n.focus(); });
+  });
+
+  // banners
+  on('btnAdmAddBanner', 'click', () => openBannerEditor());
+  on('admBanSearch', 'input', renderBanners);
+  on('admBanList', 'click', e => {
+    const card = e.target.closest('.adm-bcard'); if (!card) return;
+    const b = S.banners.find(x => x.id === card.dataset.id), a = e.target.closest('[data-a="menu"]'); if (!b) return;
+    if (!a) return void openBannerEditor(b.id);
+    openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, { k: 'toggle', i: b.is_visible ? 'fa-eye-slash' : 'fa-eye', t: b.is_visible ? 'Hide' : 'Show' }, '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }],
+      k => { if (k === 'edit') openBannerEditor(b.id); else if (k === 'toggle') toggleBanner(b); else deleteBanner(b); });
+  });
+  on('btnAdmBCancel', 'click', requestCloseBanner);
+  on('btnAdmBSave', 'click', saveBanner);
+  on('btnAdmBPick', 'click', () => $('admBInput').click());
+  on('admBInput', 'change', e => pickBanner(e.target));
+  on('admBAction', 'change', updateBannerForm);
+  on('admBProdWrap', 'click', e => { if (e.target.closest('[data-pick]')) openPick(); });
+  on('btnAdmPickClose', 'click', closePick);
+  on('admPickSearch', 'input', () => { clearTimeout(PICK.timer); PICK.timer = setTimeout(loadPick, SEARCH_DEBOUNCE_MS); });
+  on('admPickCat', 'change', () => loadPick());
+  on('admPickList', 'click', e => {
+    if (e.target.closest('[data-more]')) return void loadPick(false);
+    const row = e.target.closest('[data-id]'), prod = row && PICK.items.find(x => x.id === row.dataset.id);
+    if (!prod || !S.bed) return;
+    S.bed.product = prod; $('admErrBTarget').textContent = ''; renderBannerProduct(); closePick();
+  });
+  on('admBOrder', 'input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
 
   // product editor
   on('btnAdmPCancel', 'click', requestCloseEditor);

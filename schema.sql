@@ -2138,7 +2138,7 @@ ON public.store_products
 TO authenticated;
 
 
--- 8. Create private product images bucket
+-- 1. Create private product and banner images bucket
 INSERT INTO storage.buckets (
     id,
     name,
@@ -2158,7 +2158,98 @@ COMMIT;
 
 BEGIN;
 
--- 9.1 Read: public visible images, admins all images
+-- 2. Create banner table
+CREATE TABLE public.store_banners (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    image TEXT NOT NULL,
+
+    title TEXT DEFAULT NULL,
+
+    -- NULL = no action
+    -- 'category' = use category_id
+    -- 'product' = use product_id
+    -- Any URL = open that URL
+    target TEXT DEFAULT NULL,
+
+    category_id UUID
+        REFERENCES public.store_categories(id)
+        ON DELETE SET NULL,
+    
+    product_id UUID
+        REFERENCES public.store_products(id)
+        ON DELETE SET NULL,
+
+    is_visible BOOLEAN NOT NULL DEFAULT true,
+
+    display_order INTEGER NOT NULL DEFAULT 0
+        CHECK (display_order >= 0),
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+
+-- 3. Create indexes
+CREATE INDEX store_banners_public_idx
+ON public.store_banners (
+    display_order DESC,
+    created_at DESC,
+    id DESC
+)
+WHERE is_visible = true;
+
+CREATE INDEX store_banners_category_idx
+ON public.store_banners (category_id);
+
+
+-- 4. Enable RLS
+ALTER TABLE public.store_banners
+ENABLE ROW LEVEL SECURITY;
+
+
+-- 5. Banner access policies
+CREATE POLICY "store_banners_public_select"
+ON public.store_banners
+FOR SELECT
+TO anon, authenticated
+USING (is_visible = true);
+
+CREATE POLICY "store_banners_admin_all"
+ON public.store_banners
+FOR ALL
+TO authenticated
+USING (public.is_admin())
+WITH CHECK (public.is_admin());
+
+
+-- 6. Banner database grants
+REVOKE ALL ON TABLE public.store_banners
+FROM PUBLIC, anon, authenticated;
+
+GRANT SELECT ON TABLE public.store_banners
+TO anon, authenticated;
+
+GRANT INSERT, DELETE
+ON public.store_banners
+TO authenticated;
+
+GRANT UPDATE (
+    image,
+    title,
+    target,
+    category_id,
+    product_id,
+    is_visible,
+    display_order
+)
+ON public.store_banners
+TO authenticated;
+
+
+-- 7. Storage read policy
+-- Admins can read all images.
+-- Public can read images used by visible products and banners.
+
 CREATE POLICY "store_images_select"
 ON storage.objects
 FOR SELECT
@@ -2171,14 +2262,22 @@ USING (
             SELECT 1
             FROM public.store_products AS p
             WHERE p.is_visible = true
-              AND p.id::text = split_part(storage.objects.name, '/', 1)
+              AND p.id::text =
+                  split_part(storage.objects.name, '/', 1)
               AND storage.objects.name = ANY(p.images)
+        )
+
+        OR EXISTS (
+            SELECT 1
+            FROM public.store_banners AS b
+            WHERE b.is_visible = true
+              AND b.image = storage.objects.name
         )
     )
 );
 
 
--- 9.2 Upload: approved admins only
+-- 8. Storage upload policy
 CREATE POLICY "store_images_insert"
 ON storage.objects
 FOR INSERT
@@ -2189,7 +2288,9 @@ WITH CHECK (
 );
 
 
--- 9.3 Delete: approved admins, unused images only
+-- 9. Storage delete policy
+-- Prevents deleting images still referenced by products or banners.
+
 CREATE POLICY "store_images_delete"
 ON storage.objects
 FOR DELETE
@@ -2201,6 +2302,12 @@ USING (
         SELECT 1
         FROM public.store_products AS p
         WHERE storage.objects.name = ANY(p.images)
+    )
+
+    AND NOT EXISTS (
+        SELECT 1
+        FROM public.store_banners AS b
+        WHERE b.image = storage.objects.name
     )
 );
 

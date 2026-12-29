@@ -573,6 +573,8 @@ async function loadCats() {
         if (error) throw error;
         cats = (data || []).sort((a, b) => b.display_order - a.display_order || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id));
         catReady = true;
+        const gone = filters.cats.some(id => !cats.some(c => c.id === id));
+        if (gone) { filters.cats = filters.cats.filter(id => cats.some(c => c.id === id)); loadProducts(); }
         renderCats();
         renderApplied();
         if ($('filterSheet').open) renderSheet();
@@ -1393,6 +1395,8 @@ $('detail').addEventListener('touchend', e => {
     $('detail').querySelector('[data-image="' + next + '"]')?.click();
 }, { passive: true });
 history.scrollRestoration = 'manual';
+const linkedCat = new URL(location.href).searchParams.get('category');
+if (uuid(linkedCat)) filters.cats = [linkedCat];
 $('year').textContent = new Date().getFullYear();
 syncHearts();
 const initial = new URL(location.href).searchParams.get('product');
