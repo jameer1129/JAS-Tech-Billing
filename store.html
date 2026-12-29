@@ -252,6 +252,27 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 @media (min-width:1100px) {
   .categories { grid-template-columns:repeat(9,minmax(0,1fr)) }
 }
+.banners { margin:0 0 14px }
+.banner-window { position:relative }
+.banner-track { position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none }
+.banner-track::-webkit-scrollbar { display:none }
+.banner { flex:0 0 92%;display:block;scroll-snap-align:start;scroll-snap-stop:always;border-radius:12px;overflow:hidden }
+.banner:only-child { flex-basis:100% }
+.banner:focus-visible { outline-offset:-4px }
+.banner .photo,.banner-skeleton { aspect-ratio:3/1;border-radius:12px }
+.banner .photo img { object-fit:cover }
+@media (min-width:640px) { .banner,.banner:only-child { flex-basis:calc(50% - 6px) } .banner:only-child { margin:0 auto } }
+.banner-dots { display:flex;justify-content:center;gap:4px;margin-top:6px }
+.banner-dots button { width:12px;height:13px;padding:5px 0;border:0;background:#D5DCEC content-box;display:flex;overflow:hidden;transition:width .3s }
+.banner-dots .small { width:6px }
+.banner-dots [aria-current="true"] { width:34px }
+.banner-dots [aria-current="true"]::after { content:'';flex:1;background:var(--primary) }
+@media (prefers-reduced-motion:no-preference) {
+  .banner-dots [aria-current="true"]::after { animation:banner-fill 3.5s linear forwards }
+  .banners:not(.playing) [aria-current="true"]::after,.banners.held [aria-current="true"]::after,.banners:has(:focus-visible) [aria-current="true"]::after { animation-play-state:paused }
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) { .banners:hover [aria-current="true"]::after { animation-play-state:paused } }
+@keyframes banner-fill { from { transform:translateX(-100%) } }
 /* motion */
 @keyframes toast-in { from { opacity:0;transform:translate(-50%,10px) } }
 .toast:not([hidden]) { animation:toast-in .22s ease-out }
@@ -351,6 +372,12 @@ html.opening-product #home,html.opening-product .search-row,body:has(#home[hidde
 </header>
 <main class="shell main" id="main" aria-busy="true">
   <section id="home">
+    <div class="banners" id="banners" role="region" aria-roledescription="carousel" aria-label="Offers" hidden>
+      <div class="banner-window">
+        <div class="banner-track" id="bannerTrack"></div>
+      </div>
+      <div class="banner-dots" id="bannerDots"></div>
+    </div>
     <nav class="categories" id="categories" aria-label="Product categories">
     </nav>
     <div class="list-head">
@@ -587,6 +614,117 @@ async function loadCats() {
         container.setAttribute('aria-busy', 'false');
     }
 }
+let banners = [], bannerState = 'idle'; // idle | loading | ready
+const BANNER_LIMIT = 10, twoBanners = matchMedia('(min-width:640px)');
+// banners show on the plain home page only, so search and filter results stay at the top
+function syncBanners() {
+    const plain = !$('search').value.trim() && !chips().length;
+    $('banners').hidden = !plain || (bannerState === 'ready' ? !banners.length : bannerState !== 'loading');
+}
+async function loadBanners() {
+    if (bannerState !== 'idle') return;
+    bannerState = 'loading';
+    $('bannerTrack').innerHTML = '<div class="banner"><div class="skeleton banner-skeleton"></div></div>'.repeat(twoBanners.matches ? 2 : 1);
+    syncBanners();
+    try {
+        banners = await checked(db.from('store_banners').select('id,image,title,target,category_id,product_id,product:store_products!product_id(id,is_visible)')
+            .eq('is_visible', true).order('display_order', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false })
+            .limit(BANNER_LIMIT));
+        signPaths(banners.map(b => b.image)).catch(() => {}); // one request for all the image links
+        renderBanners();
+        bannerState = 'ready';
+        requestAnimationFrame(() => { centerBanners(); updateBanners(); });
+    } catch (e) {
+        console.error('Could not load banners', e);
+        bannerState = 'idle'; // tried again on the next visit to home
+    }
+    syncBanners();
+}
+function bannerSlide(b) {
+    const name = b.title || 'Offer', img = photo(b.image, name), label = `aria-label="${esc(name)}"`;
+    if (b.target === 'product')
+        return b.product?.is_visible ? `<a class="banner" href="${esc(productURL(b.product.id))}" data-product="${esc(b.product.id)}" ${label}>${img}</a>` : `<div class="banner">${img}</div>`;
+    if (b.target === 'category') {
+        if (!b.category_id) return `<div class="banner">${img}</div>`;
+        const u = new URL(base);
+        u.searchParams.set('category', b.category_id);
+        return `<a class="banner" href="${esc(u.href)}" data-banner-cat="${esc(b.category_id)}" ${label}>${img}</a>`;
+    }
+    return /^https?:\/\//i.test(b.target || '') ? `<a class="banner" href="${esc(b.target)}" target="_blank" rel="noopener noreferrer" ${label}>${img}</a>` : `<div class="banner">${img}</div>`;
+}
+// circle: the row always keeps one banner before the current one, so both directions work
+const bannersLoop = () => banners.length > (twoBanners.matches ? 2 : 1);
+function renderBanners() {
+    const n = banners.length, copies = bannersLoop() && n < 5 ? 2 : 1; // very few banners are repeated to fill the circle
+    $('bannerTrack').innerHTML = Array.from({ length: n * copies }, (_, i) => bannerSlide(banners[i % n]).replace('class="banner"', `class="banner" data-i="${i % n}"`)).join('');
+}
+const bannerStep = () => $('bannerTrack').firstElementChild.offsetWidth + 12; // 12 = gap
+const bannerPos = () => Math.round($('bannerTrack').scrollLeft / bannerStep()); // place of the current banner in the row
+function centerBanners() { // after a slide, move the passed banner to the other end
+    const t = $('bannerTrack');
+    if (bannerState !== 'ready' || !bannersLoop() || !t.clientWidth) return;
+    let k = bannerPos() - 1;
+    for (; k > 0; k--) t.append(t.firstElementChild);
+    for (; k < 0; k++) t.prepend(t.lastElementChild);
+    t.scrollLeft = bannerStep();
+}
+function updateBanners() {
+    const t = $('bannerTrack'), dots = $('bannerDots');
+    if (bannerState !== 'ready' || !t.clientWidth || !t.children.length) return;
+    const pos = bannerPos(), stops = bannersLoop() ? banners.length : 1;
+    const at = stops > 1 ? Number(t.children[pos]?.dataset.i || 0) : 0;
+    // images: the banners on screen and as many again, ready for the next slides
+    [...t.children].slice(pos, pos + (twoBanners.matches ? 4 : 2)).forEach(slide => {
+        const el = slide.querySelector('.photo[data-path]:not([data-observed])');
+        if (el) { el.dataset.observed = '1'; queueImage(el); }
+    });
+    if (dots.children.length !== (stops > 1 ? stops : 0)) dots.innerHTML = stops > 1 ? Array.from({ length: stops }, (_, i) => `<button type="button" data-slide="${i}" aria-label="Show banner ${i + 1}"></button>`).join('') : '';
+    const from = Math.max(0, Math.min(at - 2, stops - 5)); // at most 5 dots
+    [...dots.children].forEach((d, i) => {
+        d.setAttribute('aria-current', i === at);
+        d.hidden = i < from || i >= from + 5;
+        d.classList.toggle('small', (i === from && from > 0) || (i === from + 4 && i < stops - 1));
+    });
+}
+const scrollBanners = left => $('bannerTrack').scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+let bannerTouching = false, settleTimer;
+const settleBanners = () => { // runs once the sliding has stopped
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => { if (!bannerTouching) { centerBanners(); updateBanners(); } }, 150);
+};
+$('bannerTrack').addEventListener('scroll', () => { updateBanners(); settleBanners(); }, { passive: true });
+$('bannerTrack').addEventListener('touchstart', () => { bannerTouching = true; }, { passive: true });
+['touchend', 'touchcancel'].forEach(type => $('bannerTrack').addEventListener(type, () => { bannerTouching = false; settleBanners(); }, { passive: true }));
+new ResizeObserver(() => { centerBanners(); updateBanners(); }).observe($('bannerTrack')); // also runs when the banners are shown again
+twoBanners.addEventListener('change', () => { if (bannerState === 'ready') { renderBanners(); centerBanners(); updateBanners(); } });
+$('bannerDots').addEventListener('click', e => {
+    const d = e.target.closest('[data-slide]');
+    if (!d) return;
+    centerBanners();
+    const t = $('bannerTrack'), n = banners.length, k = (Number(d.dataset.slide) - Number(t.children[1].dataset.i) + n) % n;
+    if (k <= t.children.length - 1 - (twoBanners.matches ? 2 : 1)) return scrollBanners((1 + k) * bannerStep());
+    for (let m = n - k; m > 0; m--) t.prepend(t.lastElementChild); // shorter to go backwards
+    t.scrollLeft = (1 + n - k) * bannerStep();
+    scrollBanners(bannerStep());
+});
+// auto scroll when the active bar is full: always forward, round the circle
+let bannersOnScreen = false, holdTimer;
+const playBanners = () => $('banners').classList.toggle('playing', bannersOnScreen && !document.hidden); // the bar fills only on screen
+new IntersectionObserver(([e]) => { bannersOnScreen = e.intersectionRatio >= .5; playBanners(); }, { threshold: [0, .5] }).observe($('banners'));
+document.addEventListener('visibilitychange', playBanners);
+$('bannerDots').addEventListener('animationend', () => { centerBanners(); scrollBanners(2 * bannerStep()); });
+const holdBanners = () => { // wait a moment after a touch
+    clearTimeout(holdTimer);
+    $('banners').classList.add('held');
+    holdTimer = setTimeout(() => $('banners').classList.remove('held'), 3000);
+};
+['touchstart', 'touchend', 'wheel'].forEach(type => $('bannerTrack').addEventListener(type, holdBanners, { passive: true }));
+$('bannerTrack').addEventListener('click', e => {
+    const a = e.target.closest('[data-banner-cat]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    applyFilters({ ...noFilters(), cats: [a.dataset.bannerCat] });
+});
 let allCats = false;
 const tabletCats = matchMedia("(min-width:700px) and (width < 1100px)");
 tabletCats.addEventListener("change", () => { if (catReady) renderCats(); });
@@ -695,6 +833,7 @@ async function loadProducts(reset = true) {
         $('products').innerHTML = skeleton();
         renderTitle();
         renderApplied();
+        syncBanners();
     }
     try {
         const b = await batch(offsets, filters.sort);
@@ -832,6 +971,7 @@ async function route(browserAnimated) { const token = ++viewSeq; const s = histo
     if (token !== viewSeq)
         return;
     if (v === 'home') {
+        loadBanners();
         if (!homeReady)
             await Promise.all([loadCats(), loadProducts()]);
         else if (!catReady)

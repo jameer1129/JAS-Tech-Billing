@@ -538,7 +538,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 #admTabs::before{width:calc((100% - 8px)/3);}
 #admTabs[data-doc="banners"]::before{transform:translateX(200%);}
 @media(max-width:420px){#admTabs button i{display:none;}}
-.adm-bimg,.adm-bpick{position:relative;display:block;width:100%;aspect-ratio:20/7;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--line);}
+.adm-bimg,.adm-bpick{position:relative;display:block;width:100%;aspect-ratio:3/1;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--line);}
 .adm-bimg img,.adm-bpick img{width:100%;height:100%;object-fit:cover;}
 .adm-bcard.is-hidden .adm-bimg img,.adm-bcard.is-hidden .adm-bhead__txt,.adm-bcard.is-hidden .adm-blink{opacity:.5;}
 .adm-bpick{padding:0;cursor:pointer;color:var(--muted);font:inherit;border-style:dashed;flex:none;}
@@ -554,20 +554,15 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-blink{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:10px;border-top:1.5px solid var(--line);}
 .adm-blink__ico{flex:0 0 34px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--primary-text) 10%,transparent);color:var(--primary-text);}
 .adm-blink__txt b{font-size:13px;color:var(--text);}
-.adm-prow{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;text-align:left;font:inherit;color:var(--text);cursor:pointer;}
-.adm-prow .adm-pcard__img{flex:0 0 52px;width:52px;height:52px;font-size:18px;}
-.adm-prow .adm-img-placeholder{font-size:18px;}
+.adm-prow{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px 8px 8px;box-shadow:none;text-align:left;font:inherit;color:var(--text);cursor:pointer;}
+.adm-prow .adm-pcard__img{flex:0 0 48px;width:48px;height:48px;border-radius:10px;font-size:16px;}
+.adm-prow .adm-img-placeholder{font-size:16px;}
+.adm-prow__txt b{font-size:14px;}
 .adm-prow__txt{min-width:0;display:flex;flex-direction:column;gap:3px;}
 .adm-prow__txt b,.adm-prow__txt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .adm-prow__txt small{font-size:12px;color:var(--muted);}
 .adm-plist{display:flex;flex-direction:column;gap:8px;height:min(380px,48vh);overflow-y:auto;}
 .adm-plist>*{flex:none;}
-#admBProdWrap .adm-prow{gap:10px;padding:5px 14px 5px 6px;border-radius:999px;box-shadow:none;}
-#admBProdWrap .adm-pcard__img{flex:0 0 36px;width:36px;height:36px;border-radius:50%;font-size:14px;}
-#admBProdWrap .adm-img-placeholder{font-size:14px;}
-#admBProdWrap .adm-prow__txt{gap:0;line-height:1.3;}
-#admBProdWrap .adm-prow__txt b{font-size:13.5px;}
-#admBProdWrap .adm-prow__txt small{font-size:11px;}
 
 </style>
 </head>
@@ -865,7 +860,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
   <div class="modal adm-modal" role="dialog" aria-modal="true" aria-labelledby="admBTitle">
     <div class="modal__header"><i class="fa-solid fa-images" aria-hidden="true"></i><h3 id="admBTitle">Add Banner</h3></div>
     <div class="modal__body">
-      <div class="adm-label"><span>Image</span><small>1200 × 420</small></div>
+      <div class="adm-label"><span>Image</span><small>1200 × 400</small></div>
       <button type="button" class="adm-bpick" id="btnAdmBPick" aria-label="Choose banner image"></button>
       <input type="file" id="admBInput" accept="image/jpeg,image/png,image/webp" hidden>
       <div class="adm-err" id="admErrBImage"></div>
@@ -2208,7 +2203,7 @@ async function requestCloseBanner() {
 async function pickBanner(input) {
   const file = input.files?.[0], bed = S.bed; input.value = '';
   if (!file || !bed) return;
-  const r = await cropFile(file, { ratio: 20 / 7, out: { width: 1200, height: 420 }, max: 300 * 1024 });
+  const r = await cropFile(file, { ratio: 3, out: { width: 1200, height: 400 }, max: 300 * 1024 });
   if (r.action !== 'use' || S.bed !== bed) return;
   if (bed.url) URL.revokeObjectURL(bed.url);
   bed.blob = r.blob; bed.url = URL.createObjectURL(r.blob);
