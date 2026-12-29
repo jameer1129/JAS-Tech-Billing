@@ -652,15 +652,22 @@ function syncBanners() {
     const plain = !$('search').value.trim() && !chips().length;
     $('banners').hidden = !plain || (bannerState === 'ready' ? !banners.length : bannerState !== 'loading');
 }
+// drops banners whose product or category is hidden or deleted; link and no-action banners always stay
+async function openable(list) {
+    const ids = [...new Set(list.filter(b => b.target === 'category' && b.category_id).map(b => b.category_id))];
+    const live = new Set(ids.length ? (await checked(db.from('store_categories').select('id,store_products!inner(id)')
+        .in('id', ids).eq('store_products.is_visible', true).limit(1, { referencedTable: 'store_products' }))).map(c => c.id) : []);
+    return list.filter(b => b.target === 'product' ? b.product?.is_visible : b.target === 'category' ? live.has(b.category_id) : true);
+}
 async function loadBanners() {
     if (bannerState !== 'idle') return;
     bannerState = 'loading';
     $('bannerTrack').innerHTML = '<div class="banner"><div class="skeleton banner-skeleton"></div></div>'.repeat(twoBanners.matches ? 2 : 1);
     syncBanners();
     try {
-        banners = pickBanners(await checked(db.from('store_banners').select('id,image,title,target,category_id,product_id,product:store_products!product_id(id,is_visible)')
+        banners = pickBanners(await openable(await checked(db.from('store_banners').select('id,image,title,target,category_id,product_id,product:store_products!product_id(id,is_visible)')
             .eq('is_visible', true).order('display_order', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false })
-            ));
+            )));
         signPaths(banners.map(b => b.image)).catch(() => {}); // one request for all the image links
         renderBanners();
         bannerState = 'ready';
