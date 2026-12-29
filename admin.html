@@ -2484,7 +2484,7 @@ async function isWebp(blob) {
   try { const b = new Uint8Array(await blob.slice(0, 12).arrayBuffer()); const s = String.fromCharCode(...b); return s.startsWith('RIFF') && s.slice(8, 12) === 'WEBP'; } catch (e) { return false; }
 }
 async function canvasToWebp(canvas, max = MAX_BYTES) {
-  let quality = 0.85, cv = canvas, scale = 1;
+  let quality = 0.9, cv = canvas, scale = 1;
   for (let i = 0; i < 10; i++) {
     const blob = await new Promise(r => cv.toBlob(r, 'image/webp', quality));
     if (!blob || blob.type !== 'image/webp' || !(await isWebp(blob))) throw new Error('WEBP_UNSUPPORTED');
