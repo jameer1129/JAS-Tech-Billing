@@ -261,7 +261,10 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .banner:focus-visible { outline-offset:-4px }
 .banner .photo,.banner-skeleton { aspect-ratio:3/1;border-radius:12px }
 .banner .photo img { object-fit:cover }
-@media (min-width:640px) { .banner,.banner:only-child { flex-basis:calc(50% - 6px) } .banner:only-child { margin:0 auto } }
+@media (min-width:700px) { .banner,.banner:only-child { flex-basis:calc(50% - 6px) } .banner:only-child { margin:0 auto } }
+.grid-banner { grid-column:1/-1;display:flex;flex-direction:column;justify-content:center;gap:12px }
+.grid-item .banner { display:block;margin:0 }
+@media (min-width:700px) { .grid-banner { flex-direction:row } .grid-item { width:calc(50% - 6px) } }
 .banner-dots { display:flex;justify-content:center;gap:4px;margin-top:6px }
 .banner-dots button { width:12px;height:13px;padding:5px 0;border:0;background:#D5DCEC content-box;display:flex;overflow:hidden;transition:width .3s }
 .banner-dots .small { width:6px }
@@ -553,6 +556,7 @@ async function showImage(main, dir) {
     slide(img, dir);
 }
 function imageError(el) {
+    if (el.closest('.grid-item')) { const item = el.closest('.grid-item'), row = item.parentElement; item.remove(); if (!row.children.length) row.remove(); return; }
     if (el.closest('#bannerTrack')) return dropBanner(el.dataset.path); // a broken banner is removed, never shown
     el.classList.remove('loading');
     el.innerHTML = '<span class="placeholder failed-photo" aria-hidden="true"><i class="fa-regular fa-image"></i><i class="fa-solid fa-circle-exclamation"></i></span>';
@@ -643,10 +647,11 @@ function trackSeen() {
         seenTimers.delete(key);
         if (!bannersInView().includes(key)) return;
         seenBanners.add(key);
+        checkAllSeen();
         try { localStorage.setItem(SEEN_KEY, JSON.stringify(bannerKeys.filter(k => seenBanners.has(k)))); } catch { } // removed banners are forgotten
     }, 1000)));
 }
-const BANNER_LIMIT = 10, twoBanners = matchMedia('(min-width:640px)');
+const BANNER_LIMIT = 10, twoBanners = matchMedia('(min-width:700px)');
 // banners show on the plain home page only, so search and filter results stay at the top
 function syncBanners() {
     const plain = !$('search').value.trim() && !chips().length;
@@ -672,6 +677,7 @@ async function loadBanners() {
         renderBanners();
         bannerState = 'ready';
         requestAnimationFrame(() => { centerBanners(); updateBanners(); });
+        placeGridBanners();
     } catch (e) {
         console.error('Could not load banners', e);
         bannerState = 'idle'; // tried again on the next visit to home
@@ -784,6 +790,76 @@ const holdBanners = () => { // wait a moment after a touch
 };
 ['touchstart', 'touchend', 'wheel'].forEach(type => $('bannerTrack').addEventListener(type, holdBanners, { passive: true }));
 $('bannerTrack').addEventListener('click', e => {
+    const a = e.target.closest('[data-banner-cat]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    applyFilters({ ...noFilters(), cats: [a.dataset.bannerCat] });
+});
+// one still banner after every 12 products; each is shown there once per session
+const GRID_KEY = 'jas-tech-store-grid-banners', gridTimers = new Map();
+let gridDone = new Set();
+const DONE_KEY = 'jas-tech-store-banners-done'; // set once every banner has been seen: none between products after that
+function checkAllSeen() {
+    if (banners.length && banners.every(b => seenBanners.has(seenKey(b)))) try { sessionStorage.setItem(DONE_KEY, '1'); } catch { }
+}
+function allBannersDone() { try { return sessionStorage.getItem(DONE_KEY) === '1'; } catch { return false; } }
+try { gridDone = new Set(JSON.parse(sessionStorage.getItem(GRID_KEY) || '[]')); } catch { }
+function placeGridBanners() {
+    if (bannerState !== 'ready' || !homeReady || allBannersDone() || $('search').value.trim() || chips().length || ['low', 'high'].includes(filters.sort)) return;
+    const cards = $('products').querySelectorAll(':scope > .card');
+    for (let i = PAGE; i < cards.length; i += PAGE) {
+        if (cards[i].previousElementSibling.classList.contains('grid-banner')) continue;
+        const used = new Set([...$('products').querySelectorAll('.grid-item')].map(el => el.dataset.key));
+        const count = twoBanners.matches ? 2 : 1;
+        const picks = banners.filter(b => !seenBanners.has(seenKey(b)) && !gridDone.has(seenKey(b)) && !used.has(seenKey(b))).slice(0, count);
+        if (picks.length && picks.length < count) { // only one unseen left: a seen one keeps it company
+            const others = banners.filter(b => !picks.includes(b));
+            const partner = others.find(b => !used.has(seenKey(b))) || others[0];
+            if (partner) picks.push(partner);
+        }
+        if (!picks.length) return;
+        const slot = document.createElement('div');
+        slot.className = 'grid-banner';
+        slot.innerHTML = picks.map(b => `<div class="grid-item" data-key="${esc(seenKey(b))}">${bannerSlide(b)}</div>`).join('');
+        cards[i].before(slot);
+        observe(slot);
+        [...slot.children].forEach(item => gridSeen.observe(item));
+    }
+}
+function markGridSeen(slot) { // counts after 1 second on screen with its image loaded
+    gridTimers.set(slot, setTimeout(() => {
+        if (document.hidden || !slot.querySelector('img')?.complete) return markGridSeen(slot);
+        const key = slot.dataset.key;
+        gridSeen.unobserve(slot);
+        gridTimers.delete(slot);
+        gridDone.add(key);
+        seenBanners.add(key);
+        checkAllSeen();
+        try {
+            sessionStorage.setItem(GRID_KEY, JSON.stringify([...gridDone]));
+            localStorage.setItem(SEEN_KEY, JSON.stringify(bannerKeys.filter(k => seenBanners.has(k))));
+        } catch { }
+        advanceTop();
+    }, 1000));
+}
+const gridSeen = new IntersectionObserver(entries => entries.forEach(e => {
+    clearTimeout(gridTimers.get(e.target));
+    if (e.intersectionRatio >= .5) markGridSeen(e.target);
+}), { threshold: [0, .5] });
+function advanceTop() { // while the top is off screen, have an unseen banner ready there
+    const t = $('bannerTrack');
+    if (bannersOnScreen || !bannersLoop() || !t.clientWidth) return;
+    centerBanners();
+    const home = bannerHome();
+    const unseen = el => el && !seenBanners.has(seenKey(banners[el.dataset.i]));
+    for (let k = 0; k < banners.length; k++) {
+        if (!unseen(t.children[home + k])) continue;
+        t.scrollLeft = (home + k) * bannerStep();
+        centerBanners();
+        return updateBanners();
+    }
+}
+$('products').addEventListener('click', e => {
     const a = e.target.closest('[data-banner-cat]');
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -917,6 +993,7 @@ async function loadProducts(reset = true) {
         fillPhotos($('products'), ready);
         if (added.length) riseIn([...$('products').children].slice(-added.length));
         homeReady = true;
+        placeGridBanners();
         if (!rows.length) {
             const term = $('search').value.trim();
             $('homeState').innerHTML = term ? state('No matching products found.', 'No products match “' + term + '”' + (chips().length ? ' with these filters.' : '.'), 'clear-search', 'Clear Search')
