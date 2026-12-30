@@ -530,9 +530,8 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 /* warranty (preview only): shield beside the full text */
 .adm-pv-tags .badge--warranty{max-width:100%;gap:6px;text-transform:none;font-size:11.5px;overflow-wrap:anywhere;text-align:left;line-height:1.4;padding:5px 10px;border-radius:8px;}
 .adm-pv-tags .badge--warranty i{flex:none;font-size:12px;}
-
 .user-row:first-child{padding-top:4px;}
-
+.adm-pcard__img:has(img),.adm-ph:has(img),.adm-pv-main:has(img),.adm-pv-thumbs button:has(img),.adm-prow img,.adm-bimg:has(img),.adm-bpick:has(img){background:#fff;}
 /* banners */
 #admTabs{grid-template-columns:repeat(3,1fr);max-width:420px;}
 #admTabs::before{width:calc((100% - 8px)/3);}
@@ -2195,7 +2194,7 @@ function renderBannerImage() {
   else if (bed.image) { box.innerHTML = imagePlaceholder() + `<img class="adm-managed-img" data-path="${esc(bed.image)}" alt="">`; fillImages(box); hydrateImages(box); }
   else box.innerHTML = '<span><i class="fa-solid fa-cloud-arrow-up"></i>Tap to add image</span>';
 }
-async function openBannerEditor(id, product = null) {
+async function openBannerEditor(id, product = null, category = null) {
   if (S.bed) return;
   const row = S.banners.find(b => b.id === id);
   const bed = S.bed = { id: row?.id || null, image: row?.image || '', blob: null, url: '', snap: '', product: product || row?.product || null };
@@ -2203,10 +2202,11 @@ async function openBannerEditor(id, product = null) {
   if (S.bed !== bed) return;
   $('admBTitle').textContent = row ? 'Edit Banner' : 'Add Banner';
   $('admBName').value = row?.title || '';
-  $('admBAction').value = product ? 'product' : !row?.target ? 'none' : ['category', 'product'].includes(row.target) ? row.target : 'url';
+  $('admBAction').value = product ? 'product' : category ? 'category' : !row?.target ? 'none' : ['category', 'product'].includes(row.target) ? row.target : 'url';
   $('admBUrl').value = row?.target && !['category', 'product'].includes(row.target) ? row.target : '';
   $('admBCat').innerHTML = '<option value="">Choose category</option>' + (S.cats || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-  $('admBCat').value = row?.category_id && S.catById.has(row.category_id) ? row.category_id : '';
+  const catId = category?.id || row?.category_id;
+  $('admBCat').value = catId && S.catById.has(catId) ? catId : '';
   ['admBAction', 'admBCat'].forEach(i => { enhanceSelect($(i)); syncDD($(i)); });
   $('admBOrder').value = String(row?.display_order ?? 0);
   $('admBVisible').checked = row ? !!row.is_visible : true;
@@ -3051,7 +3051,7 @@ function bindUi() {
   on('admCatList', 'click', e => {
     const card = e.target.closest('.adm-ccard'); if (!card) return;
     const id = card.dataset.id, a = e.target.closest('[data-a="menu"]');
-    if (a) { const c = S.cats?.find(x => x.id === id); openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, ...(c?.count ? [{ k: 'share', i: 'fa-share-nodes', t: 'Share' }] : []), '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }], k => { if (k === 'edit') openCategoryEditor(id); else if (k === 'share') shareLink('category', id, c.name); else deleteCategory(id); }); }
+    if (a) { const c = S.cats?.find(x => x.id === id); openMenu(a, [{ k: 'edit', i: 'fa-pen', t: 'Edit' }, { k: 'banner', i: 'fa-images', t: 'Add banner' }, ...(c?.count ? [{ k: 'share', i: 'fa-share-nodes', t: 'Share' }] : []), '-', { k: 'delete', i: 'fa-trash-can', t: 'Delete', cls: 'danger' }], k => { if (k === 'edit') openCategoryEditor(id); else if (k === 'banner') openBannerEditor(null, null, c); else if (k === 'share') shareLink('category', id, c.name); else deleteCategory(id); }); }
     else openCategoryEditor(id);
   });
   on('btnAdmCCancel', 'click', requestCloseCatEditor);
