@@ -59,7 +59,7 @@ if ('launchQueue' in window) {
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Billing App</title>
 <meta name="theme-color" content="#012587">
-<meta name="description" content="Professional billing software — generate invoices in seconds." id="metaDescription">
+<meta name="description" content="Professional billing software." id="metaDescription">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="assets/icons/app-icon.webp">
 <link rel="apple-touch-icon" href="assets/icons/app-icon.webp">
@@ -2466,6 +2466,15 @@ body.kb-open .nav-dock{display:none;}
   .nav-tab.has-alert .nav-dot,.nav-tab.has-alert .nav-tab__icon > i,.nav-tab.pop .nav-tab__icon > i{animation:none!important;}
   .app-shell.view-enter-next > .card,.app-shell.view-enter-prev > .card,.app-shell.view-enter-next > .adm-root,.app-shell.view-enter-prev > .adm-root{animation:none!important;}
 }
+/* ---------- One dropdown size everywhere (app and Admin) ---------- */
+.date-filter-btn{height:var(--btn-h);font-size:14px;}
+.date-dropdown{padding:6px;max-height:264px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9F9F9F transparent;}
+.date-dropdown__item{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 12px;border-radius:12px;font-size:13.5px;}
+.date-dropdown__item > i{width:16px;flex:0 0 16px;text-align:center;color:var(--primary-text);}
+.date-dropdown__item.active::after{content:"\f00c";font-family:"Font Awesome 7 Free";font-weight:900;font-size:12px;margin-left:auto;padding-left:8px;}
+.date-filter-btn[aria-expanded="true"]{border-color:var(--primary-text);box-shadow:0 0 0 3px var(--focus-ring);}
+.date-filter-btn .caret{transition:transform .18s ease;}
+.date-filter-btn[aria-expanded="true"] .caret,.date-filter-btn:has(+ .date-dropdown:not(.hide)) .caret{transform:rotate(180deg);}
 /* ---------- Mobile: popups open as bottom sheets (desktop stays centered) ---------- */
 @media(max-width:480px){
   .modal-overlay,.modal--preview.modal-overlay,.date-picker__overlay{align-items:flex-end !important;justify-content:center;padding:0 !important;}
@@ -2606,7 +2615,7 @@ body.kb-open .nav-dock{display:none;}
     <div class="auth-logo">
       <img src="assets/logo/logo.webp" alt="Logo">
       <h1 id="authCompanyName"></h1>
-      <span>Invoices in seconds</span>
+      <span class="company-tagline"></span>
     </div>
     <div class="auth-form" id="loginForm">
       <div class="auth-card-heading">
@@ -2789,7 +2798,7 @@ body.kb-open .nav-dock{display:none;}
     <div class="auth-logo">
       <img src="assets/logo/logo.webp" alt="Logo">
       <h1 id="resetPasswordCompanyName"></h1>
-      <span>Invoices in seconds</span>
+      <span class="company-tagline"></span>
     </div>
     <div class="auth-card-heading">
       <h2>Reset Password</h2>
@@ -2844,7 +2853,7 @@ body.kb-open .nav-dock{display:none;}
       <img src="assets/logo/logo.webp" alt="Logo" class="app-bar__logo" id="appBarLogo">
       <div class="app-bar__title">
         <h1 id="appBarCompanyName"></h1>
-        <span>Invoices in seconds</span>
+        <span class="company-tagline"></span>
       </div>
     </div>
     <div class="app-bar__actions">
@@ -4328,9 +4337,11 @@ function applyConfig(){
   el.authCompanyName.textContent = (CONFIG.company.name + ' Billing').toUpperCase();
   el.resetPasswordCompanyName.textContent = (CONFIG.company.name + ' Billing').toUpperCase();
   document.title = CONFIG.company.name + ' Billing';
+  const tagline = String(CONFIG.company.tagline || '').trim() || 'Invoices in seconds';
+  document.querySelectorAll('.company-tagline').forEach(n => { n.textContent = tagline; });
   const metaDescription = document.getElementById('metaDescription');
   if (metaDescription) {
-    metaDescription.setAttribute('content', `Professional billing software for ${CONFIG.company.name} — generate invoices in seconds.`);
+    metaDescription.setAttribute('content', `Professional billing software for ${CONFIG.company.name} — ${tagline}.`);
   }
   if(CONFIG.invoice.defaultNotes) el.invoiceNotes.value = CONFIG.invoice.defaultNotes;
   if(CONFIG.invoice.defaultNotes) state.notes = CONFIG.invoice.defaultNotes;

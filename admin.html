@@ -140,7 +140,6 @@ body.dark-theme .admin-empty__icon::before{background:rgba(23,105,255,.14);}
 .admin-user-filters{display:flex;gap:10px;padding:0 18px 10px;}
 .admin-user-filter-wrap{position:relative;flex:1;min-width:0;}
 .admin-user-filter-wrap .date-dropdown{top:calc(100% + 6px);}
-.admin-user-filter-wrap .date-dropdown__item{padding:10px 14px;}
 .admin-user-filters select{
   appearance:none;
   -webkit-appearance:none;
@@ -286,9 +285,13 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
    ===================================================================== */
 .adm-root{display:flex;flex-direction:column;gap:14px;min-width:0;margin:0 auto;width:100%;}
 .adm-root:has(#adm-users:not(.hide)){max-width:760px;}
-.adm-section{display:flex;flex-direction:column;gap:14px;min-width:0;animation:fadeIn .25s ease;}
-.adm-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;animation:fadeIn .25s ease;}
+.adm-section{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.adm-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
 .adm-home.hide,.adm-section.hide{display:none !important;}
+/* same page slide as the bottom tabs (keyframes live in index.html) */
+.adm-enter-next{animation:viewInNext .34s cubic-bezier(.22,.61,.36,1) both;}
+.adm-enter-prev{animation:viewInPrev .34s cubic-bezier(.22,.61,.36,1) both;}
+@media(prefers-reduced-motion:reduce){.adm-enter-next,.adm-enter-prev{animation:none;}}
 
 /* top row: small back button + title / Products|Categories switch */
 .adm-top{display:flex;align-items:center;gap:10px;min-height:0;}
@@ -333,7 +336,7 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
 .adm-dd{position:relative;flex:0 1 auto;min-width:0;max-width:100%;}
 .adm-dd .date-filter-btn{flex:0 0 auto;width:auto;max-width:100%;overflow:hidden;}
 .adm-dd .date-filter-btn>.lbl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;}
-.adm-dd .date-dropdown{left:0;right:auto;min-width:100%;width:max-content;max-width:calc(100vw - 32px);max-height:240px;overflow-y:auto;}
+.adm-dd .date-dropdown{left:0;right:auto;min-width:100%;width:max-content;max-width:calc(100vw - 32px);}
 .adm-dd .date-dropdown__item{white-space:nowrap;}
 .adm-dd.opens-up .date-dropdown{top:auto;bottom:calc(100% + 6px);}
 #admAddBlockWrap,#btnAdmAddBlock{width:100%;}
@@ -343,7 +346,7 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
 .adm-inline>.field{flex:1;min-width:0;}
 .adm-inline>.btn{flex:0 0 auto;}
 .adm-inline .adm-dd{flex:1 1 auto;}
-.adm-inline .adm-dd .date-filter-btn{width:100%;padding:11px 14px;}
+.adm-inline .adm-dd .date-filter-btn{width:100%;}
 .adm-modal .adm-dd .date-dropdown{right:0;}
 
 /* cards (re-use .bill-card) */
@@ -498,7 +501,6 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 /* thin scrollbars, like the customer suggestions list */
 .adm-modal .modal__body,.adm-dd .date-dropdown,.adm-pk-grid,.adm-photos,.adm-modal textarea{scrollbar-width:thin;scrollbar-color:#9F9F9F transparent;}
 /* category icon inside dropdown items and the trigger */
-.adm-dd .date-dropdown__item{display:flex;align-items:center;gap:8px;}
 .adm-dd .date-dropdown__item .adm-ico,.adm-dd .date-filter-btn .adm-ico{font-size:15px;width:15px;height:15px;flex:0 0 auto;}
 .adm-dd .date-filter-btn{gap:8px;}
 /* preview: fixed-size picture, thumbnails wrap (no scrolling strip) */
@@ -662,7 +664,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
       </div>
       <div class="admin-user-filters hide" id="adminUserFilters">
         <div class="admin-user-filter-wrap">
-          <button type="button" class="date-filter-btn" id="btnAdminRoleFilter"><span id="adminRoleFilterLabel">All Roles</span><i class="fa-solid fa-chevron-down caret"></i></button>
+          <button type="button" class="date-filter-btn" id="btnAdminRoleFilter"><i class="fa-solid fa-user-shield" aria-hidden="true"></i><span id="adminRoleFilterLabel">All Roles</span><i class="fa-solid fa-chevron-down caret"></i></button>
           <div class="date-dropdown hide" id="adminRoleDropdown">
             <button type="button" class="date-dropdown__item active" data-role="">All Roles</button>
             <button type="button" class="date-dropdown__item" data-role="super_admin">Super Admin</button>
@@ -671,7 +673,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
           </div>
         </div>
         <div class="admin-user-filter-wrap">
-          <button type="button" class="date-filter-btn" id="btnAdminStatusFilter"><span id="adminStatusFilterLabel">All Status</span><i class="fa-solid fa-chevron-down caret"></i></button>
+          <button type="button" class="date-filter-btn" id="btnAdminStatusFilter"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span id="adminStatusFilterLabel">All Status</span><i class="fa-solid fa-chevron-down caret"></i></button>
           <div class="date-dropdown hide" id="adminStatusDropdown">
             <button type="button" class="date-dropdown__item active" data-status="">All Status</button>
             <button type="button" class="date-dropdown__item" data-status="approved">Approved</button>
@@ -863,7 +865,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
   <div class="modal adm-modal" role="dialog" aria-modal="true" aria-labelledby="admBTitle">
     <div class="modal__header"><i class="fa-solid fa-images" aria-hidden="true"></i><h3 id="admBTitle">Add Banner</h3></div>
     <div class="modal__body">
-      <div class="adm-label"><span>Image</span><small>1200 × 400</small></div>
+      <div class="adm-label"><span>Image</span><small>1200 × 400 (3:1 aspect ratio)</small></div>
       <button type="button" class="adm-bpick" id="btnAdmBPick" aria-label="Choose banner image"></button>
       <input type="file" id="admBInput" accept="image/jpeg,image/png,image/webp" hidden>
       <div class="adm-err" id="admErrBImage"></div>
@@ -1720,9 +1722,9 @@ function placeDD(wrap, menu, trigger) {
   const body = wrap.closest('.modal__body');
   const b = body ? body.getBoundingClientRect() : { top: 0, bottom: innerHeight };
   const below = b.bottom - r.bottom, above = r.top - b.top;
-  const up = below < Math.min(menu.scrollHeight + 8, 240) && above > below;
+  const up = below < Math.min(menu.scrollHeight + 8, 264) && above > below;
   wrap.classList.toggle('opens-up', up);
-  menu.style.maxHeight = Math.max(80, Math.min(240, (up ? above : below) - 10)) + 'px';
+  menu.style.maxHeight = Math.max(80, Math.min(264, (up ? above : below) - 10)) + 'px';
 }
 function toggleDD(wrap) {
   const menu = wrap.querySelector('.date-dropdown'), trigger = wrap.querySelector('button');
@@ -1744,7 +1746,9 @@ function syncDD(sel) {
     lead.outerHTML = ic ? iconEl(ic) : `<i class="fa-solid fa-${DD_ICONS[sel.id]}"></i>`;
     hydrateIcons(trigger);
   }
-  trigger.classList.toggle('active', sel.dataset.filter === '1' && sel.value !== '' && sel.value !== 'default');
+  // filters light up once a value is picked; modal dropdowns once it differs from the first (default) option
+  const picked = sel.dataset.filter === '1' ? sel.value !== '' && sel.value !== 'default' : !!sel.closest('.modal') && sel.selectedIndex > 0;
+  trigger.classList.toggle('active', picked);
   menu.replaceChildren(...Array.from(sel.options, o => {
     const it = document.createElement('button');
     it.type = 'button';
@@ -1838,12 +1842,24 @@ async function hydrateImages(root) {
 /* =====================================================================
    SECTIONS / NAVIGATION  (home · users · products · categories)
    ===================================================================== */
+const SECTION_ORDER = ['home', 'users', 'products', 'categories', 'banners'];
+let enterTimer;
 function showSection(next, { load = true } = {}) {
+  const prev = S.section;
   S.gen++; S.section = next;
   clearTimeout(S.prod.timer);
   closeDD(); closeAllActionMenus();
   qsa('.adm-section, .adm-home').forEach(n => n.classList.add('hide'));
-  $(next === 'home' ? 'adm-home' : 'adm-' + next).classList.remove('hide');
+  const page = $(next === 'home' ? 'adm-home' : 'adm-' + next);
+  clearTimeout(enterTimer);
+  qsa('.adm-enter-next, .adm-enter-prev').forEach(n => n.classList.remove('adm-enter-next', 'adm-enter-prev'));
+  page.classList.remove('hide');
+  if (load && prev !== next) {
+    const enter = SECTION_ORDER.indexOf(next) > SECTION_ORDER.indexOf(prev) ? 'adm-enter-next' : 'adm-enter-prev';
+    void page.offsetWidth;
+    page.classList.add(enter);
+    enterTimer = setTimeout(() => page.classList.remove(enter), 420);
+  }
   const store = ['products', 'categories', 'banners'].includes(next);
   document.querySelector('.adm-top').classList.toggle('hide', next === 'home');
   $('admBack').classList.toggle('hide', next === 'home');
