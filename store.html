@@ -105,7 +105,7 @@ html:has(.zoom-view[open]) { overflow:hidden }
 body.failed .bar,body.failed .footer,body.failed .back-top,body.failed .search-row,body.failed .categories,body.failed .list-head,body.failed #products,body.failed .more,body.failed .view-head { display:none }
 body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-top:24px;padding-bottom:24px }
 .footer .links button { display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:14px;background:#fff;color:var(--primary);font-size:19px }
-.gallery-main .photo { border-radius:10px;width:100%;aspect-ratio:var(--ratio,1) }
+.gallery-main .photo { border-radius:10px;width:100%;aspect-ratio:1 }
 .gallery > .sk-photo { border-radius:10px }
 .gallery-nav { display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px }
 .gallery-nav span { min-width:56px;text-align:center;font-weight:600 }
@@ -537,8 +537,7 @@ async function flushImages() { imageFlush = false; const els = [...imageQueue].f
     img.alt = el.dataset.alt || '';
     img.decoding = 'async';
     img.onload = () => { img.classList.add('loaded'); el.classList.remove('loading'); el.querySelector('.placeholder')?.remove();
-        // detail gallery takes the main photo's shape (limited so very tall or wide photos stay usable)
-        if (el.closest('.gallery') && el.dataset.path === current?.images?.[0]) el.closest('.gallery').style.setProperty('--ratio', Math.min(1.78, Math.max(0.75, img.naturalWidth / img.naturalHeight))); };
+    };
     img.onerror = () => { img.remove(); imageError(el); };
     img.src = url;
     el.append(img);

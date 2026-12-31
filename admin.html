@@ -460,7 +460,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-pv-li>.adm-ico,.adm-pv-li>i{flex:0 0 18px;width:18px;height:14px;margin-top:4px;color:var(--primary-text);font-size:14px;text-align:center;}
 .adm-pv-li>.adm-ico{-webkit-mask-size:14px 14px;mask-size:14px 14px;}
 .adm-pv-li>i.dot{color:var(--text);font-size:6px;line-height:14px;}
-.adm-pv-stock{display:flex;align-items:center;gap:6px;margin-top:-6px;font-size:14px;font-weight:500;color:var(--success);}
+.adm-pv-stock{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--success);}
 .adm-pv-stock::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;}
 .adm-pv-stock.is-out{color:var(--danger);}
 
@@ -481,7 +481,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-pv-thumbs button{flex:none;position:relative;width:52px;height:52px;padding:0;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:var(--bg);cursor:pointer;}
 .adm-pv-thumbs button.is-on{border-color:var(--primary-text);}
 .adm-pv-thumbs img{width:100%;height:100%;object-fit:contain;}
-/* preview picture: takes the main photo's shape, never cut */
+/* preview picture: fixed square, never cut */
 .adm-pv-main{position:relative;width:min(100%,340px);aspect-ratio:1/1;margin:0 auto;border-radius:10px;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--primary-text);font-size:48px;}
 .adm-pv-main img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
 .adm-pv-thumbs{justify-content:safe center;}
@@ -3147,8 +3147,6 @@ function bindUi() {
   on('btnAdmCropOut', 'click', () => CR?.cropper?.zoom(-0.1));
   on('btnAdmCropRotate', 'click', rotateCrop);
   on('admRatios', 'click', e => { const b = e.target.closest('[data-ratio]'); if (b && CR && !CR.busy) applyRatio(Number(b.dataset.ratio)); });
-  // the preview frame follows the shape of the first (main) photo
-  $('admPvBody').addEventListener('load', e => { const f = e.target.closest('#admPvMain'); if (f && !f.style.aspectRatio && e.target.naturalHeight) f.style.aspectRatio = String(Math.min(1.78, Math.max(0.75, e.target.naturalWidth / e.target.naturalHeight))); }, true);
   on('btnAdmCropUse', 'click', useCrop);
   on('btnAdmCropSkip', 'click', () => finishCrop({ action: 'skip' }));
   on('btnAdmCropCancel', 'click', () => finishCrop({ action: 'cancel' }));
