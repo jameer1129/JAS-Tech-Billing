@@ -39,11 +39,11 @@
 *{box-sizing:border-box;}
 html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);}
 html,body,button,input,select{font-family:"Roboto",sans-serif;font-synthesis:none;font-kerning:normal;}
-body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+body{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;}
 
 .customer-shell{width:min(100%,400px);text-align:center;}
 
-.state{display:none;align-items:center;justify-content:center;flex-direction:column;min-height:74vh;gap:14px;}
+.state{display:none;align-items:center;justify-content:center;flex-direction:column;min-height:74vh;min-height:74dvh;gap:14px;}
 .state.active{display:flex;animation:stateIn .5s cubic-bezier(.16,.84,.44,1);}
 @keyframes stateIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
 
@@ -162,7 +162,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
   100%{opacity:1;transform:translateY(0) scale(1);}
 }
 @media (max-width:420px){
-  .state{min-height:80vh;}
+  .state{min-height:80vh;min-height:80dvh;}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -173,7 +173,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
   .ring-progress{transition:none;}
 }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" defer></script>
 <script src="./invoice-engine.js" defer></script>
 </head>
 <body>
@@ -232,7 +232,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
       <button class="copy-btn" id="btnCopy" type="button" aria-label="Copy invoice number"><i class="fa-regular fa-copy"></i></button>
     </div>
     <h1>Your invoice is ready</h1>
-   <p>Download your invoice below and save your invoice for future reference.</p>
+   <p>Download and save it for future reference.</p>
     <button class="customer-btn" id="btnDownload"><i class="fa-solid fa-download"></i>Download Invoice</button>
   </section>
 
@@ -288,7 +288,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
       </div>
     </div>
     <h1>Download started</h1>
-    <p>Your invoice download has been requested. Check your Downloads folder to find the PDF.</p>
+    <p>Your invoice PDF is on its way.</p>
     <div class="info-box info-box--success">
       <div class="info-icon"><i class="fa-solid fa-file-lines"></i></div>
       <div>The PDF should appear in your device's Downloads folder. If it doesn't, check your browser's download status.</div>
@@ -480,7 +480,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
     if(confettiLoad)return confettiLoad;
     confettiLoad=new Promise((resolve,reject)=>{
       const sc=document.createElement('script');
-      sc.src='https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js';
+      sc.src='https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js';
       sc.onload=()=>typeof window.confetti==='function'?resolve():(sc.remove(),reject(new Error('Confetti unavailable')));
       sc.onerror=()=>{sc.remove();reject(new Error('Confetti download failed'));};
       document.head.appendChild(sc);
@@ -579,6 +579,8 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
     const retry=$('btnRetry');
 
     lastErrorCode=code;
+    /* An incomplete link cannot be fixed from this page, so no button */
+    if(retry)retry.style.display=code==='MISSING_TOKEN'?'none':'';
     if(code==='DOWNLOAD_ERROR'){
       if(title)title.textContent='Download failed';
       if(message)message.textContent='Could not prepare or download the PDF. Please try again.';
@@ -589,8 +591,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
       if(retry)retry.innerHTML='<i class="fa-solid fa-arrow-rotate-left"></i>Check Again';
     }else if(code==='MISSING_TOKEN'){
       if(title)title.textContent='Link is incomplete';
-      if(message)message.textContent='The invoice link is missing details. Please open the full link again.';
-      if(retry)retry.innerHTML='<i class="fa-solid fa-arrow-rotate-left"></i>Rescan QR Code';
+      if(message)message.textContent='This invoice link is incomplete. Please scan the QR code again with your phone camera.';
     }else if(code==='NETWORK_ERROR'){
       if(title)title.textContent='Network error';
       if(message)message.textContent='Please check your internet connection and try again.';
@@ -623,10 +624,8 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
   $('btnDownload').addEventListener('click',downloadInvoice);
   $('btnCopy').addEventListener('click',copyInvoiceNumber);
   $('btnRetry').addEventListener('click',()=>{
-    /* Retry available links; only an incomplete link needs rescanning. */
     if(lastErrorCode==='DOWNLOAD_ERROR'&&invoiceData)downloadInvoice();
-    else if(lastErrorCode==='INVALID_INVOICE'||lastErrorCode==='NETWORK_ERROR'||lastErrorCode==='CONFIG_ERROR'||lastErrorCode==='SERVER_ERROR')start();
-    else handleDone();
+    else start();
   });
   $('btnDone').addEventListener('click',handleDone);
   window.addEventListener('online',()=>{if(lastErrorCode==='NETWORK_ERROR'&&$('stateError')?.classList.contains('active'))start();});
