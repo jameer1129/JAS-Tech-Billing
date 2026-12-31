@@ -2035,7 +2035,7 @@ body.dark-theme .pdf-option__switch-track{background:#3A3A40;}
 .date-filter-wrap-new,.sort-filter-wrap,.admin-user-filter-wrap,.adm-dd{position:relative;flex:1 1 0;min-width:0;}
 .adm-filters>.adm-dd{flex-basis:130px;}
 /* button */
-.date-filter-btn{display:flex;align-items:center;gap:8px;width:100%;min-width:0;height:var(--btn-h);min-height:var(--btn-h);padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);color:var(--text);font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;cursor:pointer;box-shadow:var(--shadow-sm);}
+.date-filter-btn{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:var(--btn-h);min-height:var(--btn-h);padding:0 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);color:var(--text);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;cursor:pointer;box-shadow:var(--shadow-sm);}
 .date-filter-btn>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;}
 .date-filter-btn>i,.date-filter-btn>.adm-ico{flex:none;font-size:14px;}
 .date-filter-btn>.caret{font-size:10px;opacity:.6;}
@@ -2043,7 +2043,6 @@ body.dark-theme .pdf-option__switch-track{background:#3A3A40;}
 .date-filter-btn:has(+ .date-dropdown:not(.hide))>.caret{transform:rotate(180deg);}
 /* menu */
 .date-dropdown{position:absolute;top:calc(100% + 6px);left:0;min-width:100%;width:max-content;max-width:calc(100vw - 32px);max-height:min(420px,60dvh);overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:60;animation:fadeIn .15s ease;scroll-margin:calc(var(--app-bar-h,64px) + 8px) 0 calc(var(--dock-h,76px) + 16px);}
-body.dark-theme .date-dropdown{background:var(--tint);box-shadow:0 12px 32px rgba(0,0,0,.6);}
 /* right-hand menus open towards the left so they stay on screen */
 .sort-filter-wrap>.date-dropdown,.admin-user-filter-wrap:last-child>.date-dropdown,.adm-filters>.adm-dd:nth-child(even)>.date-dropdown{left:auto;right:0;}
 /* inside popups the list opens in place, so nothing is cut off */
@@ -2051,7 +2050,7 @@ body.dark-theme .date-dropdown{background:var(--tint);box-shadow:0 12px 32px rgb
 .adm-inline:has(.adm-dd){align-items:flex-start;}
 .modal__body>.adm-dd{flex:0 0 auto;}
 /* options */
-.date-dropdown__item{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--text);font-size:15px;font-weight:500;text-align:left;white-space:nowrap;cursor:pointer;}
+.date-dropdown__item{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--text);font-size:14px;font-weight:500;text-align:left;white-space:nowrap;cursor:pointer;}
 .date-dropdown__item>span:not(.adm-ico){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;}
 .date-dropdown__item>i,.date-dropdown__item>.adm-ico{flex:0 0 16px;width:16px;text-align:center;color:var(--primary-text);}
 .date-dropdown__item:hover,.date-dropdown__item.active{background:rgba(1,37,135,.08);}
@@ -2059,8 +2058,7 @@ body.dark-theme .date-dropdown{background:var(--tint);box-shadow:0 12px 32px rgb
 body.dark-theme .date-dropdown__item:hover,body.dark-theme .date-dropdown__item.active{background:rgba(82,120,216,.2);}
 .date-dropdown__item.active::after{content:"\f00c";font-family:"Font Awesome 7 Free";font-weight:900;font-size:12px;margin-left:auto;padding-left:12px;}
 /* small phones: give the label the room */
-@media(max-width:420px){.date-filter-btn{padding:0 10px;gap:6px;font-size:14px;}}
-@media(max-width:340px){.date-filter-btn{padding:0 8px;gap:5px;font-size:13px;}}
+@media(max-width:420px){.date-filter-btn{padding:0 10px;gap:5px;font-size:13px;}.date-dropdown__item{padding:0 10px;font-size:13px;}}
 
 
 .date-custom-wrap{display:none;flex:1 1 100%;width:100%;max-width:none;margin-top:0;}

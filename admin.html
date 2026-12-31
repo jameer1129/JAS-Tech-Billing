@@ -3007,7 +3007,7 @@ function bindUi() {
   on('btnAdmAddProduct', 'click', () => openProductEditor());
   on('btnAdmFilterToggle', 'click', toggleProdFilters);
   on('admSearch', 'input', e => { updateProdToggle(); clearTimeout(S.prod.timer); S.prod.timer = setTimeout(() => { S.prod.q = e.target.value.trim(); loadProducts(true); }, SEARCH_DEBOUNCE_MS); });
-  ['admFCat', 'admFStock', 'admFVis', 'admFSort'].forEach(i => { enhanceSelect($(i), i !== 'admFSort'); on(i, 'change', () => { updateProdToggle(); loadProducts(true); }); });
+  ['admFCat', 'admFStock', 'admFVis', 'admFSort'].forEach(i => { enhanceSelect($(i), true); on(i, 'change', () => { updateProdToggle(); loadProducts(true); }); });
   on('admProdPag', 'click', e => handlePaginationClick(e, PAGE_SIZE, S.prod.total, () => S.prod.page, p => { S.prod.page = p; }, () => { loadProducts(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   on('admProdList', 'click', e => {
     const card = e.target.closest('.adm-pcard'); if (!card) return;
