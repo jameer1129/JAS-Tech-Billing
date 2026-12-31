@@ -369,7 +369,6 @@ body.dark-theme .admin-skeleton-row::after{background:#151515;box-shadow:0 20px 
 .adm-ph img{width:100%;height:100%;object-fit:contain;}
 .adm-img-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:24px;pointer-events:none;}
 .adm-pv-main .adm-img-placeholder{font-size:40px;}
-.adm-pv-thumbs button{position:relative;}
 .adm-pv-thumbs .adm-img-placeholder{font-size:18px;}
 img.adm-managed-img{position:absolute;inset:0;visibility:hidden;}
 img.adm-managed-img.is-loaded{visibility:visible;}
@@ -473,7 +472,7 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 #btnAdmPvShare.hide{display:none;}
 #adminPreviewOverlay .modal__header:has(> #btnAdmPvShare.hide){justify-content:center;}
 .adm-pv-thumbs{display:flex;flex-wrap:wrap;gap:8px;}
-.adm-pv-thumbs button{width:52px;height:52px;padding:0;border-radius:10px;overflow:hidden;border:2px solid transparent;background:var(--bg);cursor:pointer;}
+.adm-pv-thumbs button{position:relative;width:52px;height:52px;padding:0;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:var(--bg);cursor:pointer;}
 .adm-pv-thumbs button.is-on{border-color:var(--primary-text);}
 .adm-pv-thumbs img{width:100%;height:100%;object-fit:contain;}
 /* preview picture: takes the main photo's shape, never cut */
