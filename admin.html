@@ -410,10 +410,11 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 
 /* reference links */
 #btnAdmAddRef{width:100%;}
-.adm-pv-refs{display:flex;flex-direction:column;gap:8px;}
-.adm-pv-refs h4{margin:6px 0 0;font-size:15px;font-weight:700;color:var(--primary-text);}
+.adm-pv-refs{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:14px;}
+.adm-pv-refs h4{margin:0;font-size:16px;font-weight:700;color:var(--primary-text);}
 .adm-pv-refs a{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;color:var(--text);text-decoration:none;}
 .adm-pv-refs a>i{color:var(--primary-text);}
+.adm-pv-refs a>i:first-child{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--primary-text) 8%,transparent);}
 .adm-pv-refs a span{flex:1;min-width:0;display:flex;flex-direction:column;font-weight:700;overflow-wrap:anywhere;}
 .adm-pv-refs small{font-weight:400;font-size:11px;color:var(--muted);}
 .adm-pv-refs p{margin:0;display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:var(--muted);}
@@ -450,16 +451,18 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-price__none{font-size:14px;font-weight:600;color:var(--primary-text);}
 .adm-crop-count{position:absolute;right:16px;font-size:12px;font-weight:600;color:var(--muted);}
 .adm-pv-name{margin:0;font-size:18px;line-height:1.25;font-weight:700;color:var(--text);overflow-wrap:anywhere;}
-.adm-pv-tags{display:flex;flex-wrap:wrap;gap:6px;}
+.adm-pv-info{align-self:flex-start;max-width:100%;text-transform:none;}
 .adm-pv-short{margin:0;font-size:13.5px;line-height:1.55;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;}
-.adm-pv-desc{display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.55;color:var(--text);}
+.adm-pv-desc{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.55;color:var(--text);}
 .adm-pv-desc p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;}
-.adm-pv-desc h4{margin:6px 0 0;font-size:15px;font-weight:700;color:var(--primary-text);overflow-wrap:anywhere;}
+.adm-pv-desc h4{margin:0;font-size:16px;font-weight:700;color:var(--text);overflow-wrap:anywhere;}
 .adm-pv-li{display:flex;gap:10px;align-items:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;}
 .adm-pv-li>.adm-ico,.adm-pv-li>i{flex:0 0 18px;width:18px;height:14px;margin-top:4px;color:var(--primary-text);font-size:14px;text-align:center;}
 .adm-pv-li>.adm-ico{-webkit-mask-size:14px 14px;mask-size:14px 14px;}
-.adm-pv-li>i.dot{font-size:6px;line-height:14px;}
-.adm-pv-off{padding:2px 8px;border-radius:8px;background:rgba(31,146,84,.13);color:var(--success);font-size:12px;font-weight:700;}
+.adm-pv-li>i.dot{color:var(--text);font-size:6px;line-height:14px;}
+.adm-pv-stock{display:flex;align-items:center;gap:6px;margin-top:-6px;font-size:14px;font-weight:500;color:var(--success);}
+.adm-pv-stock::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;}
+.adm-pv-stock.is-out{color:var(--danger);}
 
 /* search bar = the Users search bar; Add button is the same height */
 .adm-bar{padding:0;}
@@ -471,14 +474,17 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 /* preview: fixed-size picture, thumbnails wrap (no scrolling strip) */
 #btnAdmPvShare.hide{display:none;}
 #adminPreviewOverlay .modal__header:has(> #btnAdmPvShare.hide){justify-content:center;}
-.adm-pv-thumbs{display:flex;flex-wrap:wrap;gap:8px;}
-.adm-pv-thumbs button{position:relative;width:52px;height:52px;padding:0;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:var(--bg);cursor:pointer;}
+.adm-pv-thumbs{display:flex;gap:8px;position:relative;overflow-x:auto;scrollbar-width:none;}
+.adm-pv-nav{display:flex;align-items:center;justify-content:center;gap:12px;font-weight:600;}
+.adm-pv-nav button{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--primary-text);cursor:pointer;}
+.adm-pv-nav button:disabled{opacity:.35;cursor:default;}
+.adm-pv-thumbs button{flex:none;position:relative;width:52px;height:52px;padding:0;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:var(--bg);cursor:pointer;}
 .adm-pv-thumbs button.is-on{border-color:var(--primary-text);}
 .adm-pv-thumbs img{width:100%;height:100%;object-fit:contain;}
 /* preview picture: takes the main photo's shape, never cut */
-.adm-pv-main{position:relative;width:min(100%,340px);aspect-ratio:1/1;margin:0 auto;border-radius:var(--radius-sm);overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--primary-text);font-size:48px;}
+.adm-pv-main{position:relative;width:min(100%,340px);aspect-ratio:1/1;margin:0 auto;border-radius:10px;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--primary-text);font-size:48px;}
 .adm-pv-main img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
-.adm-pv-thumbs{justify-content:center;}
+.adm-pv-thumbs{justify-content:safe center;}
 
 /* product card: whole card opens the preview */
 .adm-pcard{cursor:pointer;}
@@ -495,8 +501,8 @@ img.adm-managed-img.is-loaded{visibility:visible;}
 .adm-pcard__body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
 .adm-pcard__tags .badge{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 /* warranty (preview only): shield beside the full text */
-.adm-pv-tags .badge--warranty{max-width:100%;gap:6px;text-transform:none;font-size:11.5px;overflow-wrap:anywhere;text-align:left;line-height:1.4;padding:5px 10px;border-radius:8px;}
-.adm-pv-tags .badge--warranty i{flex:none;font-size:12px;}
+.adm-pv-warranty{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:color-mix(in srgb,var(--primary-text) 8%,transparent);color:var(--primary-text);font-size:11.5px;font-weight:700;line-height:1.4;overflow-wrap:anywhere;}
+.adm-pv-warranty i{flex:none;font-size:12px;}
 .user-row:first-child{padding-top:4px;border:none;}
 .adm-pcard__img:has(img),.adm-ph:has(img),.adm-pv-main:has(img),.adm-pv-thumbs button:has(img),.adm-prow img,.adm-bimg:has(img),.adm-bpick:has(img){background:#fff;}
 /* banners */
@@ -2877,20 +2883,25 @@ function blocksHtml(blocks) {
 }
 let PV = { imgs: [], id: null, name: '', visible: false };
 function previewHtml(d) {
-  const price = d.price === null ? '<span class="adm-price__none">Price on request</span>' : d.sale != null ? `<b>${money(d.sale)}</b><s>${money(d.price)}</s><span class="adm-pv-off">${pctOff(d.price, d.sale)}% off</span>` : `<b>${d.price > 0 ? money(d.price) : '—'}</b>`;
-  const first = d.imgs[0], src = m => m.path ? `data-path="${esc(m.path)}"` : `src="${esc(m.url)}"`;
+  const now = d.sale ?? d.price;
+  const price = now === null ? '<span class="adm-price__none">Price on request</span>' : `<b>${money(now)}</b>${d.sale != null ? `<s>${money(d.price)}</s>` : ''}`;
+  const stock = d.stock == null ? '' : `<div class="adm-pv-stock${d.stock === 0 ? ' is-out' : ''}">${d.stock === 0 ? 'Out of stock' : d.stock < 0 ? 'In stock' : `${Number(d.stock).toLocaleString('en-IN')} in stock`}</div>`;
+  const first = d.imgs[0], many = d.imgs.length > 1, src = m => m.path ? `data-path="${esc(m.path)}"` : `src="${esc(m.url)}"`;
   return `
     <div class="adm-pv-main" id="admPvMain">${imagePlaceholder()}${first ? `<img class="adm-managed-img" ${src(first)} alt="">` : ''}</div>
-    ${d.imgs.length > 1 ? `<div class="adm-pv-thumbs">${d.imgs.map((m, i) => `<button type="button" data-pv="${i}" class="${i === 0 ? 'is-on' : ''}" aria-label="Photo ${i + 1}">${imagePlaceholder()}<img class="adm-managed-img" ${src(m)} alt=""></button>`).join('')}</div>` : ''}
+    ${many ? `<div class="adm-pv-nav"><button type="button" data-step="-1" aria-label="Previous photo" disabled><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button><span id="admPvCount">1 / ${d.imgs.length}</span><button type="button" data-step="1" aria-label="Next photo"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button></div>
+    <div class="adm-pv-thumbs">${d.imgs.map((m, i) => `<button type="button" data-pv="${i}" class="${i === 0 ? 'is-on' : ''}" aria-label="Photo ${i + 1}">${imagePlaceholder()}<img class="adm-managed-img" ${src(m)} alt=""></button>`).join('')}</div>` : ''}
+    ${d.catName ? `<span class="badge badge--cat adm-pv-info">${d.catIcon ? iconEl(d.catIcon) : ''}<span class="adm-cat-label">${esc(d.catName)}</span></span>` : ''}
     <h2 class="adm-pv-name">${esc(d.name || 'Untitled product')}</h2>
     ${d.short ? `<p class="adm-pv-short">${esc(d.short)}</p>` : ''}
     <div class="adm-price" style="font-size:1.2em">${price}</div>
-    <div class="adm-pv-tags">${d.catName ? `<span class="badge badge--cat">${d.catIcon ? iconEl(d.catIcon) : ''}<span class="adm-cat-label">${esc(d.catName)}</span></span>` : ''}${stockBadge(d.stock)}${d.warranty ? `<span class="badge badge--super_admin badge--warranty"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(d.warranty)}</span></span>` : ''}${d.visible ? '' : '<span class="badge badge--employee"><i class="fa-solid fa-eye-slash"></i> Hidden</span>'}</div>
+    ${stock}
+    ${d.warranty?.trim() ? `<div class="adm-pv-warranty adm-pv-info"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(d.warranty)}</span></div>` : ''}
     ${(d.blocks || []).some(b => String(b.text || '').trim()) ? `<div class="adm-pv-desc">${blocksHtml(d.blocks)}</div>` : ''}${refsHtml(d.refs)}`;
 }
 function refsHtml(refs) {
   const list = (refs || []).map(r => ({ name: refName(r.name), url: cleanUrl(r.url) })).filter(r => r.name && r.url);
-  return list.length ? `<div class="adm-pv-refs"><h4>References</h4>${list.map(r => `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link" aria-hidden="true"></i><span>${esc(r.name)}<small>${esc(hostOf(r.url))}</small></span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`).join('')}<p><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>${REF_NOTE}</p></div>` : '';
+  return list.length ? `<div class="adm-pv-refs"><h4>References</h4>${list.map(r => `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link" aria-hidden="true"></i><span>${esc(r.name)}<small>${esc(hostOf(r.url))}</small></span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`).join('')}<p><i class="fa-solid fa-circle-info" aria-hidden="true"></i>${REF_NOTE}</p></div>` : '';
 }
 async function showPreview(d, id) {
   PV = { imgs: d.imgs, id: id || null, name: d.name, visible: !!d.visible };
@@ -3106,9 +3117,15 @@ function bindUi() {
   on('btnAdmPvClose', 'click', () => hideOverlay($('adminPreviewOverlay')));
   on('btnAdmPvEdit', 'click', () => { const id = PV.id; hideOverlay($('adminPreviewOverlay')); if (id) openProductEditor(id); });
   on('admPvBody', 'click', e => {
+    const step = e.target.closest('[data-step]');
+    if (step) { const on = Number($('admPvBody').querySelector('.adm-pv-thumbs .is-on')?.dataset.pv); $('admPvBody').querySelector(`.adm-pv-thumbs [data-pv="${on + Number(step.dataset.step)}"]`)?.click(); return; }
     const t = e.target.closest('[data-pv]'); if (!t) return;
     const m = PV.imgs[Number(t.dataset.pv)]; if (!m) return;
     qsa('.adm-pv-thumbs button').forEach(b => b.classList.toggle('is-on', b === t));
+    const i = Number(t.dataset.pv);
+    $('admPvCount').textContent = `${i + 1} / ${PV.imgs.length}`;
+    qsa('.adm-pv-nav [data-step]').forEach(a => { a.disabled = !PV.imgs[i + Number(a.dataset.step)]; });
+    t.parentElement.scrollTo({ left: t.offsetLeft - (t.parentElement.clientWidth - t.offsetWidth) / 2, behavior: 'smooth' });
     const main = $('admPvMain');
     main.innerHTML = imagePlaceholder() + `<img class="adm-managed-img" ${m.url ? `src="${esc(m.url)}"` : `data-path="${esc(m.path)}"`} alt="">`;
     fillImages(main);

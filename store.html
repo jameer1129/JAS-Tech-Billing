@@ -87,9 +87,8 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 .state>.ui-icon { font-size:44px;color:var(--muted) }
 .state h2 { font-size:17px;color:var(--text) }
 .detail { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,4vw,36px) }
-.gallery { min-width:0;width:100%;max-width:480px;margin:0 auto }
-.gallery-main { position:relative;cursor:zoom-in;touch-action:pan-y pinch-zoom;display:block;width:100%;max-width:100%;padding:0;border:0;background:var(--surface);border-radius:18px;overflow:hidden;transition:transform .2s cubic-bezier(.2,.8,.2,1) }
-.image-counter { position:absolute;right:10px;bottom:10px;z-index:1;background:#000;color:#fff;border-radius:20px;padding:5px 10px;font-size:12px;pointer-events:none }
+.gallery { min-width:0;width:100%;max-width:340px;margin:0 auto }
+.gallery-main { position:relative;cursor:zoom-in;touch-action:pan-y pinch-zoom;display:block;width:100%;max-width:100%;padding:0;border:0;background:#fff;border-radius:10px;overflow:hidden;transition:transform .2s cubic-bezier(.2,.8,.2,1) }
 .zoom-view { border:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;background:#fff;color:#000;overflow:hidden;transform:var(--off);opacity:var(--off-opacity,1);transition:opacity .2s linear,transform .2s linear,overlay .25s allow-discrete,display .25s allow-discrete }
 .zoom-view::backdrop { background:#000;opacity:0;transition:opacity .25s,overlay .25s allow-discrete,display .25s allow-discrete }
 .zoom-view[open] { opacity:1;transform:none;transition:opacity var(--page-move),transform var(--page-move),overlay .25s allow-discrete,display .25s allow-discrete }
@@ -97,21 +96,26 @@ body:has(.footer[hidden]) .main { padding-bottom:0 }
 @starting-style { .zoom-view[open] { transform:var(--off);opacity:var(--off-opacity,1) } .zoom-view[open]::backdrop { opacity:0 }
  .back-top:not([hidden]) { opacity:0;transform:translateY(14px) } }
 html:has(.zoom-view[open]) { overflow:hidden }
-.zoom-bar { display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line) }
-.zoom-bar button { width:44px;height:44px;border:1px solid var(--line);background:var(--surface);color:var(--primary);font-size:17px;box-shadow:var(--shadow) }
-.zoom-bar span:not(:empty) { min-width:40px;text-align:center;font-weight:600 }
-.zoom-stage { height:calc(100% - 69px - env(safe-area-inset-bottom,0px));overflow:auto;touch-action:pan-x pan-y;position:relative }
+.zoom-bar { position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px calc(12px + env(safe-area-inset-bottom,0px));pointer-events:none }
+.zoom-bar button { pointer-events:auto;width:44px;height:44px;border:1px solid var(--line);background:var(--surface);color:var(--primary);font-size:17px;box-shadow:var(--shadow) }
+.zoom-bar span:not(:empty) { min-width:48px;padding:4px 8px;border-radius:999px;background:var(--surface);text-align:center;font-weight:600 }
+.zoom-stage { height:100%;overflow:auto;touch-action:pan-x pan-y;position:relative }
 .zoom-stage img { width:100%;height:100%;max-width:none;object-fit:contain }
 .zoom-stage .failed-photo { position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:80px;color:var(--muted) }
 body.failed .bar,body.failed .footer,body.failed .back-top,body.failed .search-row,body.failed .categories,body.failed .list-head,body.failed #products,body.failed .more,body.failed .view-head { display:none }
 body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-top:24px;padding-bottom:24px }
 .footer .links button { display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:14px;background:#fff;color:var(--primary);font-size:19px }
-.gallery-main .photo { border-radius:18px;width:100%;aspect-ratio:var(--ratio,1) }
-.gallery > .sk-photo { border-radius:18px }
-.thumbs { display:flex;gap:8px;min-width:0;padding:8px 2px;position:relative;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin }
+.gallery-main .photo { border-radius:10px;width:100%;aspect-ratio:var(--ratio,1) }
+.gallery > .sk-photo { border-radius:10px }
+.gallery-nav { display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px }
+.gallery-nav span { min-width:56px;text-align:center;font-weight:600 }
+.thumb-arrow { display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--primary);box-shadow:var(--shadow);cursor:pointer }
+.thumb-arrow:disabled { opacity:.35;cursor:default }
+.thumbs { margin-top:12px;display:flex;gap:8px;justify-content:safe center;min-width:0;position:relative;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:none }
+.thumbs::-webkit-scrollbar { display:none }
 .thumbs:empty { display:none }
-.thumb { flex:0 0 calc((100% - 32px) / 5);scroll-snap-align:start;min-width:0;border:1px solid var(--line);border-radius:8px;padding:0;overflow:hidden;background:var(--surface);transition:border-color .2s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,transform .12s }
-.thumb.active { border:2px solid var(--primary);box-shadow:0 0 0 1px var(--primary) }
+.thumb { scroll-snap-align:start;flex:0 0 52px;width:52px;height:52px;border:2px solid var(--line);border-radius:10px;padding:0;overflow:hidden;background:#fff;transition:border-color .2s cubic-bezier(.2,.8,.2,1),transform .12s }
+.thumb.active { border-color:var(--primary) }
 .thumb:active { transform:scale(.96) }
 .info { display:flex;flex-direction:column;gap:15px;min-width:0 }
 .info h2 { font-size:28px;overflow-wrap:anywhere }
@@ -173,11 +177,11 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 .ui-icon { width:1em;flex:none;display:inline-block;text-align:center;vertical-align:middle }
 .failed-photo { position:relative;display:inline-block;line-height:1 }
 .failed-photo .fa-circle-exclamation { position:absolute;right:-4px;bottom:-3px;font-size:.48em;background:var(--surface);border-radius:50% }
-.gallery .photo .placeholder { font-size:48px }
+.gallery .photo .placeholder { font-size:40px }
 .thumbs .photo .placeholder { font-size:18px }
 .photo .failed-photo { font-size:44px }
-.gallery .photo .failed-photo { font-size:80px }
-.thumbs .photo .failed-photo { font-size:28px }
+.gallery .photo .failed-photo { font-size:40px }
+.thumbs .photo .failed-photo { font-size:18px }
 .wish-row .photo .failed-photo { font-size:36px }
 .categories .chip { flex-direction:column;justify-content:center;gap:8px;min-width:0;height:90px;padding:10px 6px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow);color:var(--text);white-space:normal;text-align:center;line-height:1.25;font-size:12.5px;overflow-wrap:anywhere;display:flex;align-items:center;font-weight:500;transition:background .2s cubic-bezier(.2,.8,.2,1),color .2s cubic-bezier(.2,.8,.2,1),border-color .2s cubic-bezier(.2,.8,.2,1),transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s cubic-bezier(.2,.8,.2,1) }
 .categories .chip > span:not(.vector) { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;width:100%;line-height:1.25;overflow-wrap:anywhere }
@@ -207,7 +211,7 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
   .card h2 { font-size:14px }
   .price { font-size:16px }
   .detail { grid-template-columns:minmax(0,1fr);gap:16px }
-  .gallery { max-width:min(100%,360px,45vh) }
+  .gallery { max-width:min(100%,340px) }
   .info h2 { font-size:24px }
   .list-head h1,.view-head h1 { font-size:18px }
   .wish-row { gap:10px;min-height:100px }
@@ -243,7 +247,7 @@ body.failed .main { display:grid;place-items:center;min-height:100dvh;padding-to
 }
 .card:has(>a:active) { transform:scale(.98) }
 @media (min-width:700px) {
-  .gallery { position:sticky;top:90px;align-self:start;max-width:clamp(260px,calc((100dvh - 210px) * var(--ratio,1)),480px) }
+  .gallery { position:sticky;top:90px;align-self:start;max-width:340px }
   .footer .shell { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .footer .copyright { grid-column:1/-1 }
   .categories { grid-template-columns:repeat(5,minmax(0,1fr)) }
@@ -540,8 +544,7 @@ async function flushImages() { imageFlush = false; const els = [...imageQueue].f
     el.append(img);
 } }
 async function showImage(main, dir) {
-    const index = imageIndex, path = current.images?.[index], box = main.querySelector('.photo'), counter = main.querySelector('.image-counter');
-    if (counter) counter.textContent = `${index + 1} / ${current.images.length}`;
+    const index = imageIndex, path = current.images?.[index], box = main.querySelector('.photo');
     const img = new Image();
     img.alt = current.name;
     img.className = 'loaded';
@@ -1059,7 +1062,7 @@ async function changeView(v, s, browserAnimated) {
 }
 // same shape as the real page: photo, thumbnails, category, name, price, buttons, details
 const skBar = (width, height, radius = 7, margin = '0 0 14px') => `<div class="skeleton" style="width:${width};height:${height}px;border-radius:${radius}px;margin:${margin}"></div>`;
-const detailSkeleton = () => head('Product Details') + `<div class="detail" aria-hidden="true"><div class="gallery"><div class="skeleton sk-photo"></div><div class="thumbs">${'<div class="thumb skeleton" style="aspect-ratio:1;border:0"></div>'.repeat(4)}</div></div><div>${skBar('96px', 28, 999)}${skBar('75%', 28)}${skBar('92%', 14)}${skBar('42%', 32)}${skBar('28%', 16)}${skBar('100%', 48, 999)}${skBar('100%', 48, 999)}${skBar('88%', 14)}${skBar('70%', 14)}</div></div>`;
+const detailSkeleton = () => head('Product Details') + `<div class="detail" aria-hidden="true"><div class="gallery"><div class="skeleton sk-photo"></div><div class="thumbs">${'<div class="thumb skeleton" style="border:0"></div>'.repeat(4)}</div></div><div>${skBar('96px', 28, 999)}${skBar('75%', 28)}${skBar('92%', 14)}${skBar('42%', 32)}${skBar('28%', 16)}${skBar('100%', 48, 999)}${skBar('100%', 48, 999)}${skBar('88%', 14)}${skBar('70%', 14)}</div></div>`;
 const wishSkeleton = () => {
     const row = `<div class="wish-row" aria-hidden="true"><div class="skeleton photo"></div><div class="copy">${skBar('80%', 16, 7, '3px 0')}${skBar('92%', 11, 7, '3px 0')}${skBar('36%', 14, 7, '3px 0')}</div>${skBar('32px', 32, 999, 0)}</div>`;
     return head('Wishlist') + `<div aria-hidden="true">${skBar('130px', 14)}<div class="wish-list">${row.repeat(Math.min(saved.size || 1, 4))}</div><div class="wish-summary">${skBar('100%', 24, 7, 0)}${skBar('100%', 48, 999, 0)}${skBar('100%', 48, 999, 0)}</div></div>`;
@@ -1148,7 +1151,7 @@ async function loadDetail(id, token) { if (current?.id !== id) current = null;
         $('detail').innerHTML = head('Product Details') + state('This product is no longer available.', '', 'browse', 'Browse Products');
         return;
     }
-    const gallery = current?.id === p.id && $('detail').querySelector('.gallery-main')?.parentElement;
+    const gallery = current?.id === p.id && $('detail').querySelector('.gallery-main')?.closest('.gallery');
     const ready = gallery ? new Map() : await firstPhotos([p]); // main photo only
     if (token !== viewSeq)
         return;
@@ -1182,10 +1185,10 @@ function references(p) {
     }).join('');
     return rows && `<div class="references"><h3>References</h3>${rows}<p><i class="ui-icon fa-solid fa-circle-info" aria-hidden="true"></i><span>References may vary by seller, condition or availability.</span></p></div>`;
 }
-function imageCounter(count) { return count > 1 ? `<span class="image-counter">${imageIndex + 1} / ${count}</span>` : ''; }
+
 // photos already loaded on the page, by path
 const shownPhotos = () => new Map([...document.querySelectorAll('.photo[data-path] > img.loaded')].map(img => [img.parentElement.dataset.path, img]));
-function renderDetail() { prepareShot(current.images?.[0]); const shown = shownPhotos(), p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}${imageCounter(imgs.length)}</div><div class="thumbs">${imgs.length > 1 ? imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('') : ''}</div></div><div class="info">${p.store_categories?.name ? `<span class="category-label">${icon(p.store_categories.icon?.name)}${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec warranty"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}${references(p)}<button class="btn secondary explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); fillPhotos($('detail'), shown); }
+function renderDetail() { prepareShot(current.images?.[0]); const shown = shownPhotos(), p = current, imgs = p.images || [], description = blocks(p); imageIndex = Math.min(imageIndex, Math.max(0, imgs.length - 1)); $('detail').innerHTML = head('Product Details', heart(p.id) + '<button class="icon-btn" data-action="share" aria-label="Share product"><i class="ui-icon share-nodes fa-solid fa-share-nodes" aria-hidden="true"></i></button>') + `<div class="detail"><div class="gallery"><div class="gallery-main" role="button" tabindex="0" aria-label="Zoom product image">${photo(imgs[imageIndex], p.name)}</div>${imgs.length > 1 ? `<div class="gallery-nav"><button class="thumb-arrow" type="button" data-step="-1" aria-label="Previous image"${imageIndex === 0 ? ' disabled' : ''}><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button><span aria-live="polite">${imageIndex + 1} / ${imgs.length}</span><button class="thumb-arrow" type="button" data-step="1" aria-label="Next image"${imageIndex === imgs.length - 1 ? ' disabled' : ''}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button></div>` : ''}${imgs.length > 1 ? `<div class="thumbs">${imgs.map((path, i) => `<button class="thumb${i === imageIndex ? ' active' : ''}" data-image="${i}" aria-label="Image ${i + 1}" aria-pressed="${i === imageIndex}">${photo(path, p.name)}</button>`).join('')}</div>` : ''}</div><div class="info">${p.store_categories?.name ? `<span class="category-label">${icon(p.store_categories.icon?.name)}${esc(p.store_categories.name)}</span>` : ''}<h2>${esc(p.name)}</h2>${p.short_description ? `<p class="muted">${esc(p.short_description)}</p>` : ''}${price(p)}${stock(p)}${p.warranty?.trim() ? `<div class="spec warranty"><i class="ui-icon shield-halved fa-solid fa-shield-halved" aria-hidden="true"></i><span>${esc(p.warranty)}</span></div>` : ''}<button class="btn chat" data-action="chat-product"><i class="ui-icon whatsapp fa-brands fa-whatsapp" aria-hidden="true"></i> Chat on WhatsApp</button>${description ? `<div class="description">${description}</div>` : ''}${references(p)}<button class="btn secondary explore" data-action="browse-home"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Continue Exploring</button></div></div>`; observe($('detail')); syncHearts(); fillPhotos($('detail'), shown); }
 let wishRows = [];
 async function loadWishlist(token) { const shown = $('wishlist').querySelector('.wish-row:not([aria-hidden])') ? JSON.stringify(wishRows.filter(p => saved.has(p.id))) : ''; try {
     const ids = [...saved];
@@ -1491,6 +1494,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-hear
     const main = $('detail').querySelector('.gallery-main');
     if (main && current) {
         showImage(main, dir);
+        $('detail').querySelectorAll('[data-step]').forEach(a => { a.disabled = !current.images[imageIndex + Number(a.dataset.step)]; });
+        const count = $('detail').querySelector('.gallery-nav span');
+        if (count) count.textContent = `${imageIndex + 1} / ${current.images.length}`;
         $('detail').querySelectorAll('[data-image]').forEach(t => {
             const active = Number(t.dataset.image) === imageIndex;
             t.classList.toggle('active', active);
@@ -1645,6 +1651,7 @@ $('zoomView').addEventListener('close', () => {
     setTimeout(() => { if (!$('zoomView').open) $('zoomImage').removeAttribute('src'); }, 260);
 });
 $('detail').addEventListener('click', e => { if (e.target.closest('.gallery-main')) openZoom(); });
+$('detail').addEventListener('click', e => { const a = e.target.closest('[data-step]'); if (a) $('detail').querySelector(`[data-image="${imageIndex + Number(a.dataset.step)}"]`)?.click(); });
 $('detail').addEventListener('keydown', e => { if (e.target.closest('.gallery-main') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); openZoom(); } });
 let galleryTouch = null;
 $('detail').addEventListener('touchstart', e => {
